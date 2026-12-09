@@ -594,3 +594,67 @@ body { transition: background-color 200ms var(--ease), color 200ms var(--ease); 
 :root[data-theme="dark"] .term-body { border: 1px solid var(--border); }
 :root[data-theme="dark"] .how::backdrop { background: rgba(0, 0, 0, 0.6); }
 :root[data-theme="dark"] .ln-sep { color: #C9A3A9; }
+
+/* ---------- Phase 1d: phones and tablets ----------
+   Goals: no sideways scrolling, nothing cut off, touch targets ≥ 40 px. */
+
+/* Source tabs: scroll inside their own row instead of widening the page
+   (this was the cause of the sideways scrolling on phones). */
+.tabs { min-width: 0; max-width: 100%; }
+.result-tools { flex-wrap: wrap; row-gap: 4px; }
+.check { white-space: nowrap; }
+/* A result's text column may shrink below its longest word or address
+   (the phone rule ".result { grid-template-columns: 1fr }" let it grow to ~1000 px) */
+.r-body { min-width: 0; }
+@media (max-width: 720px) { .result { grid-template-columns: minmax(0, 1fr); } }
+/* Long words and addresses in results wrap instead of pushing the page wider */
+.r-title, .r-snippet, .r-meta, .err-text, .ins-facts, .ins-tips { overflow-wrap: anywhere; }
+
+@media (max-width: 1080px) {
+  /* Tablets: the top menu gets its own row above the search bar (it used to sit
+     on top of the search box between 721 and 1080 px) */
+  .is-results .topnav { position: static; padding: 8px 16px 0; }
+}
+
+@media (max-width: 720px) {
+  /* Results page header: small logo next to the search box, settings under it */
+  .is-results .search-header { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 6px 10px; padding: 10px 12px 8px; }
+  .is-results .brand-word { display: none; }
+  .is-results .brand-icon { width: 34px; height: 34px; }
+  .is-results .search-box { min-height: 46px; padding-left: 12px; }
+  .is-results .search-zone { gap: 2px; }
+  .is-results .topnav { padding: 8px 10px 0; }
+  .tabs-row { padding: 2px 12px 0; gap: 0 12px; }
+  .result-tools { justify-content: space-between; }
+  .results-grid { padding: 14px 12px 28px; gap: 16px; }
+  .insights { margin-bottom: 18px; }
+  .tagline { font-size: 0.92rem; margin-top: -6px; }
+  .is-home .search-header { padding: 4vh 16px 8vh; }
+  .src-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); padding-left: 0; }
+  .r-url { max-width: 100%; }
+  .why table { table-layout: fixed; }
+  .why td { padding: 6px 8px; }
+  .footer-links { justify-content: center; }
+}
+
+@media (max-width: 480px) {
+  /* Phones: the top menu shows icons only, so everything fits on one line */
+  .topnav .nav-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .topnav .nav-link { width: 40px; padding: 0; justify-content: center; }
+  .topnav { flex-wrap: nowrap; }
+  .brand-icon { width: 46px; height: 46px; }
+  .brand-word { font-size: 38px; letter-spacing: -1px; }
+  .home-buttons .btn { flex: 1 1 140px; white-space: nowrap; padding: 0 12px; font-size: 0.88rem; }
+  .home-buttons { width: 100%; }
+  /* Score breakdown: the small bar column is dropped, text gets the room */
+  .why .bar-cell { display: none; }
+  .wf-row, .wf-axis { grid-template-columns: 104px minmax(0, 1fr) 50px; gap: 6px; }
+  .ptab { font-size: 0.8rem; padding: 0 4px; }
+  .footer-links > span:last-child { display: none; }
+}
+
+/* Small laptops (1081–1439 px): the status pill is hidden here, so the empty right
+   column alone did not always leave room for the top menu. Reserve that room. */
+@media (min-width: 1081px) and (max-width: 1439.98px) {
+  .is-results .search-header { padding-right: 270px; }
+}

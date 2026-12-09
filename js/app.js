@@ -55,7 +55,9 @@
   const state = {
     enabled: new Set(store.get('al.sources', SOURCES.map((s) => s.id))),
     history: store.get('al.history', []),
-    insightsOpen: store.get('al.insightsOpen', true),   // Search Insights panel open or collapsed
+    // Search Insights open or collapsed. Until the user chooses, it starts collapsed
+    // on phones (so the first result stays near the top) and open on larger screens.
+    insightsOpen: store.get('al.insightsOpen', !(window.matchMedia && window.matchMedia('(max-width: 720px)').matches)),
     last: null,          // all data of the most recent search
     filter: 'all',
     busy: false,
