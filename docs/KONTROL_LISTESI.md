@@ -15,7 +15,7 @@ Nasıl kullanılır:
 
 | # | Adım | Beklenen |
 |---|---|---|
-| [ ] 0.1 | `tests/index.html` dosyasına çift tıkla | Üstte yeşil bir kutu: "Tüm testler geçti (114/114)" |
+| [ ] 0.1 | `tests/index.html` dosyasına çift tıkla | Üstte yeşil bir kutu: "Tüm testler geçti (129/129)" |
 | [ ] 0.2 | Kırmızı test var mı bak | Hiç kırmızı (✗) satır yok |
 
 Kırmızı satır varsa: o satırın adı hangi davranışın değiştiğini söyler. Bilerek yapılmış bir değişiklik mi, yoksa yanlışlıkla bozulan bir şey mi, karar ver.
@@ -26,7 +26,7 @@ Kırmızı satır varsa: o satırın adı hangi davranışın değiştiğini sö
 
 | # | Adım | Beklenen |
 |---|---|---|
-| [ ] 1.1 | `index.html` dosyasına çift tıkla | Ortada logo ve arama kutusu, sağ üstte **TR \| EN** düğmesi, "How it works" ve "GitHub" |
+| [ ] 1.1 | `index.html` dosyasına çift tıkla | Ortada logo, altında tek cümlelik açıklama ve arama kutusu; sağ üstte **TR \| EN**, ay simgesi (tema), "How it works" ve "GitHub" |
 | [ ] 1.2 | `F12` → Console | Kırmızı hata yok |
 | [ ] 1.3 | Sağ üstteki durum yazısı | "System ready" |
 | [ ] 1.4 | "Try:" satırı | 5 örnek arama düğmesi |
@@ -112,9 +112,11 @@ Kırmızı satır varsa: o satırın adı hangi davranışın değiştiğini sö
 
 | # | Genişlik | Beklenen |
 |---|---|---|
-| [ ] 9.1 | 1440 px (masaüstü) | Üç sütun: sol panel, sonuçlar, sağ panel |
-| [ ] 9.2 | 1000 px (tablet) | Sonuçlar üstte, iki panel altta yan yana |
-| [ ] 9.3 | 375 px (telefon) | Her şey alt alta, yatay kaydırma çubuğu yok |
+| [ ] 9.1 | 1440 px (masaüstü) | Üç sütun: sol panel, sonuçlar, sağ panel; sağ üst menü arama kutusuna değmiyor |
+| [ ] 9.2 | 1100 px (küçük dizüstü) | Sağ üst menü arama kutusunun üstüne binmiyor |
+| [ ] 9.3 | 768 px (tablet) | Menü kendi satırında; sonuçlar üstte, iki panel altta yan yana |
+| [ ] 9.4 | 375 px ve 360 px (telefon) | Her şey alt alta, **yatay kaydırma yok**; kaynak sekmeleri kendi satırında yana kayar; menü yalnızca simgeler |
+| [ ] 9.5 | 360 px, Türkçe | "SearchLens'te Ara" tek satır; "Sadece ilgili olanlar (≥ 50)" bölünmüyor |
 
 ---
 
@@ -155,6 +157,29 @@ Yukarıdaki maddeler İngilizce metinlerle yazıldı. Türkçe modda aynı yerle
 | [ ] 11.13 | Sistem Günlüğü | Yeni satırlar seçili dilde; dil değişince "Dil: Türkçe" / "Language: English" satırı eklenir. Eski satırlar yazıldıkları dilde kalır (bu bilerek böyle) |
 | [ ] 11.14 | Sekme başlığı | Arama yapınca "… – SearchLens"; ana sayfada seçili dilde başlık |
 
+## 12. Arama İçgörüleri, Aşama 1b
+
+| # | Adım | Beklenen |
+|---|---|---|
+| [ ] 12.1 | `Turing machine` ara | Sonuçların üstünde "Search Insights" paneli; yanında "Strong / Mixed / Weak results" etiketi |
+| [ ] 12.2 | Paneldeki cümleler | "… of … results look relevant (score ≥ 50). Best score: …" ve "… of 8 sources answered" |
+| [ ] 12.3 | Puan dağılımı çubuğu | Üç renk (yüksek / orta / düşük) ve sayıları; sayıların toplamı sonuç sayısına eşit |
+| [ ] 12.4 | "Most relevant sources" altındaki bir kaynağa tıkla | Sonuçlar yalnızca o kaynağa süzülür, üstteki sekme de seçilir |
+| [ ] 12.5 | "Hide" / "Show" | Panel kapanır / açılır; sayfa yenilense de seçim korunur |
+| [ ] 12.6 | GitHub hız sınırına takılınca (art arda çok arama) | Panelde "No answer: GitHub" ve hız sınırı önerisi |
+| [ ] 12.7 | Dil değiştir | Panel yeniden arama yapılmadan diğer dile geçer |
+| [ ] 12.8 | Telefonda ilk arama | Panel kapalı başlar, başlıkta değerlendirme etiketi görünür |
+
+## 13. Tema, Aşama 1c
+
+| # | Adım | Beklenen |
+|---|---|---|
+| [ ] 13.1 | Sağ üstteki ay simgesine bas | Sayfa koyu temaya geçer, simge güneşe döner |
+| [ ] 13.2 | Sayfayı yenile | Koyu tema korunur, açılırken beyaz parlama olmaz |
+| [ ] 13.3 | Koyu temada arama yap | Sonuçlar, paneller, zaman çizelgesi, ayrıntı kutusu ve "How it works" penceresi okunaklı |
+| [ ] 13.4 | Güneş simgesine bas | Açık temaya döner |
+| [ ] 13.5 | Simgenin üzerine gel (TR ve EN) | "Switch to dark theme" / "Koyu temaya geç" |
+
 ## Sonraki aşamalarda eklenecek maddeler
 
-Her aşama bittiğinde o aşamanın yeni özellikleri bu listeye eklenecek (sırada: 1b Arama İçgörüleri, 1c sade ana sayfa ve koyu tema, 1d mobil). Yol haritası: [YOL_HARITASI.md](YOL_HARITASI.md).
+Her aşama bittiğinde o aşamanın yeni özellikleri bu listeye eklenecek (sırada: Aşama 2, hız ve doğruluk). Yol haritası: [YOL_HARITASI.md](YOL_HARITASI.md).

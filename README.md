@@ -14,7 +14,10 @@ SearchLens is a transparent **meta-search engine**. When you type a query and pr
 - The duration of every **pipeline stage**
 - A live **system log** in a terminal-style panel
 - **Search history**, so you can compare searches
+- **Search Insights**: a plain-language summary above the results (how good the results look, the score distribution, which sources brought the relevant results, suggestions)
 - A **Turkish / English interface** (TR | EN switch at the top right; the choice is remembered)
+- A **light and dark theme** (moon / sun button; follows the system setting until you choose)
+- A layout that works on **phones, tablets and desktops** without sideways scrolling
 
 The home page is a clean, centered search page. After a search, results sit in the middle column, the overview and pipeline sit on the left, and the timeline, source report and system log sit in a tabbed panel on the right.
 
@@ -38,6 +41,8 @@ search-lens/
 ├── js/lang/en.js     → English interface texts (dictionary)
 ├── js/lang/tr.js     → Turkish interface texts (dictionary)
 ├── js/i18n.js        → Language engine: TR | EN switch, translation, number/time formats
+├── js/theme.js       → Light / dark theme (loaded first, in <head>)
+├── js/insights.js    → Search Insights: summary of a finished search (read-only)
 ├── js/ranking.js     → Query analysis, relevance scoring, deduplication
 ├── js/sources.js     → Definitions of the 8 sources
 ├── js/app.js         → Main logic: send requests, measure, render
@@ -61,7 +66,7 @@ Texts live in `js/lang/en.js` and `js/lang/tr.js`. To change a text, edit it the
 
 Open `tests/index.html` in a browser (double-click). No installation or internet connection is needed. It checks the query analysis, the relevance score, deduplication, reading the 8 sources' responses, and the language system.
 
-Current status: **114 / 114 tests pass.**
+Current status: **129 / 129 tests pass.**
 
 ## Sources (free, no API key required)
 
@@ -123,17 +128,19 @@ Optional, for the Turkish / English interface: `noteKey` on the source and `snip
 
 ## Status and roadmap
 
-- **Phase 1a (bilingual interface): complete.** It is on the `asama-1` branch and not yet merged into `main`, so the live site does not have it yet.
-- Next: Phase 1b (Search Insights panel), 1c (simpler home page and dark theme), 1d (mobile layout).
+- **Phase 1 (interface) is complete:** 1a bilingual interface, 1b Search Insights, 1c simpler home page and dark theme, 1d phones and tablets.
+- It is on the `asama-1` branch and not yet merged into `main`, so the live site does not have it yet.
+- Next: Phase 2 (speed and accuracy).
 
 The full roadmap (in Turkish) is in [docs/YOL_HARITASI.md](docs/YOL_HARITASI.md).
 
 ## Design
 
-- Style: minimal / Swiss, light theme
+- Style: minimal / Swiss, light and dark theme (every colour is a CSS token; the dark theme only changes the tokens)
 - Palette: `#CEBEBE` `#ECE2D0` `#D5B9B2` `#A26769` `#6D2E46`
 - Fonts: IBM Plex Sans + JetBrains Mono
-- Accessible: 4.5:1 text contrast, visible focus rings, keyboard shortcut `/`, reduced-motion support
+- Accessible: 4.5:1 text contrast in both themes, visible focus rings, keyboard shortcut `/`, reduced-motion support
+- Responsive: checked from 320 px to 1920 px with no sideways scrolling
 
 ## License
 

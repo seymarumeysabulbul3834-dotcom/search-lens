@@ -26,14 +26,28 @@ Durum işaretleri: ✅ tamamlandı · ⏳ sıradaki · ⬜ planlandı
 - ✅ Arama sonuçlarının kendisi (başlık, açıklama, kaynak adları) çevrilmez
 - ✅ Puanlama, arama yöntemi ve 8 kaynak değişmedi
 - ✅ Sonuç sayfasındaki "Last search took…" kutusu 1440 pikselden dar ekranlarda gizlenir
-- ✅ **114 otomatik testin tamamı geçiyor**
+- ✅ 1a sonunda 114 otomatik testin tamamı geçiyordu
 
-### 1b: Arama İçgörüleri paneli ⏳
-### 1c: Sade ana sayfa ve koyu tema ⏳
-### 1d: Mobil düzenleme ⏳
-Bu aşamada ele alınacak bilinen sorunlar:
-- Telefonda sonuç sayfası yana kayıyor (kaynak sekmeleri satırı ekrandan taşıyor). Bu sorun 1a'dan önce de vardı.
-- 360 piksel genişlikte "Sadece ilgili olanlar (≥ 50)" yazısı iki satıra iniyor.
+### 1b: Arama İçgörüleri paneli ✅
+- ✅ Sonuçların üstünde, aramayı sade bir dille özetleyen panel: genel değerlendirme (güçlü / karışık / zayıf), kaç sonucun ilgili göründüğü, en yüksek puan, puan dağılımı (yüksek / orta / düşük), en çok ilgili sonuç getiren kaynaklar (tıklayınca o kaynağa süzülür), birden fazla kaynakta bulunan sonuçlar, cevap vermeyen kaynaklar, aranan terimler ve öneriler
+- ✅ Hesap ayrı bir dosyada (`js/insights.js`); sonuçları, puanları ve sırayı değiştirmez
+- ✅ Gizle / Göster; seçim hatırlanır. Telefonda kullanıcı seçene kadar kapalı başlar
+- ✅ Bütün metinler Türkçe ve İngilizce; dil değişince yeniden çizilir
+
+### 1c: Sade ana sayfa ve koyu tema ✅
+- ✅ Logonun altında tek cümlelik açıklama, daha sakin örnek ve son arama düğmeleri, daha hafif alt bilgi
+- ✅ Koyu tema: sağ üstte ay / güneş düğmesi; seçim hatırlanır; seçim yapılmamışsa işletim sisteminin ayarı izlenir; sayfa açılırken beyaz parlama olmaz
+- ✅ Aynı kimlik (mürdüm + gül kurusu renkleri, logo, yazı tipleri); bütün yazılar en az 4,5:1 kontrastla okunur
+- ✅ Sonuç sayfasında sağ üst menü yalnızca simgelerle görünür (ekran okuyucular için adları korunur)
+
+### 1d: Mobil düzenleme ✅
+- ✅ Telefonda sonuç sayfasının yana kayması düzeltildi (önce 191–245 piksel taşıyordu)
+- ✅ Tablet ve küçük dizüstü genişliklerinde (768–1439 piksel) sağ üst menünün arama kutusunun üstüne binmesi düzeltildi
+- ✅ "Sadece ilgili olanlar (≥ 50)" yazısı artık bölünmüyor
+- ✅ Telefonda sonuç sayfası başlığı küçük logo + arama kutusu; menü yalnızca simgeler
+- ✅ 320–1920 piksel arası 19 genişlikte, iki dilde ve iki temada taşma ve üst üste binme olmadığı kontrol edildi
+
+**Aşama 1 tamamlandı. 129 otomatik testin tamamı geçiyor.**
 
 ## Aşama 2: Hız ve doğruluk ⬜
 - Sonuçların geldikçe gösterilmesi, önbellek, BM25 puanlaması, Türkçe Wikidata araması
@@ -54,4 +68,5 @@ Bu aşamada ele alınacak bilinen sorunlar:
 
 ## Açık konular
 - GitHub Pages ayarının "Branch: main" olduğu henüz doğrulanmadı (Settings → Pages).
-- `asama-1` dalındaki son değişiklikler GitHub'a henüz gönderilmedi (push yapılmadı).
+- `asama-1` dalındaki son değişiklikler GitHub'a henüz gönderilmedi (push yapılmadı) ve `main`'e birleştirilmedi; canlı sitede henüz yok.
+- Sayfa düzeni (taşma, üst üste binme) `tests/index.html` içinde değil, ayrı bir tarayıcı betiğiyle kontrol edildi. Otomatik test sayfası hesapları, kaynakları, dili, içgörüleri ve temayı denetler.

@@ -152,10 +152,12 @@ search-lens/
 ├── js/lang/en.js     ~250 satır  İngilizce arayüz metinleri (sözlük)
 ├── js/lang/tr.js     ~250 satır  Türkçe arayüz metinleri (sözlük)
 ├── js/i18n.js        ~260 satır  Dil motoru: TR | EN düğmesi, çeviri, sayı/saat biçimleri
+├── js/theme.js       ~110 satır  Açık / koyu tema (sayfa çizilmeden önce, <head> içinde yüklenir)
+├── js/insights.js    ~100 satır  Arama İçgörüleri: biten bir aramanın özeti (yalnızca okur)
 ├── js/ranking.js     ~190 satır  Sorgu analizi, puanlama, tekilleştirme (saf mantık)
 ├── js/sources.js     ~210 satır  8 kaynağın tanımları
 ├── js/app.js         ~760 satır  Akışı yöneten ana dosya + ekrana çizim
-├── tests/index.html              Tarayıcıda çalışan otomatik testler (114 test)
+├── tests/index.html              Tarayıcıda çalışan otomatik testler (129 test)
 ├── README.md                     GitHub'daki tanıtım sayfası
 ├── LICENSE                       MIT lisansı: başkaları kodu kullanabilir, adını korumak şartıyla
 ├── screenshot.png                README'de görünen ekran görüntüsü
@@ -176,8 +178,10 @@ Yükleme sırası önemli. `index.html`'in en altında:
 <script src="js/i18n.js"></script>      <!-- 2. dil motoru (sözlükleri kullanır) -->
 <script src="js/ranking.js"></script>   <!-- 3. yardımcılar -->
 <script src="js/sources.js"></script>
+<script src="js/insights.js"></script>
 <script src="js/app.js"></script>       <!-- 4. en son, çünkü diğerlerini kullanıyor -->
 ```
+`js/theme.js` ise bunlardan ayrı olarak sayfanın en başında, `<head>` içinde yüklenir. Böylece koyu tema seçilmişse sayfa daha çizilmeden koyu açılır.
 `ranking.js` kendini `window.Ranking`, `sources.js` `window.Sources`, `i18n.js` ise `window.I18n` adıyla tanıtır. `app.js` bunları oradan alır.
 
 ### Dil sistemi (Türkçe / İngilizce)
@@ -187,6 +191,8 @@ Yükleme sırası önemli. `index.html`'in en altında:
 - `index.html`'deki sabit yazılar `data-i18n="…"` işaretiyle çevrilir; JavaScript'in yazdıkları `t()` ile.
 - Seçilen dil tarayıcıda `al.lang` adıyla saklanır. Varsayılan dil İngilizce.
 - Dil değişince `app.js` ekranı **bellekteki verilerden yeniden çizer**; arama tekrar yapılmaz.
+- Tema da aynı mantıkla çalışır: CSS'te her renk bir **değişken** (ör. `--bg`, `--text`). Koyu tema yalnızca bu değişkenlerin değerlerini değiştirir; `<html data-theme="dark">` olunca devreye girer. Seçim `al.theme` adıyla saklanır.
+- **Arama İçgörüleri** paneli `js/insights.js` ile hesaplanır. Bu dosya biten aramanın sonuçlarını yalnızca **okur**; puanları ve sırayı değiştirmez. Eşikler sayfanın geri kalanıyla aynıdır: 70 ve üstü yüksek, 50 ve üstü ilgili.
 - **Arama sonuçları çevrilmez.** Puan, sonucun başlığı ve açıklaması üzerinden hesaplandığı için kaynakların verdiği metinler olduğu gibi kalır; "Author: …" gibi SearchLens'in eklediği etiketlerin yalnızca **ekranda gösterilen** hâli çevrilir. Böylece aynı sonuç iki dilde de aynı puanı alır.
 
 ### Neden hiç kütüphane (React, Chart.js vb.) yok?
