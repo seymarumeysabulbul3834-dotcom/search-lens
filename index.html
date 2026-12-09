@@ -142,6 +142,17 @@
       <!-- CENTER: results -->
       <main class="center" id="main">
         <p class="result-stats" id="resultStats"></p>
+        <!-- Search Insights (Phase 1b): a plain-language summary of the search, drawn by app.js
+             from js/insights.js. It only reads the results; it never changes them. -->
+        <section class="insights" id="insights" aria-labelledby="insightsTitle" hidden>
+          <div class="ins-head">
+            <svg class="icon ins-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg>
+            <h2 class="ins-title" id="insightsTitle" data-i18n="insights.title">Search Insights</h2>
+            <span class="ins-verdict" id="insVerdict"></span>
+            <button type="button" class="link-btn ins-toggle" id="insToggle" aria-expanded="true" aria-controls="insBody"></button>
+          </div>
+          <div class="ins-body" id="insBody"></div>
+        </section>
         <ol class="results" id="results"></ol>
       </main>
 
@@ -250,6 +261,7 @@
   <script src="js/i18n.js"></script>
   <script src="js/ranking.js"></script>
   <script src="js/sources.js"></script>
+  <script src="js/insights.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

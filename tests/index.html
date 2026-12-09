@@ -63,6 +63,7 @@
   <script src="../js/i18n.js"></script>
   <script src="../js/ranking.js"></script>
   <script src="../js/sources.js"></script>
+  <script src="../js/insights.js"></script>
 
   <script>
   (function () {
@@ -712,6 +713,89 @@
         ok(I.translate('tr', s.noteKey, s.noteParams) !== s.note, s.id + ' Türkçeye çevrilmemiş');
       });
       eq(I.translate('tr', src('wiki-tr').noteKey, src('wiki-tr').noteParams), "Wikipedia (TR) tam metin arama API'si");
+    });
+
+    // =====================================================================
+    group('13. Arama İçgörüleri (insights.js)',
+      'Panel yalnızca sonuçları okur; sonuçları, puanları ve sırayı değiştirmez.');
+
+    const INS = window.Insights;
+    const mk = (scores, srcId = 'a') => scores.map((sc) => ({ score: sc, sourceId: srcId, sourceName: 'Src ' + srcId, color: '#000', alsoIn: [] }));
+    const okRec = (id) => ({ src: { id, name: 'Src ' + id }, status: 'ok' });
+    const qa1 = { terms: ['turing', 'machine'], removed: ['the'] };
+
+    test('Puan dağılımı: yüksek (≥70) / orta (50–69) / düşük (<50)', () => {
+      const r = INS.compute({ unique: mk([100, 70, 69, 50, 49, 0]), recs: [okRec('a')], qa: qa1 });
+      eq(r.bands, { high: 2, mid: 2, low: 2 });
+      eq(r.relevant, 4);
+      eq(r.total, 6);
+      eq(r.topScore, 100);
+      near(r.precision, 4 / 6, 'isabet');
+    });
+    test('Genel değerlendirme: güçlü / karışık / zayıf / sonuç yok', () => {
+      eq(INS.compute({ unique: mk([90, 80, 60, 10]), recs: [], qa: qa1 }).verdict, 'strong');
+      eq(INS.compute({ unique: mk([90, 20, 20]), recs: [], qa: qa1 }).verdict, 'mixed');
+      eq(INS.compute({ unique: mk([55, 60, 10]), recs: [], qa: qa1 }).verdict, 'mixed', 'isabet yüksek ama en iyi puan < 70');
+      eq(INS.compute({ unique: mk([90, 10, 10, 10]), recs: [], qa: qa1 }).verdict, 'weak', 'isabet < %30');
+      eq(INS.compute({ unique: mk([40, 30]), recs: [], qa: qa1 }).verdict, 'weak');
+      eq(INS.compute({ unique: [], recs: [], qa: qa1 }).verdict, 'none');
+    });
+    test('En ilgili kaynaklar: ilgili sonuç sayısına göre, en fazla 3, ilgisizler yok', () => {
+      const u = mk([90, 80, 60], 'a').concat(mk([95, 10], 'b'), mk([20, 30], 'c'), mk([70], 'd'), mk([75], 'e'));
+      const r = INS.compute({ unique: u, recs: [], qa: qa1 });
+      eq(r.bestSources.map((s) => s.id + ':' + s.relevant), ['a:3', 'd:1', 'e:1']);
+      ok(!r.bestSources.some((s) => s.id === 'c'), 'ilgili sonucu olmayan kaynak listelenmemeli');
+    });
+    test('Birden fazla kaynakta bulunan sonuçlar sayılır', () => {
+      const u = mk([90, 80, 60]);
+      u[0].alsoIn = ['Src b'];
+      u[2].alsoIn = ['Src b', 'Src c'];
+      eq(INS.compute({ unique: u, recs: [], qa: qa1 }).confirmed, 2);
+    });
+    test('Cevap vermeyen kaynaklar ve hız sınırı önerisi', () => {
+      const recs = [okRec('a'), { src: { id: 'gh', name: 'GitHub' }, status: 'error', errorInfo: { key: 'error.http', rateLimit: true } },
+        { src: { id: 'cr', name: 'Crossref' }, status: 'timeout', errorInfo: { key: 'error.timeout' } }];
+      const r = INS.compute({ unique: mk([90, 80]), recs, qa: qa1 });
+      eq(r.failed.map((f) => f.name), ['GitHub', 'Crossref']);
+      eq(r.okCount, 1);
+      eq(r.sourceCount, 3);
+      eq(r.tips[0].key, 'insights.tip.rateLimit');
+      const r2 = INS.compute({ unique: mk([90, 80]), recs: [okRec('a'), recs[2]], qa: qa1 });
+      eq(r2.tips[0].key, 'insights.tip.failed');
+    });
+    test('Öneriler: sonuç yok, uzun sorgu, zayıf, "sadece ilgili olanlar"', () => {
+      eq(INS.compute({ unique: [], recs: [okRec('a')], qa: qa1 }).tips.map((x) => x.key), ['insights.tip.none']);
+      const long = { terms: ['a1', 'b2', 'c3', 'd4', 'e5'], removed: [] };
+      ok(INS.compute({ unique: mk([90]), recs: [], qa: long }).tips.some((x) => x.key === 'insights.tip.long'), 'uzun sorgu');
+      ok(INS.compute({ unique: mk([40]), recs: [], qa: qa1 }).tips.some((x) => x.key === 'insights.tip.weak'), 'zayıf');
+      ok(INS.compute({ unique: mk([90, 20, 20]), recs: [], qa: qa1 }).tips.some((x) => x.key === 'insights.tip.filter'), 'karışık');
+      eq(INS.compute({ unique: mk([90, 80, 75]), recs: [okRec('a')], qa: qa1 }).tips, [], 'iyi aramada öneri yok');
+    });
+    test('Sorgu terimleri ve yok sayılan kelimeler aktarılır', () => {
+      const r = INS.compute({ unique: mk([90]), recs: [], qa: qa1 });
+      eq(r.terms, ['turing', 'machine']);
+      eq(r.ignored, ['the']);
+    });
+    test('Sonuçları değiştirmez (puan, sıra, alanlar aynı kalır)', () => {
+      const u = mk([30, 90, 60]);
+      const before = JSON.stringify(u);
+      INS.compute({ unique: u, recs: [okRec('a')], qa: qa1 });
+      eq(JSON.stringify(u), before);
+    });
+    test('Eşikler sayfadakilerle aynı (50 ilgili, 70 yüksek)', () => {
+      eq(INS.RELEVANT, window.Ranking.RELEVANT_THRESHOLD);
+      eq(INS.HIGH, 70);
+    });
+    test('Panelin bütün metinleri iki dilde var; Türkçe karşılıklar farklı', () => {
+      const keys = Object.keys(EN).filter((k) => k.startsWith('insights.'));
+      ok(keys.length >= 29, 'beklenenden az anahtar: ' + keys.length);
+      keys.forEach((k) => {
+        ok(TR[k] !== undefined, 'tr eksik: ' + k);
+        ok(JSON.stringify(TR[k]) !== JSON.stringify(EN[k]), 'çevrilmemiş: ' + k);
+      });
+      eq(I.translate('en', 'insights.summary', { rel: 1, n: 1, th: 50 }), '1 of 1 result looks relevant (score ≥ 50).');
+      eq(I.translate('en', 'insights.summary', { rel: 42, n: 65, th: 50 }), '42 of 65 results look relevant (score ≥ 50).');
+      eq(I.translate('tr', 'insights.summary', { rel: 42, n: 65, th: 50 }), '65 sonuçtan 42 tanesi ilgili görünüyor (puan ≥ 50).');
     });
 
     // ---------------- Çalıştır ve göster ----------------

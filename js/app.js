@@ -55,6 +55,7 @@
   const state = {
     enabled: new Set(store.get('al.sources', SOURCES.map((s) => s.id))),
     history: store.get('al.history', []),
+    insightsOpen: store.get('al.insightsOpen', true),   // Search Insights panel open or collapsed
     last: null,          // all data of the most recent search
     filter: 'all',
     busy: false,
@@ -297,6 +298,7 @@
     $('#filterChips').innerHTML = '';
     $('#waterfall').innerHTML = `<p class="muted small">${esc(t('timeline.inFlight'))}</p>`;
     $('#results').innerHTML = '';
+    $('#insights').hidden = true;
     $('#resultStats').textContent = t('results.searchingN', { n: active.length });
 
     // 2) Parallel requests
@@ -341,6 +343,7 @@
     renderKpis();
     renderPipeline();
     renderResultStats();
+    renderInsights();
     clearInterval(ticker);
     log(t('log.done', { t: ms(total), ok: okRecs.length, n: recs.length }), 'ok');
     setStatus(() => t('status.done', { t: ms(total) }), 'done');
@@ -367,6 +370,86 @@
     $('#resultStats').innerHTML = t('results.statsHtml', {
       n: num(L.unique.length), ok: L.okCount, total: L.recs.length,
       sec: T.fixed(L.total / 1000, 2), prec: pct(L.unique.length ? L.relevant / L.unique.length : null)
+    });
+  }
+
+  // ---------- Search Insights (center column, above the results) ----------
+  // A plain-language summary of the search. Values come from js/insights.js,
+  // which only reads the results. Every text comes from the dictionary.
+  function renderInsights() {
+    const L = state.last;
+    const box = $('#insights');
+    if (!L || L.total == null) { box.hidden = true; return; }
+    const ins = window.Insights.compute(L);
+    box.hidden = false;
+    box.dataset.verdict = ins.verdict;
+
+    const verdict = $('#insVerdict');
+    verdict.className = `ins-verdict ${ins.verdict}`;
+    verdict.innerHTML = `<span class="dot" aria-hidden="true"></span>${esc(t('insights.verdict.' + ins.verdict))}`;
+
+    const open = state.insightsOpen !== false;
+    const toggle = $('#insToggle');
+    toggle.textContent = t(open ? 'insights.hide' : 'insights.show');
+    toggle.setAttribute('aria-expanded', open);
+    const body = $('#insBody');
+    body.hidden = !open;
+    if (!open) return;
+
+    const share = (n) => (ins.total ? (n / ins.total) * 100 : 0);
+    const bandsHtml = ['high', 'mid', 'low'].map((b) =>
+      ins.bands[b] ? `<span class="ins-seg ${b}" style="width:${share(ins.bands[b])}%"></span>` : '').join('');
+    const legendHtml = ['high', 'mid', 'low'].map((b) =>
+      `<span><i class="ins-key ${b}" aria-hidden="true"></i>${esc(t('insights.band.' + b))} <b class="num">${num(ins.bands[b])}</b></span>`).join('');
+
+    const best = ins.bestSources.length
+      ? `<div class="ins-sources">${ins.bestSources.map((s) => `
+          <button type="button" class="chip ins-src" data-src="${esc(s.id)}" title="${esc(t('insights.showOnly', { name: s.name }))}">
+            <i class="sw" style="background:${s.color}"></i>${esc(s.name)} <span class="count">${esc(t('insights.bestCount', { n: num(s.relevant) }))}</span>
+          </button>`).join('')}</div>`
+      : `<p class="muted small">${esc(t('insights.noBest'))}</p>`;
+
+    const terms = ins.terms.length ? `<div class="ins-terms">${ins.terms.map((w) => `<span class="ins-term">${esc(w)}</span>`).join('')}</div>` : '';
+    const ignored = ins.ignored.length ? `<p class="muted small">${esc(t('insights.ignored', { list: ins.ignored.join(', ') }))}</p>` : '';
+    const sourcesLine = esc(t('insights.sourcesLine', { ok: ins.okCount, total: ins.sourceCount })) +
+      (ins.failed.length ? ` · ${esc(t('insights.noAnswer', { list: ins.failed.map((f) => f.name).join(', ') }))}` : '');
+
+    const facts = [];
+    if (ins.total) facts.push(esc(t('insights.summary', { rel: num(ins.relevant), n: ins.total, th: R.RELEVANT_THRESHOLD })) + ' ' + esc(t('insights.top', { s: ins.topScore })));
+    if (ins.confirmed) facts.push(esc(t('insights.confirmed', { n: ins.confirmed })));
+    facts.push(sourcesLine);
+
+    body.innerHTML = `
+      <ul class="ins-facts">${facts.map((f) => `<li>${f}</li>`).join('')}</ul>
+      ${ins.total ? `
+      <div class="ins-block">
+        <h3 class="ins-sub">${esc(t('insights.dist'))}</h3>
+        <div class="ins-bar" role="img" aria-label="${esc(['high', 'mid', 'low'].map((b) => t('insights.band.' + b) + ': ' + ins.bands[b]).join(', '))}">${bandsHtml}</div>
+        <div class="ins-legend">${legendHtml}</div>
+      </div>` : ''}
+      <div class="ins-cols">
+        <div class="ins-block">
+          <h3 class="ins-sub">${esc(t('insights.bestSources'))}</h3>
+          ${best}
+        </div>
+        <div class="ins-block">
+          <h3 class="ins-sub">${esc(t('insights.query'))}</h3>
+          ${terms}${ignored}
+        </div>
+      </div>
+      ${ins.tips.length ? `
+      <div class="ins-block ins-tips">
+        <h3 class="ins-sub">${esc(t('insights.tips'))}</h3>
+        <ul>${ins.tips.map((tip) => `<li>${esc(t(tip.key, tip.params))}</li>`).join('')}</ul>
+      </div>` : ''}`;
+
+    body.querySelectorAll('.ins-src').forEach((b) => {
+      b.onclick = () => {
+        state.filter = b.dataset.src;
+        renderResults();
+        const tab = document.querySelector('#filterChips .tab.on');
+        if (tab) tab.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      };
     });
   }
 
@@ -702,6 +785,11 @@
   $('#sortBy').addEventListener('change', renderResults);
   $('#onlyRelevant').addEventListener('change', renderResults);
   $('#clearLog').addEventListener('click', () => (logEl.innerHTML = ''));
+  $('#insToggle').addEventListener('click', () => {
+    state.insightsOpen = state.insightsOpen === false;
+    store.set('al.insightsOpen', state.insightsOpen);
+    renderInsights();
+  });
   $('#clearHistory').addEventListener('click', () => { state.history = []; store.set('al.history', []); renderHistory(); });
   TABS.forEach((t) => $(`#t-${t}`).addEventListener('click', () => showTab(t)));
 
@@ -741,6 +829,7 @@
       renderKpis();
       renderPipeline();
       renderResultStats();
+      renderInsights();
     }
     log(t('lang.changed', { name: T.NAMES[lang] }), 'dim');
   });
