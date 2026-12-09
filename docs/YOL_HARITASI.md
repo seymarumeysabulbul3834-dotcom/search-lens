@@ -4,7 +4,7 @@ Hedef: Google kadar sade ama arka planda olanları açıkça gösteren, modern v
 
 Durum işaretleri: ✅ tamamlandı · ⏳ sıradaki · ⬜ planlandı
 
-> Bütün çalışmalar `asama-1` dalında yapılıyor. `main` dalı ve canlı site (GitHub Pages) henüz **değişmedi**. Aşamalar onaylanmadan `main`'e birleştirilmeyecek.
+> Çalışmalar bir geliştirme dalında yapılır; canlı site (GitHub Pages) yalnızca `main` dalından yayınlanır. Bir aşama elle kontrol edilip onaylanmadan `main`'e birleştirilmez. Aşama 1, `v1.0` sürümü olarak `main`'e birleştirildi.
 
 ---
 
@@ -47,28 +47,55 @@ Durum işaretleri: ✅ tamamlandı · ⏳ sıradaki · ⬜ planlandı
 - ✅ Telefonda sonuç sayfası başlığı küçük logo + arama kutusu; menü yalnızca simgeler
 - ✅ 320–1920 piksel arası 19 genişlikte, iki dilde ve iki temada taşma ve üst üste binme olmadığı kontrol edildi
 
-**Aşama 1 tamamlandı. 129 otomatik testin tamamı geçiyor.**
+### 1e: Kapanış ✅
+- ✅ Elle kontrol yapıldı, sorun bulunmadı
+- ✅ `main` dalına birleştirildi (ileri sarma / fast-forward, çakışma yok)
+- ✅ `v1.0` sürüm etiketi verildi
 
-## Aşama 2: Hız ve doğruluk ⬜
-- Sonuçların geldikçe gösterilmesi, önbellek, BM25 puanlaması, Türkçe Wikidata araması
+**Aşama 1 tamamlandı (v1.0). 129 otomatik testin tamamı geçiyor.**
 
-## Aşama 3: Anlam ayrımı ve önizleme ⬜
-- "Apple" gibi çok anlamlı aramalarda seçenek sunma, fareyle üstüne gelince önizleme
+---
 
-## Aşama 4: Görsel ve video sekmeleri ⬜
+## Her aşamanın sonunda yapılacaklar
+Her aşama ancak bunlar yapıldıktan sonra kapanır:
+- Ekran düzeni kontrolünün (taşma, üst üste binme; telefon, tablet, masaüstü) **kalıcı test** olarak eklenmesi
+- Lighthouse ölçümü (hız, erişilebilirlik, en iyi uygulamalar)
+- Elle kontrol ([KONTROL_LISTESI.md](KONTROL_LISTESI.md))
+- `main`'e birleştirme ve yeni sürüm etiketi (`v1.1`, `v1.2`…)
 
-## Aşama 5: Sunucu tarafı ve yapay zekâ ⬜
-- Cloudflare Worker, Claude ile fotoğraf analizi
+## Aşama 2: Hız ve kullanım kolaylığı ⏳
+- ⬜ Paylaşılabilir link (`?q=...`); tarayıcının geri tuşu çalışır
+- ⬜ Sonuçların geldikçe gösterilmesi (en yavaş kaynak beklenmeden)
+- ⬜ Önbellek (aynı arama tekrarlanınca hızlı cevap)
+- ⬜ Hata veren kaynak için "tekrar dene" düğmesi
+- ⬜ BM25 puanlaması
+- ⬜ Wikidata'da Türkçe arama
+- ⬜ Telefona yüklenebilir uygulama (PWA)
 
-## Aşama 6: Ses ⬜
-- Sonuçları sesli okuma
-- Mikrofonla sesli arama
+## Aşama 3: Akıllı arama ⬜
+- ⬜ 👍 / 👎 ile gerçek isabet ölçümü (tahmini isabetle yan yana gösterilir)
+- ⬜ Çok anlamlı aramalarda (ör. "Apple") seçenek sunma
+- ⬜ Fareyle üstüne gelince önizleme
+
+## Aşama 4: Ölçüm laboratuvarı ⬜
+- ⬜ Aynı aramayı 5 kez çalıştırıp ortalama ve standart sapma
+- ⬜ İki aramayı yan yana karşılaştırma
+- ⬜ Sonuçları CSV olarak indirme
+
+## Aşama 5: Görsel ve video sekmeleri ⬜
+
+## Aşama 6: Sunucu ve yapay zekâ ⬜
+- ⬜ Sunucu tarafı (ör. Cloudflare Worker) ve yapay zekâ özellikleri
+- Kural: API anahtarı koda yazılmayacak; kullanım sınırı konacak
+
+## Aşama 7: Ses ⬜
+- ⬜ Sonuçları sesli okuma
+- ⬜ Mikrofonla sesli arama
 
 ---
 
 ## Doğrulananlar
-- ✅ GitHub Pages ayarı kontrol edildi: "Deploy from a branch", **Branch: main / (root)**. Canlı site yalnızca `main` dalından yayınlanır; `asama-1` dalına gönderilen değişiklikler canlı siteyi etkilemez.
+- ✅ GitHub Pages ayarı kontrol edildi: "Deploy from a branch", **Branch: main / (root)**. Canlı site yalnızca `main` dalından yayınlanır; geliştirme dalına gönderilen değişiklikler canlı siteyi etkilemez.
 
 ## Açık konular
-- `asama-1` dalındaki son değişiklikler GitHub'a henüz gönderilmedi (push yapılmadı) ve `main`'e birleştirilmedi; canlı sitede henüz yok.
-- Sayfa düzeni (taşma, üst üste binme) `tests/index.html` içinde değil, ayrı bir tarayıcı betiğiyle kontrol edildi. Otomatik test sayfası hesapları, kaynakları, dili, içgörüleri ve temayı denetler.
+- Sayfa düzeni (taşma, üst üste binme) henüz `tests/index.html` içinde değil, ayrı bir tarayıcı betiğiyle kontrol ediliyor. Kalıcı teste dönüştürülmesi bir sonraki aşamanın kapanış işlerinden biri.
