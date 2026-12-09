@@ -66,7 +66,9 @@ Durum işaretleri: ✅ tamamlandı · ⏳ sıradaki · ⬜ planlandı
 
 ---
 
+## Doğrulananlar
+- ✅ GitHub Pages ayarı kontrol edildi: "Deploy from a branch", **Branch: main / (root)**. Canlı site yalnızca `main` dalından yayınlanır; `asama-1` dalına gönderilen değişiklikler canlı siteyi etkilemez.
+
 ## Açık konular
-- GitHub Pages ayarının "Branch: main" olduğu henüz doğrulanmadı (Settings → Pages).
 - `asama-1` dalındaki son değişiklikler GitHub'a henüz gönderilmedi (push yapılmadı) ve `main`'e birleştirilmedi; canlı sitede henüz yok.
 - Sayfa düzeni (taşma, üst üste binme) `tests/index.html` içinde değil, ayrı bir tarayıcı betiğiyle kontrol edildi. Otomatik test sayfası hesapları, kaynakları, dili, içgörüleri ve temayı denetler.
