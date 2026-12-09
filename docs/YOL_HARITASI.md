@@ -85,6 +85,8 @@ Her aşama ancak bunlar yapıldıktan sonra kapanır:
 - ✅ Hiçbir özellik silinmedi; 320–1920 piksel, iki dil, iki tema, menüler açık / kapalı: taşma, üst üste binme ve kontrast sorunu yok
 - ✅ 7 yeni test; toplam 146 test
 
+**2a ve 2b, v1.1 olarak yayınlandı:** elle kontrol edildi, `main` dalına birleştirildi, `v1.1` sürüm etiketi verildi. 146 otomatik testin tamamı geçiyor. Aşama 2'nin aşağıdaki maddeleri sürüyor.
+
 ### Sıradakiler
 - ⬜ Paylaşılabilir link (`?q=...`); tarayıcının geri tuşu çalışır
 - ⬜ Sonuçların geldikçe gösterilmesi (en yavaş kaynak beklenmeden)
