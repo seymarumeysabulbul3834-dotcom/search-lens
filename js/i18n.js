@@ -17,6 +17,8 @@
           data-i18n-content="key"      → content attribute (<meta>)
           data-i18n-params='{"n":50}'  → values for the {placeholders}
           data-lang-block="tr"         → shown only when that language is on
+          data-set-lang="tr"           → a button that switches to that language
+                                         (aria-pressed shows which one is on)
         If a key is not found, the English text already in the HTML stays.
      4) setLang(lang) → saves the choice, updates the page and tells the app
         (onChange listeners + a "langchange" event on document).
@@ -167,6 +169,9 @@
     all('[data-lang-block]').forEach((el) => {
       el.hidden = el.getAttribute('data-lang-block') !== lang;
     });
+    all('[data-set-lang]').forEach((el) => {
+      el.setAttribute('aria-pressed', String(el.getAttribute('data-set-lang') === lang));
+    });
 
     // Tells the browser (and screen readers, spell check, CSS text-transform)
     // which language the page is in. Only when translating the whole page.
@@ -199,14 +204,24 @@
   // ---------- Start ----------
   // Translate the page once, but only if it actually has marked elements.
   // (So pages without translations, like the test page, are left untouched.)
+  // It runs right away, because the script tags sit at the end of <body> and the
+  // elements above them already exist: a saved Turkish choice is applied before
+  // the first paint, without an English flash. It runs again when the whole
+  // document is ready (harmless: translating twice gives the same result).
   function autoApply() {
-    if (global.document && global.document.querySelector('[data-i18n],[data-i18n-html],[data-i18n-placeholder],[data-i18n-aria-label],[data-i18n-title],[data-i18n-content],[data-lang-block]')) {
+    if (global.document && global.document.querySelector('[data-i18n],[data-i18n-html],[data-i18n-placeholder],[data-i18n-aria-label],[data-i18n-title],[data-i18n-content],[data-lang-block],[data-set-lang]')) {
       apply();
     }
   }
   if (global.document) {
+    autoApply();
     if (global.document.readyState === 'loading') global.document.addEventListener('DOMContentLoaded', autoApply);
-    else autoApply();
+
+    // Language buttons: one listener for the whole page (works for buttons added later too)
+    global.document.addEventListener('click', (e) => {
+      const btn = e.target && e.target.closest ? e.target.closest('[data-set-lang]') : null;
+      if (btn) setLang(btn.getAttribute('data-set-lang'));
+    });
   }
 
   const api = {

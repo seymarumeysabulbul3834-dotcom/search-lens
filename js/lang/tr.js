@@ -33,6 +33,8 @@
     'nav.github': 'GitHub',
     'lang.label': 'Dil',
     'lang.changed': 'Dil: {name}',
+    'footer.tagline': 'SearchLens · şeffaf bir meta-arama motoru',
+    'dialog.title': 'Nasıl çalışır?',
 
     // ---------- Arama kutusu ve ana sayfa ----------
     'brand.home': 'SearchLens ana sayfa',

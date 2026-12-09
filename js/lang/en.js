@@ -31,6 +31,8 @@
     'nav.github': 'GitHub',
     'lang.label': 'Language',
     'lang.changed': 'Language: {name}',
+    'footer.tagline': 'SearchLens · a transparent meta-search engine',
+    'dialog.title': 'How does it work?',
 
     // ---------- Search box and home page ----------
     'brand.home': 'SearchLens home',

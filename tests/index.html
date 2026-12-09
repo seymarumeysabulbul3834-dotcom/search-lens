@@ -517,6 +517,14 @@
       I.apply(div, 'en');
       eq([div.children[0].hidden, div.children[1].hidden], [false, true], 'en');
     });
+    test('TR | EN düğmeleri: seçili dilin düğmesi işaretlenir (aria-pressed)', () => {
+      const div = document.createElement('div');
+      div.innerHTML = '<button data-set-lang="tr" aria-pressed="false">TR</button><button data-set-lang="en" aria-pressed="true">EN</button>';
+      I.apply(div, 'tr');
+      eq([div.children[0].getAttribute('aria-pressed'), div.children[1].getAttribute('aria-pressed')], ['true', 'false'], 'tr');
+      I.apply(div, 'en');
+      eq([div.children[0].getAttribute('aria-pressed'), div.children[1].getAttribute('aria-pressed')], ['false', 'true'], 'en');
+    });
     test('Bir bölümü çevirmek sayfanın dil ayarını değiştirmez', () => {
       const before = document.documentElement.lang;
       I.apply(document.createElement('div'), 'en');

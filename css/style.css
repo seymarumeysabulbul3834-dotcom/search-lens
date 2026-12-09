@@ -442,3 +442,29 @@ mark { background: transparent; color: var(--text); font-weight: 700; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; }
 }
+
+/* ---------- Language switch (TR | EN) ----------
+   Added in Phase 1a. Sits first in the top-right menu on every page.
+   Uses only the existing palette tokens. The selected language is filled plum. */
+.lang-switch {
+  display: inline-flex; align-items: center; gap: 2px; min-height: 40px; padding: 3px;
+  border: 1px solid var(--border); border-radius: 999px; background: var(--surface);
+}
+.lang-btn {
+  min-width: 36px; height: 32px; padding: 0 8px; border: 0; border-radius: 999px; background: transparent;
+  color: var(--text-2); font-size: 0.8rem; font-weight: 600; letter-spacing: 0.04em;
+  transition: background 200ms var(--ease), color 200ms var(--ease);
+}
+.lang-btn:hover { background: var(--surface-2); color: var(--plum); }
+.lang-btn[aria-pressed="true"] { background: var(--plum); color: #fff; cursor: default; }
+.lang-sep { color: var(--border-strong); font-size: 0.8rem; user-select: none; }
+
+/* Results page (wide screens): the status pill keeps clear of the top-right menu,
+   which is now wider because of the language switch (was 270px). */
+.is-results .sys-status { margin-right: 360px; }
+
+/* Small phones: tighten the top menu so the switch and both links fit on one line */
+@media (max-width: 480px) {
+  .topnav { gap: 4px; padding: 10px 10px 0; flex-wrap: wrap; }
+  .topnav .nav-link { padding: 0 10px; }
+}

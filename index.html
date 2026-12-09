@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>SearchLens: behind the scenes of a search</title>
-  <meta name="description" content="A transparent meta-search engine that shows what happens behind the scenes of every search." />
+  <meta name="description" content="A transparent meta-search engine that shows what happens behind the scenes of every search." data-i18n-content="page.description" />
   <meta name="theme-color" content="#6D2E46" />
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
   <!-- Fonts (falls back to system fonts when offline) -->
@@ -14,13 +14,21 @@
   <link rel="stylesheet" href="css/style.css" />
 </head>
 <body class="is-home">
-  <a class="skip-link" href="#q">Skip to search</a>
+  <a class="skip-link" href="#q" data-i18n="a11y.skip">Skip to search</a>
 
   <!-- ================= TOP NAVIGATION ================= -->
-  <nav class="topnav" aria-label="Main">
+  <!-- Texts marked with data-i18n are translated by js/i18n.js (dictionaries in js/lang/).
+       The English text stays in the HTML as a fallback. -->
+  <nav class="topnav" aria-label="Main" data-i18n-aria-label="nav.label">
+    <!-- Language switch: TR | EN. The choice is saved (localStorage "al.lang"); default English. -->
+    <div class="lang-switch" role="group" aria-label="Language" data-i18n-aria-label="lang.label">
+      <button type="button" class="lang-btn" data-set-lang="tr" lang="tr" aria-label="Türkçe" title="Türkçe" aria-pressed="false">TR</button>
+      <span class="lang-sep" aria-hidden="true">|</span>
+      <button type="button" class="lang-btn" data-set-lang="en" lang="en" aria-label="English" title="English" aria-pressed="true">EN</button>
+    </div>
     <button type="button" class="nav-link" id="openHow">
       <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>
-      How it works
+      <span data-i18n="nav.how">How it works</span>
     </button>
     <a class="nav-link" href="https://github.com/seymarumeysabulbul3834-dotcom/search-lens" target="_blank" rel="noopener noreferrer">
       <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></svg>
@@ -31,7 +39,7 @@
   <!-- ================= SEARCH HEADER ================= -->
   <!-- On the home page this block is centered (Google-style). After a search it becomes the top bar. -->
   <header class="search-header">
-    <button type="button" class="brand" id="homeBtn" aria-label="SearchLens home">
+    <button type="button" class="brand" id="homeBtn" aria-label="SearchLens home" data-i18n-aria-label="brand.home">
       <svg class="brand-icon" viewBox="0 0 48 48" aria-hidden="true">
         <circle cx="20" cy="20" r="14" fill="#FFFFFF" stroke="#6D2E46" stroke-width="4"/>
         <rect x="11" y="12.5" width="11" height="4" rx="2" fill="#A26769"/>
@@ -45,23 +53,23 @@
     <div class="search-zone">
       <form id="searchForm" class="search-box" role="search" autocomplete="off">
         <svg class="icon search-glyph" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-        <label for="q" class="sr-only">Search query</label>
-        <input id="q" type="search" placeholder="Search Wikipedia, GitHub, papers, books…" />
-        <button type="button" class="icon-btn" id="clearQ" aria-label="Clear search" hidden>
+        <label for="q" class="sr-only" data-i18n="search.label">Search query</label>
+        <input id="q" type="search" placeholder="Search Wikipedia, GitHub, papers, books…" data-i18n-placeholder="search.placeholder" />
+        <button type="button" class="icon-btn" id="clearQ" aria-label="Clear search" data-i18n-aria-label="search.clear" hidden>
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
         </button>
         <span class="divider" aria-hidden="true"></span>
-        <button type="submit" class="icon-btn submit-icon" id="searchIconBtn" aria-label="Search">
+        <button type="submit" class="icon-btn submit-icon" id="searchIconBtn" aria-label="Search" data-i18n-aria-label="search.submit">
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
         </button>
       </form>
 
       <div class="home-buttons">
-        <button type="submit" form="searchForm" class="btn btn-primary" id="searchBtn">SearchLens Search</button>
-        <button type="button" class="btn" id="surpriseBtn">Surprise me</button>
+        <button type="submit" form="searchForm" class="btn btn-primary" id="searchBtn" data-i18n="home.search">SearchLens Search</button>
+        <button type="button" class="btn" id="surpriseBtn" data-i18n="home.surprise">Surprise me</button>
       </div>
 
-      <div class="examples" id="examples" aria-label="Example searches"></div>
+      <div class="examples" id="examples" aria-label="Example searches" data-i18n-aria-label="home.examplesLabel"></div>
 
       <!-- Sources and timeout -->
       <details class="settings" id="settings">
@@ -72,60 +80,60 @@
         </summary>
         <div class="settings-body">
           <div class="opt-group">
-            <span class="opt-label">Sources</span>
+            <span class="opt-label" data-i18n="settings.sources">Sources</span>
             <div class="chips" id="sourceChips"></div>
           </div>
           <div class="opt-group">
-            <label class="opt-label" for="timeout">Timeout</label>
+            <label class="opt-label" for="timeout" data-i18n="settings.timeout">Timeout</label>
             <select id="timeout">
-              <option value="3000">3 s</option>
-              <option value="5000">5 s</option>
-              <option value="8000" selected>8 s</option>
-              <option value="15000">15 s</option>
+              <option value="3000" data-i18n="settings.secondsOption" data-i18n-params='{"s":3}'>3 s</option>
+              <option value="5000" data-i18n="settings.secondsOption" data-i18n-params='{"s":5}'>5 s</option>
+              <option value="8000" data-i18n="settings.secondsOption" data-i18n-params='{"s":8}' selected>8 s</option>
+              <option value="15000" data-i18n="settings.secondsOption" data-i18n-params='{"s":15}'>15 s</option>
             </select>
           </div>
         </div>
       </details>
 
       <div class="recent" id="recentHome" hidden>
-        <span class="recent-label">Recent</span>
+        <span class="recent-label" data-i18n="home.recent">Recent</span>
         <div class="chips" id="recentChips"></div>
       </div>
     </div>
 
-    <div class="sys-status" id="sysStatus" role="status"><span class="dot"></span> System ready</div>
+    <div class="sys-status" id="sysStatus" role="status"><span class="dot"></span> <span data-i18n="status.ready">System ready</span></div>
   </header>
 
   <!-- ================= RESULTS PAGE ================= -->
   <div class="results-page" id="report" hidden>
     <!-- Filter tabs (like Google's All / Images / News row) -->
     <div class="tabs-row">
-      <div class="tabs" id="filterChips" role="tablist" aria-label="Filter results by source"></div>
+      <div class="tabs" id="filterChips" role="tablist" aria-label="Filter results by source" data-i18n-aria-label="results.tabsLabel"></div>
       <div class="result-tools">
-        <label for="sortBy" class="sr-only">Sort by</label>
+        <label for="sortBy" class="sr-only" data-i18n="results.sortLabel">Sort by</label>
         <select id="sortBy">
-          <option value="score">Sort: relevance</option>
-          <option value="source">Sort: source</option>
+          <option value="score" data-i18n="results.sortScore">Sort: relevance</option>
+          <option value="source" data-i18n="results.sortSource">Sort: source</option>
         </select>
-        <label class="check"><input type="checkbox" id="onlyRelevant" /> Relevant only (≥ 50)</label>
+        <label class="check"><input type="checkbox" id="onlyRelevant" /> <span data-i18n="results.onlyRelevant" data-i18n-params='{"n":50}'>Relevant only (≥ 50)</span></label>
       </div>
     </div>
 
     <div class="results-grid">
       <!-- LEFT: overview + pipeline + history -->
-      <aside class="side side-left" aria-label="Search overview">
+      <aside class="side side-left" aria-label="Search overview" data-i18n-aria-label="side.overviewLabel">
         <section class="panel">
-          <h2 class="panel-title">Overview</h2>
+          <h2 class="panel-title" data-i18n="panel.overview">Overview</h2>
           <dl class="stats" id="kpis"></dl>
         </section>
         <section class="panel">
-          <h2 class="panel-title">Processing pipeline</h2>
+          <h2 class="panel-title" data-i18n="panel.pipeline">Processing pipeline</h2>
           <ol class="pipeline" id="pipeline"></ol>
         </section>
         <section class="panel" id="historyCard" hidden>
           <div class="panel-head">
-            <h2 class="panel-title">Search history</h2>
-            <button class="link-btn" id="clearHistory" type="button">Clear</button>
+            <h2 class="panel-title" data-i18n="panel.history">Search history</h2>
+            <button class="link-btn" id="clearHistory" type="button" data-i18n="common.clear">Clear</button>
           </div>
           <ul class="history" id="historyBody"></ul>
         </section>
@@ -138,20 +146,20 @@
       </main>
 
       <!-- RIGHT: timeline / sources / log -->
-      <aside class="side side-right" aria-label="Behind the scenes">
+      <aside class="side side-right" aria-label="Behind the scenes" data-i18n-aria-label="side.behindLabel">
         <section class="panel panel-tabs">
-          <div class="ptabs" role="tablist" aria-label="Behind the scenes">
-            <button type="button" role="tab" class="ptab on" aria-selected="true" aria-controls="tab-timeline" id="t-timeline">Timeline</button>
-            <button type="button" role="tab" class="ptab" aria-selected="false" aria-controls="tab-sources" id="t-sources">Sources</button>
-            <button type="button" role="tab" class="ptab" aria-selected="false" aria-controls="tab-log" id="t-log">System log</button>
+          <div class="ptabs" role="tablist" aria-label="Behind the scenes" data-i18n-aria-label="side.behindLabel">
+            <button type="button" role="tab" class="ptab on" aria-selected="true" aria-controls="tab-timeline" id="t-timeline" data-i18n="tab.timeline">Timeline</button>
+            <button type="button" role="tab" class="ptab" aria-selected="false" aria-controls="tab-sources" id="t-sources" data-i18n="tab.sources">Sources</button>
+            <button type="button" role="tab" class="ptab" aria-selected="false" aria-controls="tab-log" id="t-log" data-i18n="tab.log">System log</button>
           </div>
 
           <div class="ptab-body" id="tab-timeline" role="tabpanel" aria-labelledby="t-timeline">
             <div class="legend">
-              <span><i class="sw sw-wait"></i>Waiting + first byte</span>
-              <span><i class="sw sw-dl"></i>Download</span>
-              <span><i class="sw sw-proc"></i>Processing</span>
-              <span><i class="sw sw-err"></i>Error</span>
+              <span><i class="sw sw-wait"></i><span data-i18n="legend.wait">Waiting + first byte</span></span>
+              <span><i class="sw sw-dl"></i><span data-i18n="legend.download">Download</span></span>
+              <span><i class="sw sw-proc"></i><span data-i18n="legend.processing">Processing</span></span>
+              <span><i class="sw sw-err"></i><span data-i18n="legend.error">Error</span></span>
             </div>
             <div class="waterfall" id="waterfall"></div>
             <div class="tooltip" id="tooltip" role="tooltip" hidden></div>
@@ -164,7 +172,7 @@
           <div class="ptab-body" id="tab-log" role="tabpanel" aria-labelledby="t-log" hidden>
             <div class="term-head">
               <span>system.log</span>
-              <button class="link-btn" id="clearLog" type="button">Clear</button>
+              <button class="link-btn" id="clearLog" type="button" data-i18n="common.clear">Clear</button>
             </div>
             <pre class="term-body" id="log" aria-live="polite"></pre>
           </div>
@@ -175,9 +183,9 @@
 
   <!-- ================= FOOTER ================= -->
   <footer class="footer">
-    <span>SearchLens · a transparent meta-search engine</span>
+    <span data-i18n="footer.tagline">SearchLens · a transparent meta-search engine</span>
     <span class="footer-links">
-      <button type="button" class="link-btn" id="openHow2">How it works</button>
+      <button type="button" class="link-btn" id="openHow2" data-i18n="nav.how">How it works</button>
       <span>Wikipedia · Wikidata · Hacker News · Open Library · GitHub · Stack Overflow · Crossref</span>
     </span>
   </footer>
@@ -185,12 +193,14 @@
   <!-- ================= METHODOLOGY DIALOG ================= -->
   <dialog class="how" id="howDialog" aria-labelledby="howTitle">
     <div class="how-head">
-      <h2 id="howTitle">How does it work?</h2>
-      <button type="button" class="icon-btn" id="closeHow" aria-label="Close">
+      <h2 id="howTitle" data-i18n="dialog.title">How does it work?</h2>
+      <button type="button" class="icon-btn" id="closeHow" aria-label="Close" data-i18n-aria-label="common.close">
         <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
       </button>
     </div>
     <div class="how-body">
+      <!-- The long explanation is written once per language; only the selected one is shown. -->
+      <div data-lang-block="en">
       <ol class="how-steps">
         <li><b>Query analysis:</b> your text is lowercased, special characters are normalized and it is split into words.</li>
         <li><b>Parallel requests:</b> every selected source is queried <em>at the same time</em>.</li>
@@ -209,10 +219,35 @@
       <p><b>Relevance score (0–100):</b> term coverage in title (45), term coverage in snippet (20), exact phrase match (15), title starts with the query (10), the source's own ranking (10). Words with suffixes (<i>cat → cats</i>) and one-letter typos get partial credit.</p>
       <p><b>Estimated precision</b> = share of results scoring 50 or more. This is an <i>estimate</i>: measuring true accuracy requires a human to label each result as right or wrong. Here a text-matching approximation is used instead.</p>
       <p><b>Network detail (DNS / TCP / TLS):</b> read from the browser's Resource Timing API. If the server does not send a <code>Timing-Allow-Origin</code> header, the browser hides these details for security reasons and the tooltip says "hidden".</p>
+      </div>
+
+      <div data-lang-block="tr" hidden>
+      <ol class="how-steps">
+        <li><b>Sorgu analizi:</b> yazdığın metin küçük harfe çevrilir, özel karakterler sadeleştirilir ve kelimelere bölünür.</li>
+        <li><b>Paralel istekler:</b> seçili her kaynağa <em>aynı anda</em> sorulur.</li>
+        <li><b>Ölçüm:</b> başlangıç, ilk bayt, indirme ve işleme süreleri milisaniyenin altında bir hassasiyetle ölçülür.</li>
+        <li><b>Birleştirme:</b> aynı adrese giden sonuçlar tek sonuçta birleştirilir.</li>
+        <li><b>Puanlama:</b> her sonuç 0–100 arası bir İlgililik Puanı alır ve puanın nereden geldiğini görebilirsin.</li>
+      </ol>
+      <h3>Ölçümler nasıl hesaplanıyor?</h3>
+      <p><b>Süreler</b> tarayıcının <code>performance.now()</code> saatiyle ölçülür. Her istek üç parçaya ayrılır:</p>
+      <ul>
+        <li><b>Bekleme + ilk bayt:</b> isteğin gönderilmesinden sunucunun cevap başlıklarının gelmesine kadar geçen süre. DNS sorgusu, bağlantının kurulması ve sunucunun "düşünme süresi" bu aralıktadır.</li>
+        <li><b>İndirme:</b> cevabın gövdesinin (verinin kendisinin) tamamen alınması.</li>
+        <li><b>İşleme:</b> JSON'un çözülmesi ve sonuçların ortak bir biçime çevrilmesi.</li>
+      </ul>
+      <p><b>Paralel hızlanma</b> = bütün kaynakların sürelerinin toplamı ÷ gerçekte geçen süre. İstekler sırayla gönderilseydi aramanın kaç kat uzun süreceğini gösterir.</p>
+      <p><b>İlgililik Puanı (0–100):</b> başlıkta terim kapsaması (45), açıklamada terim kapsaması (20), tam ifade eşleşmesi (15), başlığın sorguyla başlaması (10), kaynağın kendi sıralaması (10). Ek almış kelimeler (<i>kedi → kediler</i>) ve tek harflik yazım hataları kısmi puan alır.</p>
+      <p><b>Tahmini İsabet</b> = 50 ve üzeri puan alan sonuçların oranı. Bu bir <i>tahmindir</i>: gerçek doğruluğu ölçmek için her sonucun bir insan tarafından doğru ya da yanlış diye işaretlenmesi gerekir. Burada onun yerine metin eşleşmesine dayalı bir yaklaşım kullanılır.</p>
+      <p><b>Ağ ayrıntısı (DNS / TCP / TLS):</b> tarayıcının Resource Timing API'sinden okunur. Sunucu <code>Timing-Allow-Origin</code> başlığını göndermezse tarayıcı güvenlik nedeniyle bu ayrıntıları gizler ve ayrıntı kutusunda "sunucu gizliyor" yazar.</p>
+      </div>
     </div>
   </dialog>
 
-  <!-- Order matters: helper files first, then the app -->
+  <!-- Order matters: dictionaries and the language system first, then helper files, then the app -->
+  <script src="js/lang/en.js"></script>
+  <script src="js/lang/tr.js"></script>
+  <script src="js/i18n.js"></script>
   <script src="js/ranking.js"></script>
   <script src="js/sources.js"></script>
   <script src="js/app.js"></script>
