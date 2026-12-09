@@ -64,6 +64,7 @@
   <script src="../js/ranking.js"></script>
   <script src="../js/sources.js"></script>
   <script src="../js/insights.js"></script>
+  <script src="../js/theme.js"></script>
 
   <script>
   (function () {
@@ -796,6 +797,49 @@
       eq(I.translate('en', 'insights.summary', { rel: 1, n: 1, th: 50 }), '1 of 1 result looks relevant (score ≥ 50).');
       eq(I.translate('en', 'insights.summary', { rel: 42, n: 65, th: 50 }), '42 of 65 results look relevant (score ≥ 50).');
       eq(I.translate('tr', 'insights.summary', { rel: 42, n: 65, th: 50 }), '65 sonuçtan 42 tanesi ilgili görünüyor (puan ≥ 50).');
+    });
+
+    // =====================================================================
+    group('14. Açık / koyu tema (theme.js)',
+      'Bu testler kayıtlı tema seçimini değiştirmez: deneme için yapılan seçim test bitince eski hâline döndürülür.');
+
+    const TH = window.Theme;
+    test('İki tema var, kayıt anahtarı al.theme', () => {
+      eq(TH.THEMES, ['light', 'dark']);
+      eq(TH.STORAGE_KEY, 'al.theme');
+    });
+    test('Bilinmeyen tema kabul edilmez', () => {
+      eq(TH.resolve('dark'), 'dark');
+      eq(TH.resolve('light'), 'light');
+      eq(TH.resolve('blue'), null);
+      eq(TH.resolve(''), null);
+      eq(TH.set('blue'), false);
+    });
+    test('Sayfa açılınca tema <html> etiketine yazılır', () => {
+      ok(TH.THEMES.includes(document.documentElement.getAttribute('data-theme')), 'data-theme yok');
+      ok(TH.THEMES.includes(TH.get()), 'get() geçersiz');
+      ok(TH.THEMES.includes(TH.system()), 'system() geçersiz');
+    });
+    test('Tema değişince <html data-theme> değişir; seçim kaydedilir (sonra eski hâline döner)', () => {
+      let prev = null;
+      try { prev = localStorage.getItem(TH.STORAGE_KEY); } catch (e) {}
+      const before = TH.get();
+      try {
+        TH.set('dark');
+        eq(document.documentElement.getAttribute('data-theme'), 'dark');
+        try { eq(localStorage.getItem(TH.STORAGE_KEY), 'dark'); } catch (e) {}
+        TH.toggle();
+        eq(TH.get(), 'light');
+      } finally {
+        try { if (prev === null) localStorage.removeItem(TH.STORAGE_KEY); else localStorage.setItem(TH.STORAGE_KEY, prev); } catch (e) {}
+        TH.apply(before);
+      }
+    });
+    test('Tema düğmesi ve ana sayfa metinleri iki dilde', () => {
+      ['theme.toDark', 'theme.toLight', 'home.tagline'].forEach((k) => {
+        ok(EN[k] && TR[k] && EN[k] !== TR[k], k);
+      });
+      eq(I.translate('tr', 'theme.toDark'), 'Koyu temaya geç');
     });
 
     // ---------------- Çalıştır ve göster ----------------

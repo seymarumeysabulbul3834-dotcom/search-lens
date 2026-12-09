@@ -47,6 +47,9 @@
     'home.examplesLabel': 'Örnek aramalar',
     'home.try': 'Dene:',
     'home.recent': 'Son aramalar',
+    'home.tagline': '8 açık kaynakta aynı anda ara ve her sonucun nasıl sıralandığını gör.',
+    'theme.toDark': 'Koyu temaya geç',
+    'theme.toLight': 'Açık temaya geç',
     'home.examples': ['Turing makinesi', 'yapay zekâ', 'kuantum bilgisayar', 'ikili arama ağacı', 'Linux çekirdeği', 'işlemsel yükselteç', 'afin dönüşüm'],
 
     // ---------- Ayarlar ----------

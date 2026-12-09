@@ -45,6 +45,9 @@
     'home.examplesLabel': 'Example searches',
     'home.try': 'Try:',
     'home.recent': 'Recent',
+    'home.tagline': 'Search 8 open sources at once, and see how every result is ranked.',
+    'theme.toDark': 'Switch to dark theme',
+    'theme.toLight': 'Switch to light theme',
     'home.examples': ['Turing machine', 'operational amplifier', 'artificial intelligence', 'affine transformation', 'linux kernel', 'quantum computing', 'binary search tree'],
 
     // ---------- Settings ----------
