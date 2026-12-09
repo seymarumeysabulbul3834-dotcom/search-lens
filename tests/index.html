@@ -65,6 +65,7 @@
   <script src="../js/sources.js"></script>
   <script src="../js/insights.js"></script>
   <script src="../js/theme.js"></script>
+  <script src="../js/drawer.js"></script>
 
   <script>
   (function () {
@@ -840,6 +841,160 @@
         ok(EN[k] && TR[k] && EN[k] !== TR[k], k);
       });
       eq(I.translate('tr', 'theme.toDark'), 'Koyu temaya geç');
+    });
+
+    // =====================================================================
+    group('15. Sade görünüm ve "Perde arkası" çekmecesi (drawer.js)',
+      'Çekmece bu sayfada küçük bir deneme düzeniyle sınanır. Kayıtlı seçimler (al.pinPanels, al.insightsDetails) değiştirilmez.');
+
+    const DR = window.Drawer;
+    // Deneme düzeni: index.html'deki çekmecenin küçük bir kopyası
+    function drawerFixture(pinned) {
+      const host = document.createElement('div');
+      host.innerHTML = '<button id="fxOpen">open</button><aside id="fxSide" hidden></aside>' +
+        '<aside id="fxDrawer"><button id="fxClose">x</button><input type="checkbox" id="fxPin">' +
+        DR.TABS.map((t) => `<button id="fxT-${t}" data-tab="${t}">${t}</button>`).join('') +
+        '<div id="fxBody">' + DR.TABS.map((t) => `<section id="fxB-${t}"><a href="#">${t}</a></section>`).join('') + '</div></aside>' +
+        '<div id="fxBackdrop" hidden></div>';
+      document.body.appendChild(host);
+      const $f = (id) => host.querySelector('#' + id);
+      const ctl = DR.create({
+        root: host, drawer: $f('fxDrawer'), backdrop: $f('fxBackdrop'), openBtn: $f('fxOpen'), closeBtn: $f('fxClose'),
+        pinInput: $f('fxPin'), drawerHost: $f('fxBody'), sideHost: $f('fxSide'),
+        tabButton: (t) => $f('fxT-' + t), tabBody: (t) => $f('fxB-' + t), pinned: !!pinned, save: false
+      });
+      return { host, $f, ctl, done: () => host.remove() };
+    }
+    const same = (a, b, label) => ok(a === b, (label || '') + ': farklı öğe (' + (a && a.id) + ' ≠ ' + (b && b.id) + ')');
+    const key = (el, k, shift) => el.dispatchEvent(new KeyboardEvent('keydown', { key: k, shiftKey: !!shift, bubbles: true, cancelable: true }));
+
+    test('Altı sekme var; sabitlenince Genel Bakış, İşlem Hattı ve Geçmiş sola gider', () => {
+      eq(DR.TABS, ['overview', 'pipeline', 'timeline', 'sources', 'log', 'history']);
+      eq(DR.drawerTabs(false), DR.TABS);
+      eq(DR.drawerTabs(true), ['timeline', 'sources', 'log']);
+    });
+    test('Ok tuşları sekmeler arasında döner (step)', () => {
+      eq(DR.step(DR.TABS, 'overview', 1), 'pipeline');
+      eq(DR.step(DR.TABS, 'overview', -1), 'history');
+      eq(DR.step(DR.TABS, 'history', 1), 'overview');
+      eq(DR.step(DR.TABS, 'yok', 1), 'overview');
+    });
+    test('Varsayılan: sade görünüm (sabitleme kapalı) ve İçgörü ayrıntıları kapalı', () => {
+      eq(DR.PIN_KEY, 'al.pinPanels');
+      eq(DR.DETAILS_KEY, 'al.insightsDetails');
+      const tmp = 'al.__test_' + Date.now();
+      try {
+        eq(DR.readBool(tmp, false), false);
+        DR.writeBool(tmp, true);
+        eq(DR.readBool(tmp, false), true);
+        try { localStorage.setItem(tmp, 'bozuk'); } catch (e) {}
+        eq(DR.readBool(tmp, false), false);
+      } finally { try { localStorage.removeItem(tmp); } catch (e) {} }
+    });
+    test('Başta kapalı: görünmez, klavyeyle ulaşılamaz (inert), arka perde gizli', () => {
+      const f = drawerFixture(false);
+      try {
+        eq(f.ctl.isOpen(), false);
+        eq(f.$f('fxDrawer').inert, true);
+        eq(f.$f('fxDrawer').getAttribute('aria-hidden'), 'true');
+        eq(f.$f('fxDrawer').getAttribute('role'), 'dialog');
+        eq(f.$f('fxBackdrop').hidden, true);
+        eq(f.$f('fxOpen').getAttribute('aria-expanded'), 'false');
+        eq(f.$f('fxSide').hidden, true);
+      } finally { f.done(); }
+    });
+    test('Düğmeyle açılır; Esc ile kapanır ve odak düğmeye döner', () => {
+      const f = drawerFixture(false);
+      try {
+        f.$f('fxOpen').focus();
+        f.$f('fxOpen').click();
+        eq(f.ctl.isOpen(), true);
+        ok(f.$f('fxDrawer').classList.contains('open'), '.open yok');
+        eq(f.$f('fxDrawer').inert, false);
+        eq(f.$f('fxBackdrop').hidden, false);
+        eq(f.$f('fxOpen').getAttribute('aria-expanded'), 'true');
+        ok(f.host.classList.contains('drawer-open'), 'drawer-open yok');
+        same(document.activeElement, f.$f('fxT-overview'), 'odak');
+        key(document.activeElement, 'Escape');
+        eq(f.ctl.isOpen(), false);
+        same(document.activeElement, f.$f('fxOpen'), 'odak');
+      } finally { f.done(); }
+    });
+    test('Dışarı tıklayınca (arka perde) ve ✕ ile kapanır', () => {
+      const f = drawerFixture(false);
+      try {
+        f.ctl.open();
+        f.$f('fxBackdrop').click();
+        eq(f.ctl.isOpen(), false);
+        f.ctl.open();
+        f.$f('fxClose').click();
+        eq(f.ctl.isOpen(), false);
+      } finally { f.done(); }
+    });
+    test('Sekmeler: tıklama ve ← → Home End; yalnız seçili sekmenin içeriği görünür', () => {
+      const f = drawerFixture(false);
+      try {
+        f.ctl.open();
+        f.$f('fxT-timeline').click();
+        eq(f.ctl.active(), 'timeline');
+        eq(f.$f('fxB-timeline').hidden, false);
+        eq(f.$f('fxB-overview').hidden, true);
+        eq(f.$f('fxT-timeline').getAttribute('aria-selected'), 'true');
+        f.$f('fxT-timeline').focus();
+        key(f.$f('fxT-timeline'), 'ArrowRight');
+        eq(f.ctl.active(), 'sources');
+        same(document.activeElement, f.$f('fxT-sources'), 'odak');
+        key(document.activeElement, 'End');
+        eq(f.ctl.active(), 'history');
+        key(document.activeElement, 'Home');
+        eq(f.ctl.active(), 'overview');
+        key(document.activeElement, 'ArrowLeft');
+        eq(f.ctl.active(), 'history');
+      } finally { f.done(); }
+    });
+    test('Açıkken Tab tuşu çekmecenin içinde kalır', () => {
+      const f = drawerFixture(false);
+      try {
+        f.ctl.open('history');
+        const last = f.$f('fxB-history').querySelector('a');
+        last.focus();
+        key(last, 'Tab');
+        same(document.activeElement, f.$f('fxClose'), 'odak');
+        key(f.$f('fxClose'), 'Tab', true);
+        same(document.activeElement, last, 'odak');
+      } finally { f.done(); }
+    });
+    test('"Panelleri yanlarda sabitle": paneller sola taşınır, çekmece sağda sabit kalır; kapatınca geri döner', () => {
+      const f = drawerFixture(false);
+      try {
+        f.ctl.setPinned(true);
+        eq(f.ctl.isPinned(), true);
+        ok(f.host.classList.contains('is-pinned'), 'is-pinned yok');
+        eq(f.$f('fxSide').hidden, false);
+        ['overview', 'pipeline', 'history'].forEach((t) => {
+          same(f.$f('fxB-' + t).parentElement, f.$f('fxSide'), t);
+          eq(f.$f('fxB-' + t).hidden, false, t);
+          eq(f.$f('fxT-' + t).hidden, true, t);
+        });
+        eq(f.ctl.tabs(), ['timeline', 'sources', 'log']);
+        eq(f.$f('fxDrawer').getAttribute('role'), 'region');
+        eq(f.$f('fxDrawer').inert, false);
+        eq(f.$f('fxBackdrop').hidden, true);
+        eq(f.$f('fxPin').checked, true);
+        f.ctl.setPinned(false);
+        ['overview', 'pipeline', 'history'].forEach((t) => same(f.$f('fxB-' + t).parentElement, f.$f('fxBody'), t));
+        eq(f.$f('fxSide').hidden, true);
+        eq(f.ctl.tabs().length, 6);
+      } finally { f.done(); }
+    });
+    test('Çekmece ve sade görünüm metinleri iki dilde', () => {
+      ['side.behindLabel', 'drawer.pin', 'tab.overview', 'tab.pipeline', 'tab.timeline', 'tab.sources', 'tab.log', 'tab.history',
+       'history.empty', 'settings.open', 'insights.show', 'insights.hide'].forEach((k) => {
+        ok(EN[k] && TR[k] && EN[k] !== TR[k], k);
+      });
+      eq(I.translate('tr', 'side.behindLabel'), 'Perde arkası');
+      eq(I.translate('tr', 'drawer.pin'), 'Panelleri yanlarda sabitle');
+      eq(I.translate('en', 'insights.show'), 'Details');
     });
 
     // ---------------- Çalıştır ve göster ----------------

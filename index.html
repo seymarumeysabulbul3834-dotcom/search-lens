@@ -22,6 +22,11 @@
   <!-- Texts marked with data-i18n are translated by js/i18n.js (dictionaries in js/lang/).
        The English text stays in the HTML as a fallback. -->
   <nav class="topnav" aria-label="Main" data-i18n-aria-label="nav.label">
+    <!-- "Behind the scenes" (results page only): opens the drawer with all the details -->
+    <button type="button" class="nav-link behind-btn" id="openDrawer" aria-controls="drawer" aria-expanded="false" aria-label="Behind the scenes" data-i18n-aria-label="side.behindLabel">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5 9-5z"/><path d="m3 13 9 5 9-5"/></svg>
+      <span class="nav-text" data-i18n="side.behindLabel">Behind the scenes</span>
+    </button>
     <!-- Language switch: TR | EN. The choice is saved (localStorage "al.lang"); default English. -->
     <div class="lang-switch" role="group" aria-label="Language" data-i18n-aria-label="lang.label">
       <button type="button" class="lang-btn" data-set-lang="tr" lang="tr" aria-label="Türkçe" title="Türkçe" aria-pressed="false">TR</button>
@@ -81,10 +86,11 @@
 
       <!-- Sources and timeout -->
       <details class="settings" id="settings">
-        <summary>
-          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg>
-          <span id="settingsSummary">8 sources · 8 s timeout</span>
-          <svg class="icon chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        <!-- Phase 2a: only a small gear is shown; the summary ("8 sources · 8 s timeout")
+             is its tooltip and is read by screen readers -->
+        <summary class="gear" title="8 sources · 8 s timeout">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+          <span class="sr-only"><span data-i18n="settings.open">Search settings</span>: <span id="settingsSummary">8 sources · 8 s timeout</span></span>
         </summary>
         <div class="settings-body">
           <div class="opt-group">
@@ -113,6 +119,9 @@
   </header>
 
   <!-- ================= RESULTS PAGE ================= -->
+  <!-- Phase 2a (simple view): one centered column with the results. Everything
+       "behind the scenes" lives in one drawer (js/drawer.js). "Pin panels to the
+       sides" in the drawer brings back the detailed v1.0 layout. -->
   <div class="results-page" id="report" hidden>
     <!-- Filter tabs (like Google's All / Images / News row) -->
     <div class="tabs-row">
@@ -128,52 +137,54 @@
     </div>
 
     <div class="results-grid">
-      <!-- LEFT: overview + pipeline + history -->
-      <aside class="side side-left" aria-label="Search overview" data-i18n-aria-label="side.overviewLabel">
-        <section class="panel">
-          <h2 class="panel-title" data-i18n="panel.overview">Overview</h2>
-          <dl class="stats" id="kpis"></dl>
-        </section>
-        <section class="panel">
-          <h2 class="panel-title" data-i18n="panel.pipeline">Processing pipeline</h2>
-          <ol class="pipeline" id="pipeline"></ol>
-        </section>
-        <section class="panel" id="historyCard" hidden>
-          <div class="panel-head">
-            <h2 class="panel-title" data-i18n="panel.history">Search history</h2>
-            <button class="link-btn" id="clearHistory" type="button" data-i18n="common.clear">Clear</button>
-          </div>
-          <ul class="history" id="historyBody"></ul>
-        </section>
-      </aside>
+      <!-- LEFT column: used only when the panels are pinned (Overview, Pipeline, History move here) -->
+      <aside class="side side-left" id="sideLeft" aria-label="Search overview" data-i18n-aria-label="side.overviewLabel" hidden></aside>
 
-      <!-- CENTER: results -->
+      <!-- CENTER: one-line summary (Search Insights) + results -->
       <main class="center" id="main">
-        <p class="result-stats" id="resultStats"></p>
-        <!-- Search Insights (Phase 1b): a plain-language summary of the search, drawn by app.js
-             from js/insights.js. It only reads the results; it never changes them. -->
-        <section class="insights" id="insights" aria-labelledby="insightsTitle" hidden>
+        <!-- Search Insights: one line by default (verdict + result count, time, precision);
+             "Details" opens the full summary. The choice is remembered. -->
+        <section class="insights" id="insights" aria-labelledby="insightsTitle">
+          <h2 class="sr-only" id="insightsTitle" data-i18n="insights.title">Search Insights</h2>
           <div class="ins-head">
-            <svg class="icon ins-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg>
-            <h2 class="ins-title" id="insightsTitle" data-i18n="insights.title">Search Insights</h2>
-            <span class="ins-verdict" id="insVerdict"></span>
-            <button type="button" class="link-btn ins-toggle" id="insToggle" aria-expanded="true" aria-controls="insBody"></button>
+            <span class="ins-verdict" id="insVerdict" hidden></span>
+            <p class="result-stats" id="resultStats"></p>
+            <button type="button" class="link-btn ins-toggle" id="insToggle" aria-expanded="false" aria-controls="insBody" hidden></button>
           </div>
-          <div class="ins-body" id="insBody"></div>
+          <div class="ins-body" id="insBody" hidden></div>
         </section>
         <ol class="results" id="results"></ol>
       </main>
 
-      <!-- RIGHT: timeline / sources / log -->
-      <aside class="side side-right" aria-label="Behind the scenes" data-i18n-aria-label="side.behindLabel">
-        <section class="panel panel-tabs">
-          <div class="ptabs" role="tablist" aria-label="Behind the scenes" data-i18n-aria-label="side.behindLabel">
-            <button type="button" role="tab" class="ptab on" aria-selected="true" aria-controls="tab-timeline" id="t-timeline" data-i18n="tab.timeline">Timeline</button>
-            <button type="button" role="tab" class="ptab" aria-selected="false" aria-controls="tab-sources" id="t-sources" data-i18n="tab.sources">Sources</button>
-            <button type="button" role="tab" class="ptab" aria-selected="false" aria-controls="tab-log" id="t-log" data-i18n="tab.log">System log</button>
-          </div>
-
-          <div class="ptab-body" id="tab-timeline" role="tabpanel" aria-labelledby="t-timeline">
+      <!-- BEHIND THE SCENES drawer: slides in from the right (desktop) or up from the bottom (phone).
+           When pinned it becomes the fixed right column. -->
+      <aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="drawerTitle" aria-hidden="true">
+        <div class="drawer-head">
+          <svg class="icon drawer-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5 9-5z"/><path d="m3 13 9 5 9-5"/></svg>
+          <h2 class="drawer-title" id="drawerTitle" data-i18n="side.behindLabel">Behind the scenes</h2>
+          <button type="button" class="icon-btn drawer-close" id="closeDrawer" aria-label="Close" data-i18n-aria-label="common.close">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
+        <label class="check pin-check"><input type="checkbox" id="pinPanels" /> <span data-i18n="drawer.pin">Pin panels to the sides</span></label>
+        <div class="ptabs drawer-tabs" role="tablist" aria-label="Behind the scenes" data-i18n-aria-label="side.behindLabel">
+          <button type="button" role="tab" class="ptab on" aria-selected="true" aria-controls="tab-overview" id="t-overview" data-tab="overview" data-i18n="tab.overview">Overview</button>
+          <button type="button" role="tab" class="ptab" aria-selected="false" aria-controls="tab-pipeline" id="t-pipeline" data-tab="pipeline" data-i18n="tab.pipeline">Pipeline</button>
+          <button type="button" role="tab" class="ptab" aria-selected="false" aria-controls="tab-timeline" id="t-timeline" data-tab="timeline" data-i18n="tab.timeline">Timeline</button>
+          <button type="button" role="tab" class="ptab" aria-selected="false" aria-controls="tab-sources" id="t-sources" data-tab="sources" data-i18n="tab.sources">Sources</button>
+          <button type="button" role="tab" class="ptab" aria-selected="false" aria-controls="tab-log" id="t-log" data-tab="log" data-i18n="tab.log">System log</button>
+          <button type="button" role="tab" class="ptab" aria-selected="false" aria-controls="tab-history" id="t-history" data-tab="history" data-i18n="tab.history">History</button>
+        </div>
+        <div class="drawer-body" id="drawerBody">
+          <section class="ptab-body" id="tab-overview" role="tabpanel" aria-labelledby="t-overview">
+            <h2 class="panel-title sec-title" data-i18n="panel.overview">Overview</h2>
+            <dl class="stats" id="kpis"></dl>
+          </section>
+          <section class="ptab-body" id="tab-pipeline" role="tabpanel" aria-labelledby="t-pipeline" hidden>
+            <h2 class="panel-title sec-title" data-i18n="panel.pipeline">Processing pipeline</h2>
+            <ol class="pipeline" id="pipeline"></ol>
+          </section>
+          <section class="ptab-body" id="tab-timeline" role="tabpanel" aria-labelledby="t-timeline" hidden>
             <div class="legend">
               <span><i class="sw sw-wait"></i><span data-i18n="legend.wait">Waiting + first byte</span></span>
               <span><i class="sw sw-dl"></i><span data-i18n="legend.download">Download</span></span>
@@ -182,23 +193,30 @@
             </div>
             <div class="waterfall" id="waterfall"></div>
             <div class="tooltip" id="tooltip" role="tooltip" hidden></div>
-          </div>
-
-          <div class="ptab-body" id="tab-sources" role="tabpanel" aria-labelledby="t-sources" hidden>
+          </section>
+          <section class="ptab-body" id="tab-sources" role="tabpanel" aria-labelledby="t-sources" hidden>
             <ul class="src-list" id="srcBody"></ul>
-          </div>
-
-          <div class="ptab-body" id="tab-log" role="tabpanel" aria-labelledby="t-log" hidden>
+          </section>
+          <section class="ptab-body" id="tab-log" role="tabpanel" aria-labelledby="t-log" hidden>
             <div class="term-head">
               <span>system.log</span>
               <button class="link-btn" id="clearLog" type="button" data-i18n="common.clear">Clear</button>
             </div>
             <pre class="term-body" id="log" aria-live="polite"></pre>
-          </div>
-        </section>
+          </section>
+          <section class="ptab-body" id="tab-history" role="tabpanel" aria-labelledby="t-history" hidden>
+            <div class="panel-head">
+              <h2 class="panel-title sec-title" data-i18n="panel.history">Search history</h2>
+              <button class="link-btn" id="clearHistory" type="button" data-i18n="common.clear">Clear</button>
+            </div>
+            <p class="muted small history-empty" id="historyEmpty" data-i18n="history.empty">No searches yet.</p>
+            <ul class="history" id="historyBody"></ul>
+          </section>
+        </div>
       </aside>
     </div>
   </div>
+  <div class="drawer-backdrop" id="drawerBackdrop" hidden></div>
 
   <!-- ================= FOOTER ================= -->
   <footer class="footer">
@@ -270,6 +288,7 @@
   <script src="js/ranking.js"></script>
   <script src="js/sources.js"></script>
   <script src="js/insights.js"></script>
+  <script src="js/drawer.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

@@ -55,9 +55,8 @@
   const state = {
     enabled: new Set(store.get('al.sources', SOURCES.map((s) => s.id))),
     history: store.get('al.history', []),
-    // Search Insights open or collapsed. Until the user chooses, it starts collapsed
-    // on phones (so the first result stays near the top) and open on larger screens.
-    insightsOpen: store.get('al.insightsOpen', !(window.matchMedia && window.matchMedia('(max-width: 720px)').matches)),
+    // Search Insights details open? Phase 2a: one line by default; the choice is remembered.
+    insightsOpen: window.Drawer.readBool(window.Drawer.DETAILS_KEY, false),
     last: null,          // all data of the most recent search
     filter: 'all',
     busy: false,
@@ -133,7 +132,9 @@
   // ---------- Settings (sources + timeout) ----------
   function updateSettingsSummary() {
     const n = state.enabled.size;
-    $('#settingsSummary').textContent = t('settings.summary', { n, s: Number($('#timeout').value) / 1000 });
+    const text = t('settings.summary', { n, s: Number($('#timeout').value) / 1000 });
+    $('#settingsSummary').textContent = text;
+    $('#settings summary').title = text;   // the gear shows the summary as its tooltip
   }
 
   function renderSourceChips() {
@@ -160,7 +161,7 @@
   function renderExamples() {
     const box = $('#examples');
     box.innerHTML = `<span>${esc(t('home.try'))}</span>`;
-    examples().slice(0, 5).forEach((q) => {
+    examples().slice(0, 4).forEach((q) => {        // Phase 2a: at most 4 examples
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'chip';
@@ -300,7 +301,7 @@
     $('#filterChips').innerHTML = '';
     $('#waterfall').innerHTML = `<p class="muted small">${esc(t('timeline.inFlight'))}</p>`;
     $('#results').innerHTML = '';
-    $('#insights').hidden = true;
+    resetInsights();
     $('#resultStats').textContent = t('results.searchingN', { n: active.length });
 
     // 2) Parallel requests
@@ -378,21 +379,32 @@
   // ---------- Search Insights (center column, above the results) ----------
   // A plain-language summary of the search. Values come from js/insights.js,
   // which only reads the results. Every text comes from the dictionary.
+  // Phase 2a: the panel is one line (verdict + the result-count line) with a
+  // "Details" button; the full summary opens below it.
+  /** While a search runs: only the "Searching N sources…" line, no verdict or details */
+  function resetInsights() {
+    $('#insVerdict').hidden = true;
+    $('#insToggle').hidden = true;
+    $('#insBody').hidden = true;
+    delete $('#insights').dataset.verdict;
+  }
+
   function renderInsights() {
     const L = state.last;
     const box = $('#insights');
-    if (!L || L.total == null) { box.hidden = true; return; }
+    if (!L || L.total == null) { resetInsights(); return; }
     const ins = window.Insights.compute(L);
-    box.hidden = false;
     box.dataset.verdict = ins.verdict;
 
     const verdict = $('#insVerdict');
+    verdict.hidden = false;
     verdict.className = `ins-verdict ${ins.verdict}`;
     verdict.innerHTML = `<span class="dot" aria-hidden="true"></span>${esc(t('insights.verdict.' + ins.verdict))}`;
 
-    const open = state.insightsOpen !== false;
+    const open = state.insightsOpen === true;
     const toggle = $('#insToggle');
-    toggle.textContent = t(open ? 'insights.hide' : 'insights.show');
+    toggle.hidden = false;
+    toggle.innerHTML = `${esc(t(open ? 'insights.hide' : 'insights.show'))}${ICON.chev.replace('class="icon"', 'class="icon ins-chev"')}`;
     toggle.setAttribute('aria-expanded', open);
     const body = $('#insBody');
     body.hidden = !open;
@@ -718,11 +730,13 @@
     renderHistory();
   }
 
-  function runAgain(q) { $('#q').value = q; syncClear(); search(q); }
+  // Runs a search again from the history; the drawer closes so the results are in view
+  function runAgain(q) { drawer.close(); $('#q').value = q; syncClear(); search(q); }
 
   function renderHistory() {
     const has = state.history.length > 0;
-    $('#historyCard').hidden = !has;
+    $('#historyEmpty').hidden = has;
+    $('#tab-history').classList.toggle('is-empty', !has);   // hidden in the pinned left column when empty
     $('#recentHome').hidden = !has;
 
     $('#historyBody').innerHTML = state.history.map((h, i) => `
@@ -736,7 +750,7 @@
 
     // Home page: unique recent queries as chips
     const seen = new Set();
-    const recent = state.history.filter((h) => !seen.has(h.q) && seen.add(h.q)).slice(0, 5);
+    const recent = state.history.filter((h) => !seen.has(h.q) && seen.add(h.q)).slice(0, 4);   // Phase 2a: at most 4
     const box = $('#recentChips');
     box.innerHTML = '';
     recent.forEach((h) => {
@@ -749,23 +763,32 @@
     });
   }
 
-  // ---------- Right panel tabs ----------
-  const TABS = ['timeline', 'sources', 'log'];
-  function showTab(name) {
-    TABS.forEach((t) => {
-      const on = t === name;
-      $(`#t-${t}`).classList.toggle('on', on);
-      $(`#t-${t}`).setAttribute('aria-selected', on);
-      $(`#tab-${t}`).hidden = !on;
-    });
-    if (name === 'log') logEl.scrollTop = logEl.scrollHeight;
-  }
+  // ---------- "Behind the scenes" drawer (js/drawer.js) ----------
+  // Overview, Pipeline, Timeline, Sources, System log and History, in one drawer.
+  // The panels keep their ids, so the functions above draw them as before.
+  const drawer = window.Drawer.create({
+    root: document.body,
+    drawer: $('#drawer'),
+    backdrop: $('#drawerBackdrop'),
+    openBtn: $('#openDrawer'),
+    closeBtn: $('#closeDrawer'),
+    pinInput: $('#pinPanels'),
+    drawerHost: $('#drawerBody'),
+    sideHost: $('#sideLeft'),
+    tabButton: (name) => $(`#t-${name}`),
+    tabBody: (name) => $(`#tab-${name}`),
+    onTab: (name) => {
+      $('#tooltip').hidden = true;
+      if (name === 'log') logEl.scrollTop = logEl.scrollHeight;
+    }
+  });
 
   // ---------- Search box helpers ----------
   function syncClear() { $('#clearQ').hidden = !$('#q').value; }
 
   function goHome() {
     if (state.busy) return;
+    drawer.close();
     setMode('home');
     updateTitle();
     $('#q').value = '';
@@ -788,12 +811,11 @@
   $('#onlyRelevant').addEventListener('change', renderResults);
   $('#clearLog').addEventListener('click', () => (logEl.innerHTML = ''));
   $('#insToggle').addEventListener('click', () => {
-    state.insightsOpen = state.insightsOpen === false;
-    store.set('al.insightsOpen', state.insightsOpen);
+    state.insightsOpen = !state.insightsOpen;
+    window.Drawer.writeBool(window.Drawer.DETAILS_KEY, state.insightsOpen);
     renderInsights();
   });
   $('#clearHistory').addEventListener('click', () => { state.history = []; store.set('al.history', []); renderHistory(); });
-  TABS.forEach((t) => $(`#t-${t}`).addEventListener('click', () => showTab(t)));
 
   const dlg = $('#howDialog');
   const openHow = () => { if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', ''); };
@@ -803,7 +825,7 @@
   dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); }); // click on backdrop closes
 
   document.addEventListener('keydown', (e) => {
-    if (e.key === '/' && document.activeElement !== $('#q') && !dlg.open) { e.preventDefault(); $('#q').focus(); }
+    if (e.key === '/' && document.activeElement !== $('#q') && !dlg.open && !drawer.isOpen()) { e.preventDefault(); $('#q').focus(); }
   });
 
   // ---------- Language change ----------

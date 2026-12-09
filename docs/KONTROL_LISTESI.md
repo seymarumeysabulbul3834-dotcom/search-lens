@@ -15,7 +15,7 @@ Nasıl kullanılır:
 
 | # | Adım | Beklenen |
 |---|---|---|
-| [ ] 0.1 | `tests/index.html` dosyasına çift tıkla | Üstte yeşil bir kutu: "Tüm testler geçti (129/129)" |
+| [ ] 0.1 | `tests/index.html` dosyasına çift tıkla | Üstte yeşil bir kutu: "Tüm testler geçti (139/139)" |
 | [ ] 0.2 | Kırmızı test var mı bak | Hiç kırmızı (✗) satır yok |
 
 Kırmızı satır varsa: o satırın adı hangi davranışın değiştiğini söyler. Bilerek yapılmış bir değişiklik mi, yoksa yanlışlıkla bozulan bir şey mi, karar ver.
@@ -28,16 +28,16 @@ Kırmızı satır varsa: o satırın adı hangi davranışın değiştiğini sö
 |---|---|---|
 | [ ] 1.1 | `index.html` dosyasına çift tıkla | Ortada logo, altında tek cümlelik açıklama ve arama kutusu; sağ üstte **TR \| EN**, ay simgesi (tema), "How it works" ve "GitHub" |
 | [ ] 1.2 | `F12` → Console | Kırmızı hata yok |
-| [ ] 1.3 | Sağ üstteki durum yazısı | "System ready" |
-| [ ] 1.4 | "Try:" satırı | 5 örnek arama düğmesi |
+| [ ] 1.3 | Sağ üst menü | Ana sayfada durum yazısı görünmez (sade görünüm); "Behind the scenes" düğmesi yalnızca sonuç sayfasında |
+| [ ] 1.4 | "Try:" satırı | En çok 4 örnek arama düğmesi; altında küçük dişli simgesi (ayarlar) |
 | [ ] 1.5 | Sekme başlığı ve simgesi | "SearchLens: behind the scenes of a search" ve büyüteç simgesi |
 
 ## 2. Arama yapmak
 
 | # | Adım | Beklenen |
 |---|---|---|
-| [ ] 2.1 | Kutuya `Turing machine` yaz, Enter'a bas | Sonuç sayfasına geçer, durum yazısı "Searching… 120 ms" gibi canlı sayar |
-| [ ] 2.2 | Arama bitince | Durum: "Last search took … ms" |
+| [ ] 2.1 | Kutuya `Turing machine` yaz, Enter'a bas | Sonuç sayfasına geçer; sonuç satırında "Searching 8 sources…" yazar |
+| [ ] 2.2 | Arama bitince | Sonuçların üstünde tek satır: "Strong / Mixed / Weak results" etiketi + sonuç sayısı, süre, tahmini isabet; sağda "Details" |
 | [ ] 2.3 | Sonuç sayısı satırı | "… results from X of 8 sources (… seconds) · estimated precision …%" |
 | [ ] 2.4 | Sonuçlar | Her sonuçta: renkli nokta, kaynak adı ve sırası, adres yolu, başlık, açıklama, sağda puan rozeti |
 | [ ] 2.5 | Açıklamada aranan kelimeler | Kalın/vurgulu görünür |
@@ -58,16 +58,18 @@ Kırmızı satır varsa: o satırın adı hangi davranışın değiştiğini sö
 | [ ] 3.5 | Bir sonucun altındaki "Why N points?" | Açılan tabloda 5 satır, toplamı rozetteki puana eşit (yuvarlama farkı olabilir) |
 | [ ] 3.6 | Aynı adres iki kaynaktan gelirse | Tek sonuç ve "also in: …" yazısı |
 
-## 4. Sol panel
+## 4. Perde arkası: Genel Bakış, İşlem Hattı, Geçmiş
+
+Sonuç sayfasında sağ üstteki **Behind the scenes** düğmesine bas; bu sekmeler çekmecede.
 
 | # | Adım | Beklenen |
 |---|---|---|
 | [ ] 4.1 | Overview | 6 kart: Total time, Unique results, Estimated precision, Sources succeeded, Parallel speed-up, Fastest source |
 | [ ] 4.2 | Processing pipeline | 6 aşama, her birinde çubuk ve süre |
 | [ ] 4.3 | Search history | Son arama en üstte; tıklayınca aynı arama tekrar yapılır |
-| [ ] 4.4 | History → "Clear" | Geçmiş silinir ve kart kaybolur |
+| [ ] 4.4 | History → "Clear" | Geçmiş silinir, "No searches yet." yazar |
 
-## 5. Sağ panel
+## 5. Perde arkası: Zaman Çizelgesi, Kaynaklar, Sistem Günlüğü
 
 | # | Adım | Beklenen |
 |---|---|---|
@@ -82,7 +84,7 @@ Kırmızı satır varsa: o satırın adı hangi davranışın değiştiğini sö
 
 | # | Adım | Beklenen |
 |---|---|---|
-| [ ] 6.1 | Ana sayfada "8 sources · 8 s timeout" | Açılınca kaynak düğmeleri ve Timeout seçimi |
+| [ ] 6.1 | Dişli simgesi (ana sayfada butonların altında, sonuç sayfasında arama kutusunun yanında) | Üzerine gelince "8 sources · 8 s timeout"; tıklayınca kaynak düğmeleri ve Timeout seçimi |
 | [ ] 6.2 | Bir kaynağı kapat, arama yap | O kaynak sorgulanmaz, yazı "7 sources" olur |
 | [ ] 6.3 | Bütün kaynakları kapat, arama yap | "Select at least one source." uyarısı, arama yapılmaz |
 | [ ] 6.4 | Timeout'u 3 s yap, arama yap | Yavaş kaynaklar "timeout" olarak görünebilir, diğerleri çalışır |
@@ -93,7 +95,7 @@ Kırmızı satır varsa: o satırın adı hangi davranışın değiştiğini sö
 | # | Adım | Beklenen |
 |---|---|---|
 | [ ] 7.1 | Bir kaynağı kapat, sayfayı `F5` ile yenile | Kaynak hâlâ kapalı |
-| [ ] 7.2 | Birkaç arama yap, sayfayı yenile | Ana sayfada "Recent" satırında önceki aramalar |
+| [ ] 7.2 | Birkaç arama yap, sayfayı yenile | Ana sayfada "Recent" satırında önceki aramalar (en çok 4) |
 | [ ] 7.3 | Kaynağı tekrar aç | |
 
 ## 8. Diğer
@@ -112,10 +114,10 @@ Kırmızı satır varsa: o satırın adı hangi davranışın değiştiğini sö
 
 | # | Genişlik | Beklenen |
 |---|---|---|
-| [ ] 9.1 | 1440 px (masaüstü) | Üç sütun: sol panel, sonuçlar, sağ panel; sağ üst menü arama kutusuna değmiyor |
+| [ ] 9.1 | 1440 px (masaüstü) | Tek sütun, sonuçlar arama kutusunun hizasında; sağ üst menü arama kutusuna değmiyor. "Panelleri yanlarda sabitle" açıkken üç sütun |
 | [ ] 9.2 | 1100 px (küçük dizüstü) | Sağ üst menü arama kutusunun üstüne binmiyor |
-| [ ] 9.3 | 768 px (tablet) | Menü kendi satırında; sonuçlar üstte, iki panel altta yan yana |
-| [ ] 9.4 | 375 px ve 360 px (telefon) | Her şey alt alta, **yatay kaydırma yok**; kaynak sekmeleri kendi satırında yana kayar; menü yalnızca simgeler |
+| [ ] 9.3 | 768 px (tablet) | Menü kendi satırında; tek sütun sonuçlar; çekmece sağdan açılır |
+| [ ] 9.4 | 375 px ve 360 px (telefon) | Her şey alt alta, **yatay kaydırma yok**; kaynak sekmeleri kendi satırında yana kayar; menü yalnızca simgeler; çekmece alttan açılır |
 | [ ] 9.5 | 360 px, Türkçe | "SearchLens'te Ara" tek satır; "Sadece ilgili olanlar (≥ 50)" bölünmüyor |
 
 ---
@@ -165,10 +167,10 @@ Yukarıdaki maddeler İngilizce metinlerle yazıldı. Türkçe modda aynı yerle
 | [ ] 12.2 | Paneldeki cümleler | "… of … results look relevant (score ≥ 50). Best score: …" ve "… of 8 sources answered" |
 | [ ] 12.3 | Puan dağılımı çubuğu | Üç renk (yüksek / orta / düşük) ve sayıları; sayıların toplamı sonuç sayısına eşit |
 | [ ] 12.4 | "Most relevant sources" altındaki bir kaynağa tıkla | Sonuçlar yalnızca o kaynağa süzülür, üstteki sekme de seçilir |
-| [ ] 12.5 | "Hide" / "Show" | Panel kapanır / açılır; sayfa yenilense de seçim korunur |
+| [ ] 12.5 | "Details" / "Hide details" | Ayrıntılar açılır / kapanır; sayfa yenilense de seçim korunur. Varsayılan: kapalı (tek satır) |
 | [ ] 12.6 | GitHub hız sınırına takılınca (art arda çok arama) | Panelde "No answer: GitHub" ve hız sınırı önerisi |
 | [ ] 12.7 | Dil değiştir | Panel yeniden arama yapılmadan diğer dile geçer |
-| [ ] 12.8 | Telefonda ilk arama | Panel kapalı başlar, başlıkta değerlendirme etiketi görünür |
+| [ ] 12.8 | İlk arama (telefon ve masaüstü) | Ayrıntılar kapalı başlar, tek satırda değerlendirme etiketi görünür |
 
 ## 13. Tema, Aşama 1c
 
@@ -179,6 +181,24 @@ Yukarıdaki maddeler İngilizce metinlerle yazıldı. Türkçe modda aynı yerle
 | [ ] 13.3 | Koyu temada arama yap | Sonuçlar, paneller, zaman çizelgesi, ayrıntı kutusu ve "How it works" penceresi okunaklı |
 | [ ] 13.4 | Güneş simgesine bas | Açık temaya döner |
 | [ ] 13.5 | Simgenin üzerine gel (TR ve EN) | "Switch to dark theme" / "Koyu temaya geç" |
+
+## 14. Sade görünüm ve "Perde arkası" çekmecesi, Aşama 2a
+
+| # | Adım | Beklenen |
+|---|---|---|
+| [ ] 14.1 | Arama yap | Sonuç sayfası tek sütun; yan paneller görünmez; sağ üstte "Behind the scenes" düğmesi |
+| [ ] 14.2 | "Behind the scenes"e bas (masaüstü) | Çekmece sağdan kayar; arkası kararır; ilk sekme seçili ve odakta |
+| [ ] 14.3 | Sekmeler | Overview, Pipeline, Timeline, Sources, System log, History; içerikleri eskisiyle aynı |
+| [ ] 14.4 | Bir sekmedeyken `←` `→` `Home` `End` | Sekmeler arasında geçer |
+| [ ] 14.5 | Çekmece açıkken `Tab` ile ilerle | Odak çekmecenin içinde döner, arkadaki sayfaya geçmez |
+| [ ] 14.6 | `Esc` | Çekmece kapanır, odak düğmeye döner |
+| [ ] 14.7 | Çekmecenin dışına (karartılmış alana) tıkla, sonra ✕ | Her ikisinde de kapanır |
+| [ ] 14.8 | Telefonda (≤ 720 px) düğmeye bas | Çekmece alttan açılır, ekranın çoğunu kaplar, içi kaydırılabilir |
+| [ ] 14.9 | Çekmecede "Pin panels to the sides" işaretle | Eski ayrıntılı düzen: solda Overview / Pipeline / History, sağda Timeline / Sources / System log |
+| [ ] 14.10 | Sayfayı yenile, arama yap | Sabit düzen korunur |
+| [ ] 14.11 | Sağdaki sabit panelde işareti kaldır | Sade görünüme döner; seçim yenilemeden sonra da korunur |
+| [ ] 14.12 | Çekmece açıkken dil (TR/EN) ve tema değiştir | Çekmece açık kalır; başlık ve sekmeler anında değişir |
+| [ ] 14.13 | Çekmece açıkken `/` tuşu | Arama kutusuna atlamaz (çekmece önce kapatılmalı) |
 
 ## Sonraki aşamalarda eklenecek maddeler
 

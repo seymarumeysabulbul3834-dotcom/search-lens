@@ -64,6 +64,18 @@ Her aşama ancak bunlar yapıldıktan sonra kapanır:
 - `main`'e birleştirme ve yeni sürüm etiketi (`v1.1`, `v1.2`…)
 
 ## Aşama 2: Hız ve kullanım kolaylığı ⏳
+
+### 2a: Sade görünüm ✅
+- ✅ Sonuç sayfası varsayılan olarak tek sütun: arama kutusu, kaynak sekmeleri, tek satırlık özet (genel değerlendirme + sonuç sayısı, süre, tahmini isabet) ve sonuçlar; sonuçlar arama kutusunun hizasında
+- ✅ Yan paneller "Perde arkası" çekmecesine taşındı: masaüstünde sağdan, telefonda alttan açılır. Sekmeler: Genel Bakış, İşlem Hattı, Zaman Çizelgesi, Kaynaklar, Sistem Günlüğü, Geçmiş. Esc, ✕ veya dışarı tıklamayla kapanır; klavyeyle kullanılabilir (← → Home End, Tab çekmecede kalır, kapanınca odak geri döner)
+- ✅ Arama İçgörüleri varsayılan olarak tek satır; "Ayrıntılar" ile açılır, seçim hatırlanır
+- ✅ Ana sayfa: logo, tek cümle, arama kutusu, iki düğme, en çok 4 örnek, en çok 4 son arama; kaynak ve zaman aşımı ayarları küçük dişli simgesinin arkasında
+- ✅ "Panelleri yanlarda sabitle" seçeneği eski ayrıntılı düzeni geri getirir; seçim hatırlanır (varsayılan: sade görünüm)
+- ✅ Hiçbir özellik silinmedi; arama, 8 kaynak, puanlama, dil ve tema aynen çalışıyor
+- ✅ 320–1920 piksel arası 21 genişlikte; iki dilde, iki temada; çekmece açık / kapalı / sabit hâllerinde taşma ve üst üste binme yok
+- ✅ 10 yeni test (çekmece ve sade görünüm); toplam 139 test
+
+### Sıradakiler
 - ⬜ Paylaşılabilir link (`?q=...`); tarayıcının geri tuşu çalışır
 - ⬜ Sonuçların geldikçe gösterilmesi (en yavaş kaynak beklenmeden)
 - ⬜ Önbellek (aynı arama tekrarlanınca hızlı cevap)

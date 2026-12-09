@@ -147,7 +147,7 @@ const recs = await Promise.all(promises);                   // hepsi bitene kada
 ```
 search-lens/
 ├── index.html        ~255 satır  Sayfanın iskeleti
-├── css/style.css     ~475 satır  Görünüm: renk paleti, yazı tipleri, ana sayfa ve sonuç sayfası düzeni
+├── css/style.css     ~810 satır  Görünüm: renk paleti, yazı tipleri, ana sayfa ve sonuç sayfası düzeni
 ├── assets/                       Logo (logo.svg) ve sekme simgesi (favicon.svg)
 ├── js/lang/en.js     ~250 satır  İngilizce arayüz metinleri (sözlük)
 ├── js/lang/tr.js     ~250 satır  Türkçe arayüz metinleri (sözlük)
@@ -156,8 +156,9 @@ search-lens/
 ├── js/insights.js    ~100 satır  Arama İçgörüleri: biten bir aramanın özeti (yalnızca okur)
 ├── js/ranking.js     ~190 satır  Sorgu analizi, puanlama, tekilleştirme (saf mantık)
 ├── js/sources.js     ~210 satır  8 kaynağın tanımları
-├── js/app.js         ~760 satır  Akışı yöneten ana dosya + ekrana çizim
-├── tests/index.html              Tarayıcıda çalışan otomatik testler (129 test)
+├── js/drawer.js      ~200 satır  "Perde arkası" çekmecesi: aç / kapat, sekmeler, klavye, panelleri sabitleme
+├── js/app.js         ~870 satır  Akışı yöneten ana dosya + ekrana çizim
+├── tests/index.html              Tarayıcıda çalışan otomatik testler (139 test)
 ├── README.md                     GitHub'daki tanıtım sayfası
 ├── LICENSE                       MIT lisansı: başkaları kodu kullanabilir, adını korumak şartıyla
 ├── screenshot.png                README'de görünen ekran görüntüsü
@@ -441,47 +442,52 @@ Sitenin iki hâli var. Hangisinde olduğumuzu `<body>` etiketindeki sınıf beli
         │ 🔍 Search Wikipedia, GitHub, ...    🔍 │
         └──────────────────────────────────────┘
           [SearchLens Search]  [Surprise me]
-        Try: (Turing machine) (linux kernel) ...
-              ⚙ 8 sources · 8 s timeout ▾
-              Recent: (önceki aramalar)
+        Try: (en çok 4 örnek arama)
+                         ⚙
+              Recent: (en çok 4 önceki arama)
 ```
 - **Surprise me:** örnek aramalardan rastgele birini çalıştırır (Google'daki "I'm Feeling Lucky" gibi).
-- **8 sources · 8 s timeout ▾:** tıklayınca kaynak seçimi ve zaman aşımı ayarı açılır.
+- **⚙ (dişli):** tıklayınca kaynak seçimi ve zaman aşımı ayarı açılır. Üzerine gelince "8 sources · 8 s timeout" özetini gösterir.
 - **Recent:** önceki aramaların. Tıklayınca tekrar arar.
 
-### Sonuç sayfası (üç sütun)
+### Sonuç sayfası (sade görünüm, Aşama 2a)
 ```
-┌ 🔍 SearchLens  [ Turing machine            ✕ 🔍 ]   ● Last search took 540 ms ┐
-│ All 15 · Wikipedia (TR) 5 · Wikipedia (EN) 5 · ...      Sort ▾  ☐ Relevant only │
-├──────────────┬──────────────────────────────────────┬──────────────────────────┤
-│ OVERVIEW     │ 15 results from 7 of 8 sources (0.54s) │ Timeline│Sources│Log     │
-│ Total time   │                                      │ ▬▬▬▬▬▬▬ Wikipedia (TR)    │
-│ Precision    │ ● Wikipedia (EN) · #1          [100] │ ▬▬▬▬ Wikipedia (EN)       │
-│ ...          │   Turing machine                     │ ...                      │
-│ PIPELINE     │   A Turing machine is a model ...    │                          │
-│ 1 → 2 → 3    │   › Why 100 points?                  │                          │
-│ HISTORY      │                                      │                          │
-└──────────────┴──────────────────────────────────────┴──────────────────────────┘
+┌ 🔍 SearchLens  [ Turing machine        🔍 ] ⚙        [≡ Behind the scenes] TR|EN ┐
+│                All 15 · Wikipedia (TR) 5 · Wikipedia (EN) 5 · ...                 │
+│                Sort ▾  ☐ Relevant only                                            │
+├───────────────────────────────────────────────────────────────────────────────────┤
+│                ● Strong results  15 results from 7 of 8 sources (0.54 s) · … Details ▾
+│                ● Wikipedia (EN) · #1                                    [100]     │
+│                  Turing machine                                                   │
+│                  A Turing machine is a model ...                                  │
+│                  › Why 100 points?                                                │
+└───────────────────────────────────────────────────────────────────────────────────┘
 ```
+Varsayılan düzen tek sütundur. Sonuçlar arama kutusunun hizasında durur. Ayrıntılar iki yerde:
+- **Details:** Arama İçgörülerinin tamamını açar (puan dağılımı, en ilgili kaynaklar, öneriler). Seçim hatırlanır, varsayılan kapalı.
+- **Behind the scenes (Perde arkası):** eski sol ve sağ panellerin hepsini tek bir çekmecede toplar. Masaüstünde sağdan kayar, telefonda alttan açılır. Esc, ✕ veya dışarı tıklamayla kapanır. Sekmeler arasında ← → tuşlarıyla geçilir, çekmece açıkken Tab tuşu çekmecenin içinde kalır.
+
+Çekmecedeki **Pin panels to the sides (Panelleri yanlarda sabitle)** seçeneği v1.0'daki üç sütunlu düzeni geri getirir: solda Overview, Pipeline ve History; sağda Timeline, Sources ve System log. Seçim `al.pinPanels` anahtarıyla hatırlanır. Panellerin içeriğini yine `app.js` çizer; `drawer.js` yalnızca hangi panelin nerede görüneceğine karar verir.
 
 | Bölüm | Nerede | Ne gösterir? | Nereden gelir? |
 |---|---|---|---|
 | **Logo** | Sol üst | Tıklayınca ana sayfaya döner | `goHome()` |
-| **Durum ışığı** | Üst çubuk | Hazır / aranıyor (canlı sayaç) / son arama süresi | `setStatus()`, her 50 ms güncellenir |
+| **Durum ışığı** | Ekranda görünmez, ekran okuyucular duyurur | Hazır / aranıyor / son arama süresi | `setStatus()` |
 | **Kaynak sekmeleri** | Arama çubuğunun altı | All + her kaynak ve sonuç sayısı. Tıklayınca o kaynağın sonuçları süzülür | `renderFilterChips()` |
-| **Sonuç sayısı satırı** | Orta, üstte | "15 results from 7 of 8 sources (0.54 seconds)" | `renderResultStats()` |
+| **Özet satırı** | Sonuçların üstü | Güçlü / Karışık / Zayıf etiketi + "15 results from 7 of 8 sources (0.54 seconds) · estimated precision …" + Details | `renderResultStats()`, `renderInsights()` |
 | **Sonuçlar** | Orta | Kaynak, adres yolu (breadcrumb), başlık, açıklama, puan rozeti, "Why N points?" | `renderResults()` |
-| **Overview** | Sol | 6 özet sayı. "high / partial" gibi etiketler renge ek olarak simge ve yazıyla da durumu söyler | `renderKpis()` |
-| **Processing pipeline** | Sol | 6 aşama ve her birinin süresi, dikey adımlar hâlinde | `stage()` ölçümleri |
-| **Search history** | Sol, altta | Son 15 arama. Tıklayınca tekrar arar | `localStorage` |
-| **Timeline** sekmesi | Sağ panel | Her kaynak için zaman çubuğu (waterfall). Üstüne gelince ayrıntı | (a)(b)(c)(d) anları |
-| **Sources** sekmesi | Sağ panel | Kaynak bazında ayrıntılar: HTTP, ilk bayt, boyut, sonuç... İstekler sürerken canlı güncellenir | `updateRow()` |
-| **System log** sekmesi | Sağ panel | Her olayın zaman damgalı kaydı | `log()` |
+| **Overview** | Çekmece (sabitlenince sol) | 6 özet sayı. "high / partial" gibi etiketler renge ek olarak simge ve yazıyla da durumu söyler | `renderKpis()` |
+| **Processing pipeline** | Çekmece (sabitlenince sol) | 6 aşama ve her birinin süresi, dikey adımlar hâlinde | `stage()` ölçümleri |
+| **Search history** | Çekmece (sabitlenince sol) | Son 15 arama. Tıklayınca tekrar arar | `localStorage` |
+| **Timeline** sekmesi | Çekmece (sabitlenince sağ) | Her kaynak için zaman çubuğu (waterfall). Üstüne gelince ayrıntı | (a)(b)(c)(d) anları |
+| **Sources** sekmesi | Çekmece (sabitlenince sağ) | Kaynak bazında ayrıntılar: HTTP, ilk bayt, boyut, sonuç... İstekler sürerken canlı güncellenir | `updateRow()` |
+| **System log** sekmesi | Çekmece (sabitlenince sağ) | Her olayın zaman damgalı kaydı | `log()` |
 | **How it works** | Sağ üst ve alt bilgi | Yöntem açıklaması, açılır pencere (dialog) | `index.html`'de sabit metin |
 
 Ekran daraldıkça düzen kendini ayarlıyor (responsive tasarım):
-- **1080 pikselden dar** (tablet): sonuçlar üstte tam genişlikte, iki yan panel altta yan yana.
-- **720 pikselden dar** (telefon): her şey alt alta. Puan rozeti başlığın üstüne küçük bir etiket olarak geçer.
+- **1280 pikselden dar:** sağ üst menü arama kutusunun üstüne kendi satırına geçer.
+- **720 pikselden dar** (telefon): çekmece alttan açılır; "Behind the scenes" düğmesi yalnızca simge olarak görünür. Puan rozeti başlığın üstüne küçük bir etiket olarak geçer.
+- Paneller sabitlenmişse: 1080 pikselden darda sonuçlar üstte, iki panel altta yan yana; 720 pikselden darda her şey alt alta.
 
 ### Sistem günlüğündeki renkler
 - **Açık renk:** genel bilgi (sorgu analizi, birleştirme, sıralama)
