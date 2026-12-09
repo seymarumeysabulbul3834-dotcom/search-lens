@@ -146,17 +146,21 @@ const recs = await Promise.all(promises);                   // hepsi bitene kada
 
 ```
 search-lens/
-├── index.html        ~190 satır  Sayfanın iskeleti
-├── css/style.css     ~440 satır  Görünüm: renk paleti, yazı tipleri, ana sayfa ve sonuç sayfası düzeni
+├── index.html        ~255 satır  Sayfanın iskeleti
+├── css/style.css     ~475 satır  Görünüm: renk paleti, yazı tipleri, ana sayfa ve sonuç sayfası düzeni
 ├── assets/                       Logo (logo.svg) ve sekme simgesi (favicon.svg)
-├── js/ranking.js     ~180 satır  Sorgu analizi, puanlama, tekilleştirme (saf mantık)
-├── js/sources.js     ~160 satır  8 kaynağın tanımları
-├── js/app.js         ~660 satır  Akışı yöneten ana dosya + ekrana çizim
+├── js/lang/en.js     ~250 satır  İngilizce arayüz metinleri (sözlük)
+├── js/lang/tr.js     ~250 satır  Türkçe arayüz metinleri (sözlük)
+├── js/i18n.js        ~260 satır  Dil motoru: TR | EN düğmesi, çeviri, sayı/saat biçimleri
+├── js/ranking.js     ~190 satır  Sorgu analizi, puanlama, tekilleştirme (saf mantık)
+├── js/sources.js     ~210 satır  8 kaynağın tanımları
+├── js/app.js         ~760 satır  Akışı yöneten ana dosya + ekrana çizim
+├── tests/index.html              Tarayıcıda çalışan otomatik testler (114 test)
 ├── README.md                     GitHub'daki tanıtım sayfası
 ├── LICENSE                       MIT lisansı: başkaları kodu kullanabilir, adını korumak şartıyla
 ├── screenshot.png                README'de görünen ekran görüntüsü
 ├── .gitignore                    Git'in görmezden geleceği dosyalar (Mac/Windows çöpleri)
-└── docs/                         Türkçe belgeler (bu dosya + GitHub rehberi)
+└── docs/                         Türkçe belgeler (bu dosya, GitHub rehberi, kontrol listesi, yol haritası)
 ```
 
 ### Neden üç ayrı JS dosyası?
@@ -167,11 +171,23 @@ Buna **sorumlulukların ayrılması (separation of concerns)** denir. Her dosyan
 
 Yükleme sırası önemli. `index.html`'in en altında:
 ```html
-<script src="js/ranking.js"></script>   <!-- 1. önce yardımcılar -->
-<script src="js/sources.js"></script>   <!-- 2. -->
-<script src="js/app.js"></script>       <!-- 3. en son, çünkü diğerlerini kullanıyor -->
+<script src="js/lang/en.js"></script>   <!-- 1. sözlükler -->
+<script src="js/lang/tr.js"></script>
+<script src="js/i18n.js"></script>      <!-- 2. dil motoru (sözlükleri kullanır) -->
+<script src="js/ranking.js"></script>   <!-- 3. yardımcılar -->
+<script src="js/sources.js"></script>
+<script src="js/app.js"></script>       <!-- 4. en son, çünkü diğerlerini kullanıyor -->
 ```
-`ranking.js` kendini `window.Ranking`, `sources.js` ise `window.Sources` adıyla tanıtır. `app.js` bunları oradan alır.
+`ranking.js` kendini `window.Ranking`, `sources.js` `window.Sources`, `i18n.js` ise `window.I18n` adıyla tanıtır. `app.js` bunları oradan alır.
+
+### Dil sistemi (Türkçe / İngilizce)
+- Ekrandaki her yazının bir **anahtarı** var, ör. `kpi.totalTime`. Sözlükte bu anahtarın karşılığı yazar: `en.js`'te "Total time", `tr.js`'te "Toplam süre". Kod yazıyı doğrudan yazmaz, `t('kpi.totalTime')` diye sözlükten ister.
+- Değişen kısımlar süslü parantezle yazılır: `'Son arama {t} sürdü'` → "Son arama 540 ms sürdü".
+- İngilizcede tekil/çoğul ayrılır ("1 answer" / "2 answers"); Türkçede sayıdan sonra çoğul eki gelmediği için tek biçim yeterli ("2 cevap").
+- `index.html`'deki sabit yazılar `data-i18n="…"` işaretiyle çevrilir; JavaScript'in yazdıkları `t()` ile.
+- Seçilen dil tarayıcıda `al.lang` adıyla saklanır. Varsayılan dil İngilizce.
+- Dil değişince `app.js` ekranı **bellekteki verilerden yeniden çizer**; arama tekrar yapılmaz.
+- **Arama sonuçları çevrilmez.** Puan, sonucun başlığı ve açıklaması üzerinden hesaplandığı için kaynakların verdiği metinler olduğu gibi kalır; "Author: …" gibi SearchLens'in eklediği etiketlerin yalnızca **ekranda gösterilen** hâli çevrilir. Böylece aynı sonuç iki dilde de aynı puanı alır.
 
 ### Neden hiç kütüphane (React, Chart.js vb.) yok?
 - Kurulum gerekmesin, çift tıklayınca çalışsın.

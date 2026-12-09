@@ -14,6 +14,7 @@ SearchLens is a transparent **meta-search engine**. When you type a query and pr
 - The duration of every **pipeline stage**
 - A live **system log** in a terminal-style panel
 - **Search history**, so you can compare searches
+- A **Turkish / English interface** (TR | EN switch at the top right; the choice is remembered)
 
 The home page is a clean, centered search page. After a search, results sit in the middle column, the overview and pipeline sit on the left, and the timeline, source report and system log sit in a tabbed panel on the right.
 
@@ -34,12 +35,33 @@ search-lens/
 ├── index.html        → Page skeleton (which box goes where)
 ├── css/style.css     → Look and layout (palette, fonts, responsive grid)
 ├── assets/           → Logo and favicon (SVG)
+├── js/lang/en.js     → English interface texts (dictionary)
+├── js/lang/tr.js     → Turkish interface texts (dictionary)
+├── js/i18n.js        → Language engine: TR | EN switch, translation, number/time formats
 ├── js/ranking.js     → Query analysis, relevance scoring, deduplication
 ├── js/sources.js     → Definitions of the 8 sources
 ├── js/app.js         → Main logic: send requests, measure, render
-├── docs/             → Turkish guides (project explanation, GitHub guide)
+├── tests/index.html  → Automated tests (open in a browser)
+├── docs/             → Turkish guides (project explanation, GitHub guide, checklist, roadmap)
 └── LICENSE           → MIT
 ```
+
+## Languages
+
+The interface is available in **English** (default) and **Turkish**. Use the **TR | EN** switch at the top right; the choice is saved in the browser (`localStorage`).
+
+- Every text written by SearchLens changes language: buttons, panels, the score breakdown, result labels (author, tags, word count …), tooltips and the system log. Numbers follow the language too (`1,234` / `1.234`, `68%` / `%68`).
+- Switching language redraws the current page from memory. The search is **not** repeated.
+- Search results themselves (titles, snippets, source names) are **never translated**; they stay in their original language.
+- Relevance scores do not depend on the selected language.
+
+Texts live in `js/lang/en.js` and `js/lang/tr.js`. To change a text, edit it there; both files must have the same keys.
+
+## Tests
+
+Open `tests/index.html` in a browser (double-click). No installation or internet connection is needed. It checks the query analysis, the relevance score, deduplication, reading the 8 sources' responses, and the language system.
+
+Current status: **114 / 114 tests pass.**
 
 ## Sources (free, no API key required)
 
@@ -96,6 +118,15 @@ Add an object with the same shape to the `SOURCES` list in `js/sources.js`:
 ```
 
 The API must support **CORS**, otherwise the browser will block the request.
+
+Optional, for the Turkish / English interface: `noteKey` on the source and `snippetKey` / `metaParts` on each result let labels written by SearchLens (e.g. "Author: …") be shown in the selected language. See the existing sources in `js/sources.js` for examples. Without them, the plain `note`, `snippet` and `meta` texts are shown.
+
+## Status and roadmap
+
+- **Phase 1a (bilingual interface): complete.** It is on the `asama-1` branch and not yet merged into `main`, so the live site does not have it yet.
+- Next: Phase 1b (Search Insights panel), 1c (simpler home page and dark theme), 1d (mobile layout).
+
+The full roadmap (in Turkish) is in [docs/YOL_HARITASI.md](docs/YOL_HARITASI.md).
 
 ## Design
 

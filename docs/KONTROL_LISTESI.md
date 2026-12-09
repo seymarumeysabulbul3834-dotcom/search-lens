@@ -15,7 +15,7 @@ Nasıl kullanılır:
 
 | # | Adım | Beklenen |
 |---|---|---|
-| [ ] 0.1 | `tests/index.html` dosyasına çift tıkla | Üstte yeşil bir kutu: "Tüm testler geçti" |
+| [ ] 0.1 | `tests/index.html` dosyasına çift tıkla | Üstte yeşil bir kutu: "Tüm testler geçti (114/114)" |
 | [ ] 0.2 | Kırmızı test var mı bak | Hiç kırmızı (✗) satır yok |
 
 Kırmızı satır varsa: o satırın adı hangi davranışın değiştiğini söyler. Bilerek yapılmış bir değişiklik mi, yoksa yanlışlıkla bozulan bir şey mi, karar ver.
@@ -26,7 +26,7 @@ Kırmızı satır varsa: o satırın adı hangi davranışın değiştiğini sö
 
 | # | Adım | Beklenen |
 |---|---|---|
-| [ ] 1.1 | `index.html` dosyasına çift tıkla | Ortada logo ve arama kutusu, sağ üstte "How it works" ve "GitHub" |
+| [ ] 1.1 | `index.html` dosyasına çift tıkla | Ortada logo ve arama kutusu, sağ üstte **TR \| EN** düğmesi, "How it works" ve "GitHub" |
 | [ ] 1.2 | `F12` → Console | Kırmızı hata yok |
 | [ ] 1.3 | Sağ üstteki durum yazısı | "System ready" |
 | [ ] 1.4 | "Try:" satırı | 5 örnek arama düğmesi |
@@ -134,6 +134,27 @@ Büyük bir değişiklikten **önce** bu aramaları yap ve ilk 5 sonucu yaz. De�
 
 ---
 
+## 11. Dil (TR | EN), Aşama 1a
+
+Yukarıdaki maddeler İngilizce metinlerle yazıldı. Türkçe modda aynı yerlerde Türkçe karşılıklarını görmen gerekir.
+
+| # | Adım | Beklenen |
+|---|---|---|
+| [ ] 11.1 | Kayıtlı seçim yokken sayfayı ilk kez aç | Arayüz İngilizce, **EN** düğmesi seçili |
+| [ ] 11.2 | **TR**'ye bas | Bütün arayüz Türkçe: "Ara", "Şaşırt Beni", "Sistem hazır", ayar özeti "8 kaynak · 8 sn zaman aşımı" |
+| [ ] 11.3 | Ana sayfadaki örnek aramalar | TR modunda Türkçe örnekler ("Turing makinesi", "yapay zekâ"…), EN modunda İngilizce örnekler |
+| [ ] 11.4 | Sayfayı `F5` ile yenile | Seçtiğin dil korunur |
+| [ ] 11.5 | TR modunda `yapay zeka` ara | Sonuç satırı "8 kaynağın 8 tanesinden … sonuç", kartlar ("Toplam süre", "Tahmini İsabet"…), sekmeler (Zaman Çizelgesi, Kaynaklar, Sistem Günlüğü) Türkçe |
+| [ ] 11.6 | Bir sonuçta "Neden N puan?" | Tablo Türkçe: "Başlıkta terim kapsaması", "Evet/Hayır", "Kaynakta 10 sonuç içinde 1. sırada" |
+| [ ] 11.7 | Sonuçların altındaki bilgi satırları | "… kelime · son düzenleme …", "Yazar: …", "Etiketler: …", "… oy · … cevap" |
+| [ ] 11.8 | Ayarlarda bir kaynak düğmesinin üzerine gel | Açıklama Türkçe (ör. "Kitap kataloğu — openlibrary.org") |
+| [ ] 11.9 | Sonuç sayfasındayken **EN**'e bas | Her şey İngilizceye geçer, **arama tekrar yapılmaz**, puanlar aynı kalır |
+| [ ] 11.10 | Sonuçların başlıklarına ve açıklamalarına bak | Hiçbiri çevrilmez, kaynaktan geldiği dilde kalır |
+| [ ] 11.11 | Arama sürerken dil değiştir | "Aranıyor…" / "bekliyor" yazıları anında değişir, arama normal biter |
+| [ ] 11.12 | İngilizcede tekil sayılar | "1 answer", "1 comment", "1 edition" ("1 answers" değil) |
+| [ ] 11.13 | Sistem Günlüğü | Yeni satırlar seçili dilde; dil değişince "Dil: Türkçe" / "Language: English" satırı eklenir. Eski satırlar yazıldıkları dilde kalır (bu bilerek böyle) |
+| [ ] 11.14 | Sekme başlığı | Arama yapınca "… – SearchLens"; ana sayfada seçili dilde başlık |
+
 ## Sonraki aşamalarda eklenecek maddeler
 
-Her aşama bittiğinde o aşamanın yeni özellikleri bu listeye eklenecek (ör. 1a'dan sonra: TR | EN düğmesi, dilin hatırlanması, sonuçların çevrilmemesi).
+Her aşama bittiğinde o aşamanın yeni özellikleri bu listeye eklenecek (sırada: 1b Arama İçgörüleri, 1c sade ana sayfa ve koyu tema, 1d mobil). Yol haritası: [YOL_HARITASI.md](YOL_HARITASI.md).
