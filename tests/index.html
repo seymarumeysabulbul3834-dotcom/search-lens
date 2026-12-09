@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SearchLens testleri</title>
+  <!--
+    SearchLens test sayfası
+    -------------------------------------------------------------------------
+    Kurulum gerekmez: bu dosyaya çift tıkla, tarayıcıda açılır.
+    İnternete bağlanmaz. Sabit örnek verilerle şu dosyaları dener:
+      ../js/ranking.js  → sorgu analizi, puanlama, tekilleştirme
+      ../js/sources.js  → kaynakların adres üretmesi ve cevap okuması
+
+    Yeni test eklemek için aşağıdaki <script> içinde bir grup seçip
+      test('ne denendiğini anlatan cümle', () => { eq(gercek, beklenen); });
+    satırı ekle.
+  -->
+  <style>
+    :root { --plum:#6D2E46; --text:#2B1B22; --muted:#6B5A60; --border:#E6DAD7;
+            --good:#2E7D4F; --good-bg:#E7F2EA; --bad:#B3261E; --bad-bg:#FBE6E4; --warn-bg:#FBF0D9; }
+    * { box-sizing: border-box; }
+    body { margin:0; padding:32px 20px 64px; background:#FBF8F4; color:var(--text);
+           font:15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+    main { max-width: 860px; margin: 0 auto; }
+    h1 { font-size: 22px; margin: 0 0 4px; color: var(--plum); }
+    .lead { color: var(--muted); margin: 0 0 20px; }
+    .summary { padding: 16px 18px; border-radius: 12px; font-weight: 600; font-size: 17px; margin-bottom: 24px; border:1px solid; }
+    .summary.pass { background: var(--good-bg); color: var(--good); border-color: #BFE0CB; }
+    .summary.fail { background: var(--bad-bg); color: var(--bad); border-color: #F2C3BF; }
+    .summary small { display:block; font-weight:400; font-size:14px; color: var(--text); margin-top:4px; }
+    section { background:#fff; border:1px solid var(--border); border-radius:12px; padding:14px 18px; margin-bottom:16px; }
+    h2 { font-size: 15px; margin: 0 0 4px; }
+    .note { margin: 0 0 8px; color: var(--muted); font-size: 13.5px; }
+    .note.warn { background: var(--warn-bg); color: #6B4A00; padding: 6px 10px; border-radius: 8px; }
+    ul { list-style: none; margin: 0; padding: 0; }
+    li { padding: 5px 0; border-top: 1px solid #F3ECEA; display: grid; grid-template-columns: 22px 1fr; gap: 4px; }
+    li:first-child { border-top: 0; }
+    .mark { font-weight: 700; }
+    .ok .mark { color: var(--good); }
+    .bad .mark { color: var(--bad); }
+    .bad .name { color: var(--bad); font-weight: 600; }
+    .detail { grid-column: 2; font: 12.5px/1.5 ui-monospace, Consolas, monospace; background: var(--bad-bg);
+              border-radius: 6px; padding: 6px 8px; white-space: pre-wrap; word-break: break-word; }
+    code { font: 13px ui-monospace, Consolas, monospace; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>SearchLens testleri</h1>
+    <p class="lead">Bu sayfa internete bağlanmaz. Sabit örnek verilerle <code>js/ranking.js</code> ve <code>js/sources.js</code> dosyalarının beklendiği gibi çalıştığını kontrol eder.</p>
+    <div id="summary" class="summary">Testler çalışıyor…</div>
+    <div id="groups"></div>
+  </main>
+
+  <!-- Test edilen dosyalar (sitenin kendi dosyaları, kopyası değil) -->
+  <script src="../js/ranking.js"></script>
+  <script src="../js/sources.js"></script>
+
+  <script>
+  (function () {
+    'use strict';
+
+    // ---------------- Küçük test aracı ----------------
+    const groups = [];
+    let current = null;
+
+    function group(title, note, warn) {
+      current = { title, note, warn: !!warn, tests: [] };
+      groups.push(current);
+    }
+    function test(name, fn) { current.tests.push({ name, fn }); }
+
+    const show = (v) => JSON.stringify(v);
+    function eq(actual, expected, label) {
+      if (show(actual) !== show(expected)) {
+        throw new Error(`${label ? label + ': ' : ''}beklenen ${show(expected)}\n                gelen ${show(actual)}`);
+      }
+    }
+    function near(actual, expected, label, eps = 1e-9) {
+      if (typeof actual !== 'number' || Math.abs(actual - expected) > eps) {
+        throw new Error(`${label ? label + ': ' : ''}beklenen ≈ ${expected}, gelen ${actual}`);
+      }
+    }
+    function ok(cond, msg) { if (!cond) throw new Error(msg || 'koşul sağlanmadı'); }
+
+    // Dosyalar yüklenemediyse (yanlış klasör, yazım hatası) hemen söyle
+    if (!window.Ranking || !window.Sources) {
+      const s = document.getElementById('summary');
+      s.className = 'summary fail';
+      s.innerHTML = 'Site dosyaları yüklenemedi.<small>Bu sayfa <code>tests/</code> klasöründe olmalı ve <code>../js/ranking.js</code> ile <code>../js/sources.js</code> dosyalarına ulaşabilmeli. F12 → Console sekmesindeki hataya bak.</small>';
+      document.body.dataset.result = 'fail';
+      document.title = '✗ SearchLens testleri: dosyalar yüklenemedi';
+      return;
+    }
+
+    const R = window.Ranking;
+    const { SOURCES, cleanText } = window.Sources;
+    const src = (id) => SOURCES.find((s) => s.id === id);
+
+    // Puanlama yardımcısı: sorgu + başlık + açıklama + kaynaktaki sıra
+    function score(query, title, snippet, position, count) {
+      return R.scoreResult({ title, snippet }, R.analyzeQuery(query), position, count);
+    }
+
+    // =====================================================================
+    group('1. Metni sadeleştirme (foldText, tokenize)');
+
+    test('Büyük harfler küçülür', () => eq(R.foldText('Turing MACHINE'), 'turing machine'));
+    test('Türkçe harfler sadeleşir: ç ğ ı ö ş ü → c g i o s u', () => eq(R.foldText('çğıöşü'), 'cgiosu'));
+    test('Türkçe büyük harfler doğru küçülür: "IŞIK" → "isik"', () => eq(R.foldText('IŞIK'), 'isik'));
+    test('Türkçe büyük İ doğru küçülür: "İstanbul" → "istanbul"', () => eq(R.foldText('İstanbul'), 'istanbul'));
+    test('Şapkalı harfler sadeleşir: "zekâ" → "zeka"', () => eq(R.foldText('zekâ'), 'zeka'));
+    test('Aksanlar silinir: "Café" → "cafe"', () => eq(R.foldText('Café'), 'cafe'));
+    test('Kelimelere bölme: noktalama işaretleri ayraçtır', () =>
+      eq(R.tokenize('Hello, world! C3PO-robot'), ['hello', 'world', 'c3po', 'robot']));
+    test('Boş metin boş liste verir', () => eq(R.tokenize(''), []));
+
+    // =====================================================================
+    group('2. Sorgu analizi (analyzeQuery)');
+
+    test('Dolgu kelimeleri (the, of) atılır', () => {
+      const qa = R.analyzeQuery('The history of Turing machines');
+      eq(qa.terms, ['history', 'turing', 'machines'], 'terimler');
+      eq(qa.removed, ['the', 'of'], 'atılanlar');
+      eq(qa.phrase, 'the history of turing machines', 'ifade');
+    });
+    test('Türkçe dolgu kelimeleri (ve, ile) atılır', () =>
+      eq(R.analyzeQuery('kedi ve köpek ile').terms, ['kedi', 'kopek']));
+    test('Bütün kelimeler dolgu kelimesiyse yine de aranır', () =>
+      eq(R.analyzeQuery('the of').terms, ['the', 'of']));
+    test('Tekrarlanan kelime bir kez sayılır', () =>
+      eq(R.analyzeQuery('cat cat dog').terms, ['cat', 'dog']));
+    test('Baştaki ve sondaki boşluklar silinir', () =>
+      eq(R.analyzeQuery('  Turing   machine ').raw, 'Turing   machine'));
+    test('Fazla boşluklar tek boşluğa iner (normalized)', () =>
+      eq(R.analyzeQuery('  Turing   machine ').normalized, 'turing machine'));
+
+    // =====================================================================
+    group('3. Kelime eşleştirme (termMatch, editDistance)');
+
+    test('Birebir aynı kelime: 1', () => eq(R.termMatch('machine', ['machine']), 1));
+    test('Kelime ek almış ("cat" → "cats"): 0.75', () => eq(R.termMatch('cat', ['cats']), 0.75));
+    test('Türkçe ek ("kedi" → "kediler"): 0.75', () => eq(R.termMatch('kedi', ['kediler']), 0.75));
+    test('Aranan kelime daha uzun ("machines" ↔ "machine"): 0.6', () => eq(R.termMatch('machines', ['machine']), 0.6));
+    test('Bir harf yazım hatası ("trasistor" ↔ "transistor"): 0.5', () => eq(R.termMatch('trasistor', ['transistor']), 0.5));
+    test('Kısa kelimelerde yazım hatası kabul edilmez ("cat" ↔ "car"): 0', () => eq(R.termMatch('cat', ['car']), 0));
+    test('Eşleşme yok: 0', () => eq(R.termMatch('apple', ['orange', 'banana']), 0));
+    test('Düzenleme mesafesi: "trasistor" → "transistor" = 1', () => eq(R.editDistance('trasistor', 'transistor', 1), 1));
+    test('Düzenleme mesafesi sınırı aşınca sınır+1 döner', () => eq(R.editDistance('abc', 'xyz', 1), 2));
+
+    // =====================================================================
+    group('4. İlgililik puanı (scoreResult): belgedeki örnekler',
+      'docs/PROJE_ACIKLAMASI.md dosyasının 7. bölümündeki iki hesaplama örneği.');
+
+    test('Örnek 1: "Universal Turing machine" → 86 puan', () => {
+      const r = score('Turing machine', 'Universal Turing machine', 'A Turing machine is a model of computation', 2, 5);
+      eq(r.score, 86, 'toplam');
+      eq(r.breakdown.map((b) => Math.round(b.value * 10) / 10), [45, 20, 15, 0, 6], 'bileşenler');
+    });
+    test('Örnek 2: "Alan Turing" → 58 puan', () => {
+      const r = score('Turing machine', 'Alan Turing', 'A Turing machine is a model of computation', 1, 5);
+      eq(r.score, 58, 'toplam');
+      eq(r.breakdown.map((b) => Math.round(b.value * 10) / 10), [22.5, 20, 7, 0, 8], 'bileşenler');
+    });
+    test('Puan bileşenlerinin üst sınırları 45 + 20 + 15 + 10 + 10 = 100', () => {
+      const r = score('x', 'x', 'x', 0, 1);
+      eq(r.breakdown.map((b) => b.max), [45, 20, 15, 10, 10]);
+    });
+    test('Puan hiçbir zaman 100\'ü geçmez', () => ok(score('apple', 'Apple', 'Apple apple', 0, 10).score <= 100));
+    test('"İlgili" eşiği 50', () => eq(R.RELEVANT_THRESHOLD, 50));
+
+    // =====================================================================
+    group('5. Referans puanlar (bugünkü davranışın kaydı)',
+      'Bu puanlar Aşama 1 başlamadan önceki kodla hesaplandı. Puanlama kasıtlı olarak değiştirilmediği sürece aynı kalmalı. ' +
+      'İki dilli sisteme (Aşama 1a) geçince bu grubun tamamı yeşil kalmalı.');
+
+    const REF = [
+      // [sorgu, başlık, açıklama, sıra, kaynaktaki sonuç sayısı, beklenen puan]
+      ['apple', 'Apple', 'Apple is a fruit', 0, 3, 100],
+      ['apple', 'Apple Inc.', 'American technology company', 1, 3, 77],
+      ['apple', 'Apples and oranges', '', 2, 3, 62],
+      ['yapay zeka', 'Yapay zekâ', 'Yapay zekâ, insan zekasını taklit eden sistemlerdir', 0, 2, 100],
+      ['yapay zeka', 'Zeki makineler', 'Yapay sistemler', 1, 2, 15],
+      ['trasistor', 'Transistor', '', 0, 1, 33],
+      ['kuantum bilgisayar', 'Kuantum Bilgisayarı', 'Kuantum mekaniği ilkelerini kullanan bilgisayar', 0, 4, 94]
+    ];
+    REF.forEach(([q, title, snip, pos, n, expected]) => {
+      test(`"${q}" → "${title}" = ${expected}`, () => eq(score(q, title, snip, pos, n).score, expected));
+    });
+
+    // =====================================================================
+    group('6. Adres sadeleştirme ve tekilleştirme (normalizeUrl, dedupe)');
+
+    test('https, www, sondaki / ve büyük harfler atılır', () =>
+      eq(R.normalizeUrl('https://www.GitHub.com/foo/turing/'), 'github.com/foo/turing'));
+    test('Soru işaretinden sonrası (parametreler) korunur', () =>
+      eq(R.normalizeUrl('https://news.ycombinator.com/item?id=42'), 'news.ycombinator.com/item?id=42'));
+    test('http ve https aynı sayfa sayılır', () =>
+      eq(R.normalizeUrl('http://example.com/a'), R.normalizeUrl('https://example.com/a/')));
+    test('Geçersiz adres çökmeye yol açmaz', () => eq(R.normalizeUrl('not a url'), 'not a url'));
+
+    test('Aynı adres: puanı yüksek olan kalır, diğeri "also in" olur', () => {
+      const { items, removed } = R.dedupe([
+        { url: 'https://github.com/u/r', score: 50, sourceName: 'Hacker News' },
+        { url: 'https://www.github.com/u/r/', score: 80, sourceName: 'GitHub' }
+      ]);
+      eq(items.length, 1, 'kalan sonuç');
+      eq(removed, 1, 'silinen');
+      eq(items[0].sourceName, 'GitHub', 'kalan kaynak');
+      eq(items[0].alsoIn, ['Hacker News'], 'also in');
+    });
+    test('Yüksek puanlı önce gelirse düşük olan "also in" olur', () => {
+      const { items } = R.dedupe([
+        { url: 'https://a.com/x', score: 90, sourceName: 'A' },
+        { url: 'https://a.com/x', score: 10, sourceName: 'B' }
+      ]);
+      eq(items[0].sourceName, 'A');
+      eq(items[0].alsoIn, ['B']);
+    });
+    test('Farklı adresler birleşmez', () =>
+      eq(R.dedupe([{ url: 'https://a.com/1', score: 1 }, { url: 'https://a.com/2', score: 1 }]).items.length, 2));
+
+    // =====================================================================
+    group('7. Kaynak listesi (sources.js)');
+
+    test('8 kaynak var', () => eq(SOURCES.length, 8));
+    test('Kaynak kimlikleri benzersiz', () => eq(new Set(SOURCES.map((s) => s.id)).size, SOURCES.length));
+    test('Her kaynağın adı, sunucusu, rengi, buildUrl ve parse fonksiyonu var', () => {
+      SOURCES.forEach((s) => {
+        ok(s.name && s.host && /^#[0-9A-F]{6}$/i.test(s.color), `${s.id}: ad/sunucu/renk eksik`);
+        ok(typeof s.buildUrl === 'function' && typeof s.parse === 'function', `${s.id}: fonksiyon eksik`);
+      });
+    });
+    test('Her kaynak https adresi üretir ve sorguyu doğru kodlar ("a b&c" → "a%20b%26c")', () => {
+      SOURCES.forEach((s) => {
+        const url = s.buildUrl('a b&c');
+        ok(url.startsWith('https://' + s.host.replace(/^www\./, '')) || url.startsWith('https://' + s.host), `${s.id}: sunucu yanlış: ${url}`);
+        ok(url.includes('a%20b%26c'), `${s.id}: sorgu kodlanmamış: ${url}`);
+      });
+    });
+    test('Boş veya bozuk cevap gelirse hiçbir kaynak çökmez (0 sonuç)', () => {
+      SOURCES.forEach((s) => {
+        eq(s.parse({}).items, [], `${s.id} ({})`);
+        eq(s.parse(null).items, [], `${s.id} (null)`);
+      });
+    });
+
+    // =====================================================================
+    group('8. Kaynak cevaplarını okuma (parse): başlık, adres, açıklama',
+      'Her kaynağın gerçek cevabına benzeyen küçük örnek veriler kullanılır.');
+
+    test('Wikipedia (EN): başlık, adres, HTML temizliği, toplam eşleşme', () => {
+      const r = src('wiki-en').parse({ query: { searchinfo: { totalhits: 1234 }, search: [
+        { title: 'Alan Turing', snippet: '<span class="searchmatch">Turing</span> was a &quot;mathematician&quot;', wordcount: 9000, timestamp: '2025-01-02T10:00:00Z' }
+      ] } });
+      eq(r.totalHits, 1234, 'toplam');
+      eq(r.items[0].title, 'Alan Turing', 'başlık');
+      eq(r.items[0].url, 'https://en.wikipedia.org/wiki/Alan_Turing', 'adres');
+      eq(r.items[0].snippet, 'Turing was a "mathematician"', 'açıklama');
+    });
+    test('Wikipedia (TR): Türkçe başlık doğru adrese çevrilir', () => {
+      const r = src('wiki-tr').parse({ query: { search: [{ title: 'Yapay zekâ', snippet: '', wordcount: 1, timestamp: '' }] } });
+      eq(r.items[0].url, 'https://tr.wikipedia.org/wiki/' + encodeURIComponent('Yapay_zekâ'));
+    });
+    test('Wikidata: etiket, kavram adresi, açıklama', () => {
+      const r = src('wikidata').parse({ search: [
+        { id: 'Q312', label: 'Apple Inc.', description: 'American technology company', concepturi: 'http://www.wikidata.org/entity/Q312' }
+      ] });
+      eq(r.items[0].title, 'Apple Inc.');
+      eq(r.items[0].url, 'http://www.wikidata.org/entity/Q312');
+      eq(r.items[0].snippet, 'American technology company');
+    });
+    test('Hacker News: linki olmayan haber kendi tartışma sayfasına gider', () => {
+      const r = src('hn').parse({ nbHits: 2, processingTimeMS: 3, hits: [
+        { title: 'Turing in JS', url: 'https://github.com/foo/turing', points: 120, num_comments: 40, created_at: '2024-02-01T00:00:00Z', objectID: '1' },
+        { title: null, story_title: 'Ask HN: Turing?', objectID: '42' }
+      ] });
+      eq(r.totalHits, 2, 'toplam');
+      eq(r.serverMs, 3, 'sunucu süresi');
+      eq(r.items[0].url, 'https://github.com/foo/turing', '1. adres');
+      eq(r.items[1].title, 'Ask HN: Turing?', '2. başlık');
+      eq(r.items[1].url, 'https://news.ycombinator.com/item?id=42', '2. adres');
+    });
+    test('Open Library: kitap adresi', () => {
+      const r = src('openlibrary').parse({ numFound: 1, docs: [{ key: '/works/OL1W', title: 'On Computable Numbers', author_name: ['A'], first_publish_year: 1936, edition_count: 3 }] });
+      eq(r.totalHits, 1);
+      eq(r.items[0].url, 'https://openlibrary.org/works/OL1W');
+    });
+    test('GitHub: repo adı ve adresi', () => {
+      const r = src('github').parse({ total_count: 1, items: [{ full_name: 'u/r', html_url: 'https://github.com/u/r', description: 'A <b>simulator</b>', stargazers_count: 1234, language: 'JavaScript' }] });
+      eq(r.items[0].title, 'u/r');
+      eq(r.items[0].url, 'https://github.com/u/r');
+      eq(r.items[0].snippet, 'A simulator');
+    });
+    test('Stack Overflow: başlıktaki &amp; düzelir', () => {
+      const r = src('stackoverflow').parse({ items: [{ title: 'How &amp; why', link: 'https://stackoverflow.com/q/1', tags: ['js'], score: 10, answer_count: 2, is_answered: true }] });
+      eq(r.items[0].title, 'How & why');
+      eq(r.items[0].url, 'https://stackoverflow.com/q/1');
+    });
+    test('Crossref: dergi adı açıklama olur, adres yoksa doi.org kullanılır', () => {
+      const r = src('crossref').parse({ message: { 'total-results': 5, items: [
+        { title: ['Paper'], DOI: '10.1/x', author: [{ family: 'Turing' }], published: { 'date-parts': [[1936]] }, 'container-title': ['Proc. LMS'] }
+      ] } });
+      eq(r.totalHits, 5, 'toplam');
+      eq(r.items[0].url, 'https://doi.org/10.1/x', 'adres');
+      eq(r.items[0].snippet, 'Proc. LMS', 'açıklama');
+    });
+    test('cleanText: etiketler silinir, kodlanmış karakterler düzelir', () =>
+      eq(cleanText('<span>Turing</span> &amp; co &#39;x&#39; &#x41;'), "Turing & co 'x' A"));
+
+    // =====================================================================
+    group('9. Arayüz metinleri (bugünkü İngilizce hâlleri)',
+      'Bu gruptaki yazılar Aşama 1a\'da (iki dilli sistem) BİLEREK değişecek. O zaman bu testler yeni sisteme göre güncellenecek. ' +
+      'Şu an bugünkü hâli kayıt altına alıyorlar.', true);
+
+    test('Wikipedia bilgi satırı: "9,000 words · last edited 2025-01-02"', () => {
+      const r = src('wiki-en').parse({ query: { search: [{ title: 'X', snippet: '', wordcount: 9000, timestamp: '2025-01-02T10:00:00Z' }] } });
+      eq(r.items[0].meta, '9,000 words · last edited 2025-01-02');
+    });
+    test('Hacker News açıklaması "Link: …" ile başlar, bilgi satırı puan ve yorum sayısı', () => {
+      const r = src('hn').parse({ hits: [{ title: 'T', url: 'https://a.com', points: 1200, num_comments: 40, created_at: '2024-02-01T00:00:00Z' }] });
+      eq(r.items[0].snippet, 'Link: https://a.com', 'açıklama');
+      eq(r.items[0].meta, '1,200 points · 40 comments · 2024-02-01', 'bilgi');
+    });
+    test('Open Library açıklaması "Author: …" (en fazla 3 yazar)', () => {
+      const r = src('openlibrary').parse({ docs: [{ key: '/w', title: 'B', author_name: ['A', 'B', 'C', 'D'], first_publish_year: 1950, edition_count: 3 }] });
+      eq(r.items[0].snippet, 'Author: A, B, C', 'açıklama');
+      eq(r.items[0].meta, 'First published: 1950 · 3 editions', 'bilgi');
+    });
+    test('GitHub: açıklama yoksa "No description", dil yoksa "language not set"', () => {
+      const r = src('github').parse({ items: [{ full_name: 'u/r', html_url: 'https://github.com/u/r', description: null, stargazers_count: 1234, language: null }] });
+      eq(r.items[0].snippet, 'No description', 'açıklama');
+      eq(r.items[0].meta, '★ 1,234 · language not set', 'bilgi');
+    });
+    test('Stack Overflow açıklaması "Tags: …"', () => {
+      const r = src('stackoverflow').parse({ items: [{ title: 'Q', link: 'https://so.com/q', tags: ['js', 'css'], score: 10, answer_count: 2, is_answered: true }] });
+      eq(r.items[0].snippet, 'Tags: js, css', 'açıklama');
+      eq(r.items[0].meta, '10 votes · 2 answers · ✓ answered', 'bilgi');
+    });
+    test('Puan açıklaması satır adları (İngilizce)', () => {
+      eq(score('x', 'x', 'x', 0, 1).breakdown.map((b) => b.label), [
+        'Term coverage in title', 'Term coverage in snippet', 'Exact phrase match', 'Title starts with query', "Source's own ranking"
+      ]);
+    });
+    test('Puan açıklaması ayrıntıları (İngilizce)', () => {
+      const r = score('Turing machine', 'Alan Turing', 'A Turing machine', 1, 5);
+      eq(r.breakdown.map((b) => b.detail), [
+        '1/2 terms in title', '2/2 terms in snippet', 'Exact phrase appears in snippet', 'No', 'Ranked #2 of 5 by the source'
+      ]);
+    });
+
+    // ---------------- Çalıştır ve göster ----------------
+    let pass = 0, fail = 0;
+    const box = document.getElementById('groups');
+    const escape = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+    groups.forEach((g) => {
+      const sec = document.createElement('section');
+      let html = `<h2>${escape(g.title)}</h2>`;
+      if (g.note) html += `<p class="note${g.warn ? ' warn' : ''}">${escape(g.note)}</p>`;
+      html += '<ul>';
+      g.tests.forEach((t) => {
+        try {
+          t.fn();
+          pass++;
+          html += `<li class="ok"><span class="mark">✓</span><span class="name">${escape(t.name)}</span></li>`;
+        } catch (e) {
+          fail++;
+          html += `<li class="bad"><span class="mark">✗</span><span class="name">${escape(t.name)}</span><div class="detail">${escape(e.message)}</div></li>`;
+        }
+      });
+      sec.innerHTML = html + '</ul>';
+      box.appendChild(sec);
+    });
+
+    const total = pass + fail;
+    const s = document.getElementById('summary');
+    if (fail === 0) {
+      s.className = 'summary pass';
+      s.innerHTML = `✓ Tüm testler geçti (${total}/${total})<small>Puanlama ve kaynak okuma beklendiği gibi çalışıyor.</small>`;
+    } else {
+      s.className = 'summary fail';
+      s.innerHTML = `✗ ${fail} test başarısız (${pass}/${total} geçti)<small>Kırmızı satırlara bak: her biri neyin beklendiğini ve ne geldiğini yazıyor.</small>`;
+    }
+    // Otomatik kontrol için (sayfayı açmadan okunabilsin)
+    document.body.dataset.result = fail === 0 ? 'pass' : 'fail';
+    document.body.dataset.pass = pass;
+    document.body.dataset.fail = fail;
+    document.title = `${fail === 0 ? '✓' : '✗'} SearchLens testleri: ${pass}/${total}`;
+  })();
+  </script>
+</body>
+</html>
