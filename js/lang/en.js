@@ -29,6 +29,7 @@
     'nav.label': 'Main',
     'nav.how': 'How it works',
     'nav.github': 'GitHub',
+    'nav.more': 'More options',
     'lang.label': 'Language',
     'lang.changed': 'Language: {name}',
     'footer.tagline': 'SearchLens · a transparent meta-search engine',
@@ -41,6 +42,7 @@
     'search.clear': 'Clear search',
     'search.submit': 'Search',
     'home.search': 'SearchLens Search',
+    'home.go': 'Search',
     'home.surprise': 'Surprise me',
     'home.examplesLabel': 'Example searches',
     'home.try': 'Try:',
@@ -69,6 +71,8 @@
     'results.sortSource': 'Sort: source',
     'results.onlyRelevant': 'Relevant only (≥ {n})',
     'filter.all': 'All',
+    'filter.more': 'More',
+    'filter.moreLabel': 'More sources',
 
     // ---------- Results page: list ----------
     'results.searchingN': 'Searching {n} sources…',
@@ -78,6 +82,9 @@
     'results.alsoIn': 'also in: {list}',
     'results.why': 'Why {n} points?',
     'results.score': 'score',
+    'results.filterBtn': 'Filter',
+    'results.statsShort': { one: '{n} result · {sec} s', other: '{n} results · {sec} s' },
+    'results.sourceRank': 'Rank in source: #{n}',
     'results.scoreTitle': 'Relevance score (0–100)',
 
     // ---------- Panels ----------

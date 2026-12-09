@@ -75,6 +75,16 @@ Her aşama ancak bunlar yapıldıktan sonra kapanır:
 - ✅ 320–1920 piksel arası 21 genişlikte; iki dilde, iki temada; çekmece açık / kapalı / sabit hâllerinde taşma ve üst üste binme yok
 - ✅ 10 yeni test (çekmece ve sade görünüm); toplam 139 test
 
+### 2b: Sakin tasarım ✅
+- ✅ Göz yormayan palet: kırık beyaz zemin, koyu ve orta gri yazılar, çok açık kenarlıklar, gölgesiz kartlar. Tek vurgu rengi (yumuşatılmış mürdüm) yalnızca bağlantılarda, odak çerçevesinde ve seçili öğede. Koyu tema aynı mantıkla sıcak koyu gri. Logonun renkleri korundu
+- ✅ Bütün yazılar en az 4,5:1 kontrastla okunuyor (otomatik ölçüm: açık temada en düşük 4,97, koyu temada 6,34)
+- ✅ Sonuç kartı: küçük gri "Kaynak · adres yolu", başlık, en çok 2 satır açıklama. Bilgi satırı üzerine gelince, klavyeyle odaklanınca veya puan açılınca görünür. Puan küçük bir sayı; tıklayınca "Neden N puan?" açılır. Kaynak renkleri daha soluk ve küçük
+- ✅ Üst kısım: "Tümü" + en çok sonuç veren 3 kaynak, kalanlar "Diğer ▾" listesinde; sıralama ve "Sadece ilgili olanlar" "Filtrele" düğmesinin arkasında; kısa özet satırı ("65 sonuç · 0,9 sn" + renkli değerlendirme noktası; tahmini isabet "Ayrıntılar"da); üst menüde yalnızca "Perde arkası" ve ⋯ (dil, tema, Nasıl çalışır?, GitHub); alt bilgi tek satır
+- ✅ Ana sayfa: logo, tek cümle, arama kutusu, tek "Ara" düğmesi; "Şaşırt Beni" ve örnekler küçük ve soluk
+- ✅ Açılır menüler için küçük bir yardımcı dosya (`js/menu.js`): Esc, dışarı tıklama, ↑ ↓, odağın düğmeye dönmesi
+- ✅ Hiçbir özellik silinmedi; 320–1920 piksel, iki dil, iki tema, menüler açık / kapalı: taşma, üst üste binme ve kontrast sorunu yok
+- ✅ 7 yeni test; toplam 146 test
+
 ### Sıradakiler
 - ⬜ Paylaşılabilir link (`?q=...`); tarayıcının geri tuşu çalışır
 - ⬜ Sonuçların geldikçe gösterilmesi (en yavaş kaynak beklenmeden)

@@ -66,6 +66,7 @@
   <script src="../js/insights.js"></script>
   <script src="../js/theme.js"></script>
   <script src="../js/drawer.js"></script>
+  <script src="../js/menu.js"></script>
 
   <script>
   (function () {
@@ -995,6 +996,101 @@
       eq(I.translate('tr', 'side.behindLabel'), 'Perde arkası');
       eq(I.translate('tr', 'drawer.pin'), 'Panelleri yanlarda sabitle');
       eq(I.translate('en', 'insights.show'), 'Details');
+    });
+
+    // =====================================================================
+    group('16. Sakin tasarım: açılır menüler ve kısa metinler (menu.js)',
+      '"⋯", "Diğer ▾" ve "Filtrele" aynı küçük yardımcıyı kullanır. Menüler bu sayfada küçük bir deneme düzeniyle sınanır.');
+
+    const MN = window.Menu;
+    function menuFixture(n) {
+      const host = document.createElement('div');
+      host.innerHTML = Array.from({ length: n || 1 }, (_, k) =>
+        `<button id="mb${k}">menu</button><div id="mp${k}"><button>one</button><button>two</button><a href="#">three</a></div>`).join('') +
+        '<button id="outside">outside</button>';
+      document.body.appendChild(host);
+      const $m = (id) => host.querySelector('#' + id);
+      const menus = Array.from({ length: n || 1 }, (_, k) => MN.create({ button: $m('mb' + k), panel: $m('mp' + k) }));
+      return { host, $m, menus, done: () => { MN.closeAll(); host.remove(); } };
+    }
+
+    test('Kaynak sekmeleri: en çok sonuç veren 3 kaynak görünür, kalanlar "Diğer" listesinde', () => {
+      const items = [{ id: 'a', n: 10 }, { id: 'b', n: 4 }, { id: 'c', n: 10 }, { id: 'd', n: 7 }, { id: 'e', n: 9 }];
+      const r = MN.splitTop(items, 3);
+      eq(r.shown.map((x) => x.id), ['a', 'c', 'e'], 'eşitlikte asıl sıra korunur');
+      eq(r.more.map((x) => x.id), ['d', 'b']);
+      eq(MN.splitTop([{ id: 'x', n: 1 }], 3).more, []);
+      eq(items.map((x) => x.id), ['a', 'b', 'c', 'd', 'e'], 'liste değiştirilmez');
+    });
+    test('Menü kapalı başlar; tıklayınca açılır ve ilk seçeneğe odaklanır', () => {
+      const f = menuFixture();
+      try {
+        eq(f.$m('mb0').getAttribute('aria-expanded'), 'false');
+        eq(f.$m('mp0').hidden, true);
+        f.$m('mb0').click();
+        eq(f.menus[0].isOpen(), true);
+        eq(f.$m('mb0').getAttribute('aria-expanded'), 'true');
+        eq(f.$m('mp0').hidden, false);
+        same(document.activeElement, f.$m('mp0').querySelector('button'), 'odak');
+        f.$m('mb0').click();
+        eq(f.menus[0].isOpen(), false);
+      } finally { f.done(); }
+    });
+    test('Esc menüyü kapatır ve odak düğmeye döner', () => {
+      const f = menuFixture();
+      try {
+        f.menus[0].open();
+        key(document.activeElement, 'Escape');
+        eq(f.menus[0].isOpen(), false);
+        eq(f.$m('mp0').hidden, true);
+        same(document.activeElement, f.$m('mb0'), 'odak');
+      } finally { f.done(); }
+    });
+    test('Dışarı tıklayınca menü kapanır', () => {
+      const f = menuFixture();
+      try {
+        f.menus[0].open();
+        f.$m('mp0').querySelector('button').dispatchEvent(new Event('pointerdown', { bubbles: true }));
+        eq(f.menus[0].isOpen(), true, 'içeri tıklama kapatmaz');
+        f.$m('outside').dispatchEvent(new Event('pointerdown', { bubbles: true }));
+        eq(f.menus[0].isOpen(), false);
+      } finally { f.done(); }
+    });
+    test('↑ ↓ tuşları menüdeki seçenekler arasında döner', () => {
+      const f = menuFixture();
+      try {
+        f.menus[0].open();
+        const items = f.$m('mp0').querySelectorAll('button, a');
+        key(document.activeElement, 'ArrowDown');
+        same(document.activeElement, items[1], 'ikinci');
+        key(document.activeElement, 'ArrowDown');
+        key(document.activeElement, 'ArrowDown');
+        same(document.activeElement, items[0], 'başa döner');
+        key(document.activeElement, 'ArrowUp');
+        same(document.activeElement, items[2], 'sona döner');
+      } finally { f.done(); }
+    });
+    test('Aynı anda tek menü açık kalır', () => {
+      const f = menuFixture(2);
+      try {
+        f.menus[0].open();
+        f.menus[1].open();
+        eq(f.menus[0].isOpen(), false);
+        eq(f.menus[1].isOpen(), true);
+        MN.closeAll();
+        eq(f.menus[1].isOpen(), false);
+      } finally { f.done(); }
+    });
+    test('Yeni metinler iki dilde; kısa özet satırı tekil / çoğul', () => {
+      ['nav.more', 'home.go', 'filter.more', 'filter.moreLabel', 'results.filterBtn', 'results.statsShort', 'results.sourceRank'].forEach((k) => {
+        ok(EN[k] && TR[k] && JSON.stringify(EN[k]) !== JSON.stringify(TR[k]), k);
+      });
+      eq(I.translate('en', 'results.statsShort', { n: 1, sec: '0.9' }), '1 result · 0.9 s');
+      eq(I.translate('en', 'results.statsShort', { n: 65, sec: '0.9' }), '65 results · 0.9 s');
+      eq(I.translate('tr', 'results.statsShort', { n: 65, sec: '0,9' }), '65 sonuç · 0,9 sn');
+      eq(I.translate('tr', 'home.go'), 'Ara');
+      eq(I.translate('tr', 'results.filterBtn'), 'Filtrele');
+      eq(I.translate('tr', 'filter.more'), 'Diğer');
     });
 
     // ---------------- Çalıştır ve göster ----------------

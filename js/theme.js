@@ -18,7 +18,7 @@
 
   const THEMES = ['light', 'dark'];
   const STORAGE_KEY = 'al.theme';
-  const META_COLOR = { light: '#6D2E46', dark: '#1A1216' };
+  const META_COLOR = { light: '#FAF9F6', dark: '#1D1C1A' };   // Phase 2b: calm palette
   const doc = global.document;
 
   /** Accepts only a known theme name, otherwise null */

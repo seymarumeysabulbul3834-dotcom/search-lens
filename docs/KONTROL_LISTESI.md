@@ -15,7 +15,7 @@ Nasıl kullanılır:
 
 | # | Adım | Beklenen |
 |---|---|---|
-| [ ] 0.1 | `tests/index.html` dosyasına çift tıkla | Üstte yeşil bir kutu: "Tüm testler geçti (139/139)" |
+| [ ] 0.1 | `tests/index.html` dosyasına çift tıkla | Üstte yeşil bir kutu: "Tüm testler geçti (146/146)" |
 | [ ] 0.2 | Kırmızı test var mı bak | Hiç kırmızı (✗) satır yok |
 
 Kırmızı satır varsa: o satırın adı hangi davranışın değiştiğini söyler. Bilerek yapılmış bir değişiklik mi, yoksa yanlışlıkla bozulan bir şey mi, karar ver.
@@ -26,9 +26,9 @@ Kırmızı satır varsa: o satırın adı hangi davranışın değiştiğini sö
 
 | # | Adım | Beklenen |
 |---|---|---|
-| [ ] 1.1 | `index.html` dosyasına çift tıkla | Ortada logo, altında tek cümlelik açıklama ve arama kutusu; sağ üstte **TR \| EN**, ay simgesi (tema), "How it works" ve "GitHub" |
+| [ ] 1.1 | `index.html` dosyasına çift tıkla | Ortada logo, altında tek cümlelik açıklama, arama kutusu ve tek bir "Search" düğmesi; yanında küçük, soluk "Surprise me"; sağ üstte yalnızca **⋯** |
 | [ ] 1.2 | `F12` → Console | Kırmızı hata yok |
-| [ ] 1.3 | Sağ üst menü | Ana sayfada durum yazısı görünmez (sade görünüm); "Behind the scenes" düğmesi yalnızca sonuç sayfasında |
+| [ ] 1.3 | Sağ üstteki **⋯** | Açılan menüde: dil (**TR \| EN**), tema ("Switch to dark theme"), "How it works", "GitHub". "Behind the scenes" düğmesi yalnızca sonuç sayfasında |
 | [ ] 1.4 | "Try:" satırı | En çok 4 örnek arama düğmesi; altında küçük dişli simgesi (ayarlar) |
 | [ ] 1.5 | Sekme başlığı ve simgesi | "SearchLens: behind the scenes of a search" ve büyüteç simgesi |
 
@@ -37,13 +37,13 @@ Kırmızı satır varsa: o satırın adı hangi davranışın değiştiğini sö
 | # | Adım | Beklenen |
 |---|---|---|
 | [ ] 2.1 | Kutuya `Turing machine` yaz, Enter'a bas | Sonuç sayfasına geçer; sonuç satırında "Searching 8 sources…" yazar |
-| [ ] 2.2 | Arama bitince | Sonuçların üstünde tek satır: "Strong / Mixed / Weak results" etiketi + sonuç sayısı, süre, tahmini isabet; sağda "Details" |
-| [ ] 2.3 | Sonuç sayısı satırı | "… results from X of 8 sources (… seconds) · estimated precision …%" |
-| [ ] 2.4 | Sonuçlar | Her sonuçta: renkli nokta, kaynak adı ve sırası, adres yolu, başlık, açıklama, sağda puan rozeti |
+| [ ] 2.2 | Arama bitince | Sonuçların üstünde kısa satır: küçük renkli nokta + "79 results · 0.9 s"; sağda "Details". Noktanın üzerine gelince "Strong / Mixed / Weak results" |
+| [ ] 2.3 | "Details" aç | İlk satır: "Strong results · … results from X of 8 sources (… seconds) · estimated precision …%" |
+| [ ] 2.4 | Sonuçlar | Her sonuçta: küçük gri "Kaynak · adres yolu", başlık, en çok 2 satır açıklama, sağda küçük puan sayısı. Sonuçlar arasında çizgi yok, boşluk var |
 | [ ] 2.5 | Açıklamada aranan kelimeler | Kalın/vurgulu görünür |
 | [ ] 2.6 | Bir sonuç başlığına tıkla | Site **yeni sekmede** açılır |
 | [ ] 2.7 | Arama kutusundaki ✕ | Kutuyu temizler |
-| [ ] 2.8 | "Surprise me" (ana sayfada) | Rastgele bir örnek aramayı çalıştırır |
+| [ ] 2.8 | "Surprise me" (ana sayfada, küçük yazı) | Rastgele bir örnek aramayı çalıştırır |
 | [ ] 2.9 | Örnek arama düğmesine tıkla (ana sayfada) | O aramayı çalıştırır |
 | [ ] 2.10 | Arama sürerken tekrar Enter'a bas | İkinci arama başlamaz (düğmeler pasif) |
 
@@ -51,12 +51,12 @@ Kırmızı satır varsa: o satırın adı hangi davranışın değiştiğini sö
 
 | # | Adım | Beklenen |
 |---|---|---|
-| [ ] 3.1 | Sekmelerde "All" ve kaynak adları | Her birinin yanında sonuç sayısı |
-| [ ] 3.2 | Bir kaynağa tıkla (ör. Wikipedia (EN)) | Sadece o kaynağın sonuçları |
-| [ ] 3.3 | "Sort: source" seç | Sonuçlar kaynağa göre gruplanır |
-| [ ] 3.4 | "Relevant only (≥ 50)" işaretle | 50 altı puanlı sonuçlar gizlenir |
-| [ ] 3.5 | Bir sonucun altındaki "Why N points?" | Açılan tabloda 5 satır, toplamı rozetteki puana eşit (yuvarlama farkı olabilir) |
-| [ ] 3.6 | Aynı adres iki kaynaktan gelirse | Tek sonuç ve "also in: …" yazısı |
+| [ ] 3.1 | Sekmeler | "All" + en çok sonuç veren 3 kaynak, yanlarında sonuç sayısı; kalan kaynaklar "More ▾" listesinde |
+| [ ] 3.2 | Bir kaynağa tıkla; sonra "More ▾" listesinden bir kaynak seç | Sadece o kaynağın sonuçları; listeden seçilince düğmede o kaynağın adı yazar |
+| [ ] 3.3 | "Filter" → "Sort: source" seç | Sonuçlar kaynağa göre gruplanır |
+| [ ] 3.4 | "Filter" → "Relevant only (≥ 50)" işaretle | 50 altı puanlı sonuçlar gizlenir; "Filter" düğmesinde küçük bir nokta belirir |
+| [ ] 3.5 | Bir sonucun puan sayısına tıkla | "Why N points?" tablosu açılır: 5 satır, toplamı puana eşit (yuvarlama farkı olabilir); bilgi satırı (kelime, tarih, oy, kaynaktaki sırası) da görünür. Tekrar tıklayınca kapanır |
+| [ ] 3.6 | Aynı adres iki kaynaktan gelirse | Tek sonuç; sonucun üzerine gelince bilgi satırında "also in: …" yazısı |
 
 ## 4. Perde arkası: Genel Bakış, İşlem Hattı, Geçmiş
 
@@ -103,7 +103,7 @@ Sonuç sayfasında sağ üstteki **Behind the scenes** düğmesine bas; bu sekme
 | # | Adım | Beklenen |
 |---|---|---|
 | [ ] 8.1 | Arama kutusu dışındayken `/` tuşuna bas | İmleç arama kutusuna gider |
-| [ ] 8.2 | "How it works" | Açıklama penceresi açılır |
+| [ ] 8.2 | ⋯ → "How it works" | Açıklama penceresi açılır |
 | [ ] 8.3 | Pencerenin dışına tıkla veya ✕ | Pencere kapanır |
 | [ ] 8.4 | Sonuç sayfasında logoya tıkla | Ana sayfaya döner, kutu boşalır |
 | [ ] 8.5 | Alt bilgideki "How it works" | Aynı pencere açılır |
@@ -114,7 +114,7 @@ Sonuç sayfasında sağ üstteki **Behind the scenes** düğmesine bas; bu sekme
 
 | # | Genişlik | Beklenen |
 |---|---|---|
-| [ ] 9.1 | 1440 px (masaüstü) | Tek sütun, sonuçlar arama kutusunun hizasında; sağ üst menü arama kutusuna değmiyor. "Panelleri yanlarda sabitle" açıkken üç sütun |
+| [ ] 9.1 | 1440 px (masaüstü) | Tek sütun, sonuçlar arama kutusunun hizasında; sağ üstte "Behind the scenes" ve ⋯, arama kutusuna değmiyor. "Panelleri yanlarda sabitle" açıkken üç sütun |
 | [ ] 9.2 | 1100 px (küçük dizüstü) | Sağ üst menü arama kutusunun üstüne binmiyor |
 | [ ] 9.3 | 768 px (tablet) | Menü kendi satırında; tek sütun sonuçlar; çekmece sağdan açılır |
 | [ ] 9.4 | 375 px ve 360 px (telefon) | Her şey alt alta, **yatay kaydırma yok**; kaynak sekmeleri kendi satırında yana kayar; menü yalnızca simgeler; çekmece alttan açılır |
@@ -145,10 +145,10 @@ Yukarıdaki maddeler İngilizce metinlerle yazıldı. Türkçe modda aynı yerle
 | # | Adım | Beklenen |
 |---|---|---|
 | [ ] 11.1 | Kayıtlı seçim yokken sayfayı ilk kez aç | Arayüz İngilizce, **EN** düğmesi seçili |
-| [ ] 11.2 | **TR**'ye bas | Bütün arayüz Türkçe: "Ara", "Şaşırt Beni", "Sistem hazır", ayar özeti "8 kaynak · 8 sn zaman aşımı" |
+| [ ] 11.2 | ⋯ → **TR**'ye bas | Bütün arayüz Türkçe: "Ara", "Şaşırt Beni", dişlinin üzerine gelince "8 kaynak · 8 sn zaman aşımı" |
 | [ ] 11.3 | Ana sayfadaki örnek aramalar | TR modunda Türkçe örnekler ("Turing makinesi", "yapay zekâ"…), EN modunda İngilizce örnekler |
 | [ ] 11.4 | Sayfayı `F5` ile yenile | Seçtiğin dil korunur |
-| [ ] 11.5 | TR modunda `yapay zeka` ara | Sonuç satırı "8 kaynağın 8 tanesinden … sonuç", kartlar ("Toplam süre", "Tahmini İsabet"…), sekmeler (Zaman Çizelgesi, Kaynaklar, Sistem Günlüğü) Türkçe |
+| [ ] 11.5 | TR modunda `yapay zeka` ara | Kısa satır "… sonuç · … sn"; "Ayrıntılar" içinde "8 kaynağın 8 tanesinden … sonuç", kartlar ("Toplam süre", "Tahmini İsabet"…), sekmeler (Zaman Çizelgesi, Kaynaklar, Sistem Günlüğü) Türkçe |
 | [ ] 11.6 | Bir sonuçta "Neden N puan?" | Tablo Türkçe: "Başlıkta terim kapsaması", "Evet/Hayır", "Kaynakta 10 sonuç içinde 1. sırada" |
 | [ ] 11.7 | Sonuçların altındaki bilgi satırları | "… kelime · son düzenleme …", "Yazar: …", "Etiketler: …", "… oy · … cevap" |
 | [ ] 11.8 | Ayarlarda bir kaynak düğmesinin üzerine gel | Açıklama Türkçe (ör. "Kitap kataloğu — openlibrary.org") |
@@ -163,24 +163,24 @@ Yukarıdaki maddeler İngilizce metinlerle yazıldı. Türkçe modda aynı yerle
 
 | # | Adım | Beklenen |
 |---|---|---|
-| [ ] 12.1 | `Turing machine` ara | Sonuçların üstünde "Search Insights" paneli; yanında "Strong / Mixed / Weak results" etiketi |
+| [ ] 12.1 | `Turing machine` ara | Kısa satırın başında yeşil / sarı / kırmızı nokta ("Strong / Mixed / Weak results"); "Details" ile tam özet açılır |
 | [ ] 12.2 | Paneldeki cümleler | "… of … results look relevant (score ≥ 50). Best score: …" ve "… of 8 sources answered" |
 | [ ] 12.3 | Puan dağılımı çubuğu | Üç renk (yüksek / orta / düşük) ve sayıları; sayıların toplamı sonuç sayısına eşit |
 | [ ] 12.4 | "Most relevant sources" altındaki bir kaynağa tıkla | Sonuçlar yalnızca o kaynağa süzülür, üstteki sekme de seçilir |
 | [ ] 12.5 | "Details" / "Hide details" | Ayrıntılar açılır / kapanır; sayfa yenilense de seçim korunur. Varsayılan: kapalı (tek satır) |
 | [ ] 12.6 | GitHub hız sınırına takılınca (art arda çok arama) | Panelde "No answer: GitHub" ve hız sınırı önerisi |
 | [ ] 12.7 | Dil değiştir | Panel yeniden arama yapılmadan diğer dile geçer |
-| [ ] 12.8 | İlk arama (telefon ve masaüstü) | Ayrıntılar kapalı başlar, tek satırda değerlendirme etiketi görünür |
+| [ ] 12.8 | İlk arama (telefon ve masaüstü) | Ayrıntılar kapalı başlar, kısa satırda değerlendirme noktası görünür |
 
 ## 13. Tema, Aşama 1c
 
 | # | Adım | Beklenen |
 |---|---|---|
-| [ ] 13.1 | Sağ üstteki ay simgesine bas | Sayfa koyu temaya geçer, simge güneşe döner |
+| [ ] 13.1 | ⋯ → "Switch to dark theme" | Sayfa koyu temaya geçer; menüdeki yazı "Switch to light theme" olur |
 | [ ] 13.2 | Sayfayı yenile | Koyu tema korunur, açılırken beyaz parlama olmaz |
 | [ ] 13.3 | Koyu temada arama yap | Sonuçlar, paneller, zaman çizelgesi, ayrıntı kutusu ve "How it works" penceresi okunaklı |
-| [ ] 13.4 | Güneş simgesine bas | Açık temaya döner |
-| [ ] 13.5 | Simgenin üzerine gel (TR ve EN) | "Switch to dark theme" / "Koyu temaya geç" |
+| [ ] 13.4 | ⋯ → "Switch to light theme" | Açık temaya döner |
+| [ ] 13.5 | Menüdeki tema yazısı (TR ve EN) | "Switch to dark theme" / "Koyu temaya geç" |
 
 ## 14. Sade görünüm ve "Perde arkası" çekmecesi, Aşama 2a
 
@@ -199,6 +199,20 @@ Yukarıdaki maddeler İngilizce metinlerle yazıldı. Türkçe modda aynı yerle
 | [ ] 14.11 | Sağdaki sabit panelde işareti kaldır | Sade görünüme döner; seçim yenilemeden sonra da korunur |
 | [ ] 14.12 | Çekmece açıkken dil (TR/EN) ve tema değiştir | Çekmece açık kalır; başlık ve sekmeler anında değişir |
 | [ ] 14.13 | Çekmece açıkken `/` tuşu | Arama kutusuna atlamaz (çekmece önce kapatılmalı) |
+
+## 15. Sakin tasarım, Aşama 2b
+
+| # | Adım | Beklenen |
+|---|---|---|
+| [ ] 15.1 | Sayfaya genel bak (açık tema) | Kırık beyaz zemin, koyu gri yazı; saf beyaz kart ve gölge yok; tek vurgu rengi (yumuşak mürdüm) yalnızca bağlantılarda, odak çerçevesinde ve seçili öğede; logo eski renklerinde |
+| [ ] 15.2 | Koyu tema | Sıcak koyu gri zemin, açık gri yazı; aynı sakin görünüm; bütün yazılar okunaklı |
+| [ ] 15.3 | Fareyle bir sonucun üzerine gel | Bilgi satırı (kaynaktaki sırası, kelime sayısı, tarih, oy…) belirir; fare çekilince kaybolur |
+| [ ] 15.4 | Klavyeyle `Tab` ile bir sonucun başlığına gel | Aynı bilgi satırı görünür |
+| [ ] 15.5 | Uzun açıklamalı bir sonuç | Açıklama en çok 2 satır, sonu "…" |
+| [ ] 15.6 | ⋯, "More ▾" ve "Filter" panelleri | Tıklayınca açılır; `Esc` ile kapanır ve odak düğmeye döner; dışarı tıklayınca kapanır; ↑ ↓ ile seçenekler arasında gezilir; aynı anda yalnızca biri açık |
+| [ ] 15.7 | ⋯ menüsünde dil değiştir | Menü açık kalır, bütün yazılar anında değişir |
+| [ ] 15.8 | Alt bilgi | Tek satır, küçük ve soluk |
+| [ ] 15.9 | Telefonda (360 px) "Filter" | Yalnızca simge görünür; panel ekrana sığar |
 
 ## Sonraki aşamalarda eklenecek maddeler
 

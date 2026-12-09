@@ -368,12 +368,18 @@
   }
 
   // ---------- Result stats line (like "About 1,234 results (0.52 seconds)") ----------
-  function renderResultStats() {
+  // Phase 2b: the line above the results is short ("65 results · 0.9 s"); the full line
+  // (sources, seconds, estimated precision) is the first item of "Details".
+  function statsHtml() {
     const L = state.last;
-    $('#resultStats').innerHTML = t('results.statsHtml', {
+    return t('results.statsHtml', {
       n: num(L.unique.length), ok: L.okCount, total: L.recs.length,
       sec: T.fixed(L.total / 1000, 2), prec: pct(L.unique.length ? L.relevant / L.unique.length : null)
     });
+  }
+  function renderResultStats() {
+    const L = state.last;
+    $('#resultStats').textContent = t('results.statsShort', { n: L.unique.length, sec: T.fixed(L.total / 1000, 1) });
   }
 
   // ---------- Search Insights (center column, above the results) ----------
@@ -396,10 +402,13 @@
     const ins = window.Insights.compute(L);
     box.dataset.verdict = ins.verdict;
 
+    // Phase 2b: the verdict is a small coloured dot; its name is the tooltip and is read by screen readers
+    const verdictLabel = t('insights.verdict.' + ins.verdict);
     const verdict = $('#insVerdict');
     verdict.hidden = false;
     verdict.className = `ins-verdict ${ins.verdict}`;
-    verdict.innerHTML = `<span class="dot" aria-hidden="true"></span>${esc(t('insights.verdict.' + ins.verdict))}`;
+    verdict.title = verdictLabel;
+    verdict.innerHTML = `<span class="dot" aria-hidden="true"></span><span class="sr-only">${esc(verdictLabel)}</span>`;
 
     const open = state.insightsOpen === true;
     const toggle = $('#insToggle');
@@ -428,7 +437,7 @@
     const sourcesLine = esc(t('insights.sourcesLine', { ok: ins.okCount, total: ins.sourceCount })) +
       (ins.failed.length ? ` · ${esc(t('insights.noAnswer', { list: ins.failed.map((f) => f.name).join(', ') }))}` : '');
 
-    const facts = [];
+    const facts = [`<b>${esc(verdictLabel)}</b> · ${statsHtml()}`];
     if (ins.total) facts.push(esc(t('insights.summary', { rel: num(ins.relevant), n: ins.total, th: R.RELEVANT_THRESHOLD })) + ' ' + esc(t('insights.top', { s: ins.topScore })));
     if (ins.confirmed) facts.push(esc(t('insights.confirmed', { n: ins.confirmed })));
     facts.push(sourcesLine);
@@ -630,24 +639,31 @@
   }
 
   // ---------- Result list (center column) ----------
+  // Phase 2b: "All" + the 3 sources with the most results as tabs; the others in the "More ▾" list.
+  // A click on any of them filters the results (see the listeners at the end).
   function renderFilterChips() {
     const L = state.last;
     const counts = {};
     L.unique.forEach((x) => (counts[x.sourceId] = (counts[x.sourceId] || 0) + 1));
-    const tabs = [{ id: 'all', name: t('filter.all'), color: null, n: L.unique.length }]
-      .concat(L.recs.filter((r) => counts[r.src.id]).map((r) => ({ id: r.src.id, name: r.src.name, color: r.src.color, n: counts[r.src.id] })));
-    const box = $('#filterChips');
-    box.innerHTML = '';
-    tabs.forEach((c) => {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'tab' + (state.filter === c.id ? ' on' : '');
-      b.setAttribute('role', 'tab');
-      b.setAttribute('aria-selected', state.filter === c.id);
-      b.innerHTML = `${c.color ? `<i class="sw" style="background:${c.color}"></i>` : ''}${esc(c.name)} <span class="count">${c.n}</span>`;
-      b.onclick = () => { state.filter = c.id; renderResults(); };
-      box.appendChild(b);
-    });
+    const srcTabs = L.recs.filter((r) => counts[r.src.id]).map((r) => ({ id: r.src.id, name: r.src.name, color: r.src.color, n: counts[r.src.id] }));
+    const { shown, more } = window.Menu.splitTop(srcTabs, 3);
+    const btn = (c, cls) => {
+      const on = state.filter === c.id;
+      return `<button type="button" class="${cls}${on ? ' on' : ''}" data-filter="${esc(c.id)}" aria-pressed="${on}">` +
+        `${c.color ? `<i class="sw" style="background:${c.color}"></i>` : ''}${esc(c.name)} <span class="count">${c.n}</span></button>`;
+    };
+    $('#filterChips').innerHTML = [{ id: 'all', name: t('filter.all'), color: null, n: L.unique.length }].concat(shown).map((c) => btn(c, 'tab')).join('');
+    $('#moreSrc').innerHTML = more.map((c) => btn(c, 'menu-item src-pick')).join('');
+    $('#moreSrcWrap').hidden = !more.length;
+    // When the selected source is in the list, the button shows its name
+    const picked = more.find((c) => c.id === state.filter);
+    $('#moreSrcBtn').classList.toggle('on', !!picked);
+    $('#moreSrcText').textContent = picked ? picked.name : t('filter.more');
+  }
+
+  /** The small dot on "Filter" shows that the sort or "Relevant only" is not the default */
+  function syncFilterDot() {
+    $('#filterDot').hidden = $('#sortBy').value === 'score' && !$('#onlyRelevant').checked;
   }
 
   function scoreTone(s) { return s >= 70 ? 'good' : s >= R.RELEVANT_THRESHOLD ? 'mid' : 'low'; }
@@ -677,37 +693,38 @@
       $('#results').innerHTML = `<li class="empty-msg">${esc(t(L.unique.length ? 'results.emptyFilter' : 'results.empty'))}</li>`;
       return;
     }
-    $('#results').innerHTML = list.map((x) => `
+    // Phase 2b card: "Source · address" / title + small score / snippet (2 lines).
+    // The info line shows on hover, on keyboard focus and when "Why N points?" is open.
+    // The score is the button that opens "Why N points?".
+    $('#results').innerHTML = list.map((x, i) => {
+      const meta = metaText(x);
+      return `
       <li class="result">
-        <div class="r-body">
-          <div class="r-src">
-            <span class="r-fav"><i class="sw" style="background:${x.color}"></i></span>
-            <span class="r-src-text">
-              <span class="r-src-name">${esc(x.sourceName)} · #${x.rank}</span>
-              <span class="r-url">${esc(breadcrumb(x.url))}</span>
-            </span>
-          </div>
+        <div class="r-src"><i class="sw" style="background:${x.color}"></i><span class="r-src-name">${esc(x.sourceName)}</span><span class="r-dot" aria-hidden="true">·</span><span class="r-url">${esc(breadcrumb(x.url))}</span></div>
+        <div class="r-head">
           <a class="r-title" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(titleText(x))}</a>
-          ${x.snippet ? `<p class="r-snippet">${highlight(snippetText(x), L.qa)}</p>` : ''}
-          <div class="r-meta">
-            <span>${esc(metaText(x))}</span>
-            ${x.alsoIn && x.alsoIn.length ? `<span class="also">${esc(t('results.alsoIn', { list: x.alsoIn.join(', ') }))}</span>` : ''}
-          </div>
-          <details class="why">
-            <summary>${ICON.chev}${esc(t('results.why', { n: x.score }))}</summary>
-            <table>
-              ${x.breakdown.map((b) => `
-                <tr>
-                  <td>${esc(b.key ? t(b.key) : b.label)}</td>
-                  <td class="bar-cell"><span class="mini-bar"><span style="width:${(b.value / b.max) * 100}%"></span></span></td>
-                  <td class="num">${T.fixed(b.value, 1)} / ${b.max}</td>
-                  <td class="muted small">${esc(b.detailKey ? t(b.detailKey, b.params) : b.detail)}</td>
-                </tr>`).join('')}
-            </table>
-          </details>
+          <button type="button" class="score ${scoreTone(x.score)}" aria-expanded="false" aria-controls="why-${i}" aria-label="${esc(t('results.why', { n: x.score }))}" title="${esc(t('results.scoreTitle'))}">${x.score}</button>
         </div>
-        <div class="score ${scoreTone(x.score)}" title="${esc(t('results.scoreTitle'))}">${x.score}<small>${esc(t('results.score'))}</small></div>
-      </li>`).join('');
+        ${x.snippet ? `<p class="r-snippet">${highlight(snippetText(x), L.qa)}</p>` : ''}
+        <div class="r-meta">
+          <span>${esc(t('results.sourceRank', { n: x.rank }))}</span>
+          ${meta ? `<span>${esc(meta)}</span>` : ''}
+          ${x.alsoIn && x.alsoIn.length ? `<span class="also">${esc(t('results.alsoIn', { list: x.alsoIn.join(', ') }))}</span>` : ''}
+        </div>
+        <div class="why" id="why-${i}" hidden>
+          <p class="why-title">${esc(t('results.why', { n: x.score }))}</p>
+          <table>
+            ${x.breakdown.map((b) => `
+              <tr>
+                <td>${esc(b.key ? t(b.key) : b.label)}</td>
+                <td class="bar-cell"><span class="mini-bar"><span style="width:${(b.value / b.max) * 100}%"></span></span></td>
+                <td class="num">${T.fixed(b.value, 1)} / ${b.max}</td>
+                <td class="muted small">${esc(b.detailKey ? t(b.detailKey, b.params) : b.detail)}</td>
+              </tr>`).join('')}
+          </table>
+        </div>
+      </li>`;
+    }).join('');
   }
 
   /** Highlights query terms inside text (insensitive to Turkish characters) */
@@ -789,6 +806,7 @@
   function goHome() {
     if (state.busy) return;
     drawer.close();
+    window.Menu.closeAll();
     setMode('home');
     updateTitle();
     $('#q').value = '';
@@ -807,8 +825,34 @@
   });
   $('#homeBtn').addEventListener('click', goHome);
   $('#timeout').addEventListener('change', updateSettingsSummary);
-  $('#sortBy').addEventListener('change', renderResults);
-  $('#onlyRelevant').addEventListener('change', renderResults);
+  $('#sortBy').addEventListener('change', () => { syncFilterDot(); renderResults(); });
+  $('#onlyRelevant').addEventListener('change', () => { syncFilterDot(); renderResults(); });
+
+  // ---------- Phase 2b: drop-down panels (js/menu.js) ----------
+  const moreMenu = window.Menu.create({ button: $('#moreBtn'), panel: $('#moreMenu') });           // ⋯
+  const moreSrcMenu = window.Menu.create({ button: $('#moreSrcBtn'), panel: $('#moreSrc') });     // More ▾ (sources)
+  window.Menu.create({ button: $('#filterBtn'), panel: $('#filterPanel') });                      // Filter
+
+  // Source tabs and the "More" list: one listener each (the buttons are redrawn often)
+  const pickFilter = (e) => {
+    const b = e.target.closest('[data-filter]');
+    if (!b) return false;
+    state.filter = b.dataset.filter;
+    renderResults();
+    return true;
+  };
+  $('#filterChips').addEventListener('click', pickFilter);
+  $('#moreSrc').addEventListener('click', (e) => { if (pickFilter(e)) moreSrcMenu.close(); });
+
+  // The score of a result opens / closes its "Why N points?" table
+  $('#results').addEventListener('click', (e) => {
+    const b = e.target.closest('.score');
+    if (!b) return;
+    const open = b.getAttribute('aria-expanded') !== 'true';
+    b.setAttribute('aria-expanded', String(open));
+    $('#' + b.getAttribute('aria-controls')).hidden = !open;
+    b.closest('.result').classList.toggle('why-open', open);
+  });
   $('#clearLog').addEventListener('click', () => (logEl.innerHTML = ''));
   $('#insToggle').addEventListener('click', () => {
     state.insightsOpen = !state.insightsOpen;
@@ -819,7 +863,8 @@
 
   const dlg = $('#howDialog');
   const openHow = () => { if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', ''); };
-  $('#openHow').addEventListener('click', openHow);
+  // From the ⋯ menu: the menu closes first, so the focus comes back to ⋯ when the window closes
+  $('#openHow').addEventListener('click', () => { moreMenu.close(); openHow(); });
   $('#openHow2').addEventListener('click', openHow);
   $('#closeHow').addEventListener('click', () => dlg.close());
   dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); }); // click on backdrop closes

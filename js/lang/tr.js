@@ -31,6 +31,7 @@
     'nav.label': 'Ana menü',
     'nav.how': 'Nasıl çalışır?',
     'nav.github': 'GitHub',
+    'nav.more': 'Diğer seçenekler',
     'lang.label': 'Dil',
     'lang.changed': 'Dil: {name}',
     'footer.tagline': 'SearchLens · şeffaf bir meta-arama motoru',
@@ -43,6 +44,7 @@
     'search.clear': 'Aramayı temizle',
     'search.submit': 'Ara',
     'home.search': "SearchLens'te Ara",
+    'home.go': 'Ara',
     'home.surprise': 'Şaşırt Beni',
     'home.examplesLabel': 'Örnek aramalar',
     'home.try': 'Dene:',
@@ -71,6 +73,8 @@
     'results.sortSource': 'Sırala: kaynak',
     'results.onlyRelevant': 'Sadece ilgili olanlar (≥ {n})',
     'filter.all': 'Tümü',
+    'filter.more': 'Diğer',
+    'filter.moreLabel': 'Diğer kaynaklar',
 
     // ---------- Sonuç sayfası: liste ----------
     'results.searchingN': '{n} kaynakta aranıyor…',
@@ -80,6 +84,9 @@
     'results.alsoIn': 'şurada da var: {list}',
     'results.why': 'Neden {n} puan?',
     'results.score': 'puan',
+    'results.filterBtn': 'Filtrele',
+    'results.statsShort': '{n} sonuç · {sec} sn',
+    'results.sourceRank': 'Kaynaktaki sırası: #{n}',
     'results.scoreTitle': 'İlgililik Puanı (0–100)',
 
     // ---------- Paneller ----------

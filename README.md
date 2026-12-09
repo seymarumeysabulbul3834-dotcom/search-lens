@@ -21,6 +21,8 @@ SearchLens is a transparent **meta-search engine**. When you type a query and pr
 
 The home page is a clean, centered search page. After a search, the results page is a single, calm column: the source tabs, a one-line summary (Strong / Mixed / Weak results, result count, time, estimated precision) and the results. Everything else (overview, processing pipeline, timeline, source report, system log, history) lives in a **Behind the scenes** drawer that slides in from the right (from the bottom on phones). **Pin panels to the sides** brings back the detailed three-column layout.
 
+The design is calm on purpose: an off-white page, grey text and one soft accent colour (light and dark themes, every text at least 4.5:1 contrast). A result shows its source and address, title and a two-line snippet; the score is a small number that opens the score breakdown. Sort and "Relevant only" are behind **Filter**, less common sources behind **More**, and language, theme and help behind the **⋯** menu.
+
 ![screenshot](screenshot.png)
 
 ## Running it
@@ -66,7 +68,7 @@ Texts live in `js/lang/en.js` and `js/lang/tr.js`. To change a text, edit it the
 
 Open `tests/index.html` in a browser (double-click). No installation or internet connection is needed. It checks the query analysis, the relevance score, deduplication, reading the 8 sources' responses, and the language system.
 
-Current status: **139 / 139 tests pass.**
+Current status: **146 / 146 tests pass.**
 
 ## Sources (free, no API key required)
 

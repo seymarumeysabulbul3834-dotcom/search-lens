@@ -3,7 +3,7 @@
    -------------------------------------------------------------------------
    Style: Minimalism & Swiss (clean, spacious, grid-based)
    Fonts: IBM Plex Sans (text) + JetBrains Mono (numbers, log)
-   Palette: #CEBEBE · #ECE2D0 · #D5B9B2 · #A26769 · #6D2E46
+   Palette: logo #6D2E46 · #A26769 · #D5B9B2; interface: calm greys + one soft plum (Phase 2b)
    Themes: light (default) and dark (Phase 1c). Every colour is a token in
    :root; [data-theme="dark"] only redefines the tokens (see the end of :root).
    Two page states (class on <body>):
@@ -11,43 +11,50 @@
      .is-results  → top search bar + 3 columns (overview | results | behind the scenes)
    ========================================================================= */
 
+/* Phase 2b: calm palette. Off-white base, grey text, one soft plum accent used only
+   for links, the focus ring and the selected item. No pure white, no pure black.
+   Every text colour was checked: at least 4.5:1 on the backgrounds it is used on. */
 :root {
-  /* ---- Brand palette ---- */
-  --plum: #6D2E46;        /* primary: logo, buttons, links */
-  --rose: #A26769;        /* secondary accent */
-  --rose-ink: #8A5355;    /* rose darkened for text (contrast 6:1 on white) */
-  --blush: #D5B9B2;       /* soft highlight */
-  --mauve: #CEBEBE;       /* borders, neutral marks */
-  --cream: #ECE2D0;       /* soft fills */
+  /* ---- Logo (identity kept: the original plum + rose) ---- */
+  --logo-plum: #6D2E46;
+  --logo-rose: #A26769;
+  --logo-blush: #D5B9B2;
+  --logo-face: #FCFBF9;
+
+  /* ---- Accent (soft plum) and soft data colours ---- */
+  --plum: #7A4D60;        /* the one accent: links, focus, selected (6.5:1 on bg) */
+  --rose: #B08E9B;        /* charts only (timeline, score bars) */
+  --rose-ink: #7A4D60;    /* small text links ("Clear", "Details") = accent */
+  --blush: #E3D6DB;       /* soft marks */
+  --mauve: #D6D1CB;       /* neutral marks (timeline "waiting") */
+  --cream: #EFECE7;       /* soft fills (pipeline steps) */
 
   /* ---- Semantic tokens ---- */
-  --bg: #FBF8F4;          /* page background (very light cream) */
-  --surface: #FFFFFF;     /* cards, search box */
-  --surface-2: #F6EFE6;   /* subtle fill, hover */
-  --border: #E6DAD7;      /* light border */
-  --border-strong: #CEBEBE;
-  --text: #2B1B22;        /* 15:1 on bg */
-  --text-2: #6E5A61;      /* 6:1 on bg */
+  --bg: #FAF9F6;          /* off-white page */
+  --surface: #FCFBF9;     /* cards, search box: almost the page colour */
+  --surface-2: #F2F0EC;   /* hover, subtle fill */
+  --border: #ECEAE6;      /* very light border */
+  --border-strong: #D9D5CF;
+  --text: #2E2E2E;        /* dark grey (13:1) */
+  --text-2: #6B6B6B;      /* mid grey (5:1 on bg, 4.7:1 on surface-2) */
   --link: var(--plum);
-  --focus: #A26769;
+  --focus: #7A4D60;
 
-  --good: #2E7D4F;  --good-bg: #E7F2EA;
-  --warn: #8A5D00;  --warn-bg: #FBF0D9;
-  --bad:  #B3261E;  --bad-bg:  #FBE6E4;
+  --good: #2B7449;  --good-bg: #E9F2EC;
+  --warn: #875B00;  --warn-bg: #F8F0DE;
+  --bad:  #B3261E;  --bad-bg:  #FAE7E5;
 
-  /* Tokens that used to be fixed colours (values unchanged in the light theme) */
-  --on-plum: #FFFFFF;        /* text on plum buttons */
-  --plum-hover: #5B2539;
-  --plum-tint: #F7EEF1;      /* selected chip / tab, high score badge */
-  --rose-tint: #FBF3F1;      /* medium score badge */
-  --visited: #8A3D5C;
-  --text-snippet: #4A3A40;
-  --placeholder: #8E7C82;
-  --header-bg: rgba(251, 248, 244, 0.94);
+  --on-plum: #FCFBF9;        /* text on the accent */
+  --plum-hover: #683F51;
+  --plum-tint: #F3EDEF;      /* selected chip / tab */
+  --rose-tint: #F6F1F2;
+  --visited: #6A4E6E;
+  --text-snippet: #454545;
+  --placeholder: #707070;
+  --header-bg: rgba(250, 249, 246, 0.95);
   --seg-err-2: #F4C9C5;
-  --tip-bg: #2B1B22; --tip-text: #F6EFE6; --tip-muted: #CFC0C4; --tip-err: #F4B4AE;
-  --term-bg: #2B1B22;
-  --logo-face: #FFFFFF;
+  --tip-bg: #2E2E2E; --tip-text: #F2F0EC; --tip-muted: #C9C5BF; --tip-err: #F4B4AE;
+  --term-bg: #2E2E2E;
   color-scheme: light;
 
   /* Timeline phases */
@@ -60,30 +67,32 @@
   --mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
   --radius: 14px;
   --radius-sm: 8px;
-  --shadow-1: 0 1px 2px rgba(109, 46, 70, 0.06), 0 1px 6px rgba(109, 46, 70, 0.06);
-  --shadow-2: 0 2px 6px rgba(109, 46, 70, 0.10), 0 8px 24px rgba(109, 46, 70, 0.10);
+  /* Shadows: none on cards; a very light one only for floating panels */
+  --shadow-1: none;
+  --shadow-2: 0 6px 24px rgba(46, 46, 46, 0.08);
   --ease: cubic-bezier(0.2, 0, 0, 1);
 }
 
-/* ---------- Dark theme (Phase 1c) ----------
-   Same identity (plum + rose on a warm base), lighter accents on a dark plum-tinted
-   background. Text contrast was checked: every text colour is ≥ 4.5:1 on its background. */
+/* ---------- Dark theme ----------
+   Phase 2b: the same calm idea on a warm dark grey. Light grey text (not pure
+   white), the same soft plum accent, lightened. Text contrast ≥ 4.5:1. */
 :root[data-theme="dark"] {
-  --plum: #E3A6BD;  --rose: #C98B8D;  --rose-ink: #E2AEB0;
-  --blush: #8C6A6E; --mauve: #6E5A60; --cream: #3A2A31;
-  --bg: #1A1216; --surface: #231A1F; --surface-2: #2D2228;
-  --border: #3B2D34; --border-strong: #56434B;
-  --text: #F2E8EB; --text-2: #BCAAB1; --focus: #E2AEB0;
-  --good: #86D19F; --good-bg: #1D3326;
-  --warn: #E9C46A; --warn-bg: #3A2F12;
-  --bad:  #F2958C; --bad-bg:  #3E1F1D;
-  --on-plum: #2A1520; --plum-hover: #EDBFD0; --plum-tint: #3A2430; --rose-tint: #35272A;
-  --visited: #D3A0C0; --text-snippet: #DCCDD2; --placeholder: #9A8790;
-  --header-bg: rgba(26, 18, 22, 0.92); --seg-err-2: #5A2A27;
-  --tip-bg: #F2E8EB; --tip-text: #2B1B22; --tip-muted: #6E5A61; --tip-err: #B3261E;
-  --term-bg: #120C0F; --logo-face: #231A1F;
-  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.35), 0 1px 6px rgba(0, 0, 0, 0.25);
-  --shadow-2: 0 2px 6px rgba(0, 0, 0, 0.45), 0 8px 24px rgba(0, 0, 0, 0.35);
+  --logo-plum: #E3A6BD; --logo-rose: #C98B8D; --logo-blush: #6E5A60; --logo-face: #22211F;
+  --plum: #D3A9BA;  --rose: #9E7F8A;  --rose-ink: #D3A9BA;
+  --blush: #5A4A50; --mauve: #55514C; --cream: #2F2D2A;
+  --bg: #1D1C1A; --surface: #22211F; --surface-2: #2A2926;
+  --border: #33312E; --border-strong: #46433F;
+  --text: #E4E1DC; --text-2: #A6A29C; --focus: #D3A9BA;
+  --good: #86D19F; --good-bg: #1F2E24;
+  --warn: #E0BE6A; --warn-bg: #332B17;
+  --bad:  #EE9A92; --bad-bg:  #3A2321;
+  --on-plum: #22211F; --plum-hover: #E0BDCB; --plum-tint: #352A2F; --rose-tint: #2E2A2B;
+  --visited: #C9A6C4; --text-snippet: #CFCBC5; --placeholder: #96928C;
+  --header-bg: rgba(29, 28, 26, 0.94); --seg-err-2: #5A2A27;
+  --tip-bg: #E4E1DC; --tip-text: #2E2E2E; --tip-muted: #6B6B6B; --tip-err: #B3261E;
+  --term-bg: #161513;
+  --shadow-1: none;
+  --shadow-2: 0 6px 24px rgba(0, 0, 0, 0.35);
   color-scheme: dark;
 }
 
@@ -132,8 +141,8 @@ code { font-family: var(--mono); font-size: 0.88em; background: var(--surface-2)
 .brand { display: inline-flex; align-items: center; gap: 10px; border: 0; background: none; padding: 0; color: inherit; }
 .brand-icon { width: 72px; height: 72px; }
 .brand-word { font-weight: 600; font-size: 64px; letter-spacing: -2px; line-height: 1; }
-.brand-word .w1 { color: var(--plum); }
-.brand-word .w2 { color: var(--rose); }
+.brand-word .w1 { color: var(--logo-plum); }
+.brand-word .w2 { color: var(--logo-rose); }
 
 /* ---------- Search box (shared) ---------- */
 .search-box {
@@ -571,12 +580,12 @@ body { transition: background-color 200ms var(--ease), color 200ms var(--ease); 
 :root[data-theme="dark"] .theme-btn .icon-moon { display: none; }
 
 /* Logo: the inline SVG colours follow the theme (CSS overrides the SVG attributes) */
-.brand-icon circle { fill: var(--logo-face); stroke: var(--plum); }
-.brand-icon rect:nth-of-type(1) { fill: var(--rose); }
-.brand-icon rect:nth-of-type(2) { fill: var(--plum); }
-.brand-icon rect:nth-of-type(3) { fill: var(--blush); }
-.brand-icon path { stroke: var(--rose); }
-:root[data-theme="dark"] .brand-icon rect:nth-of-type(3) { fill: var(--mauve); }
+.brand-icon circle { fill: var(--logo-face); stroke: var(--logo-plum); }
+.brand-icon rect:nth-of-type(1) { fill: var(--logo-rose); }
+.brand-icon rect:nth-of-type(2) { fill: var(--logo-plum); }
+.brand-icon rect:nth-of-type(3) { fill: var(--logo-blush); }
+.brand-icon path { stroke: var(--logo-rose); }
+/* dark logo colours are the --logo-* tokens of the dark theme */
 
 /* Home page: logo, one line of explanation, the search box, then quiet extras */
 .tagline { margin: -10px 0 4px; text-align: center; color: var(--text-2); font-size: 1rem; max-width: 34em; }
@@ -810,3 +819,169 @@ body.drawer-open { overflow: hidden; }
 @media (max-width: 720px) {
   .is-pinned .results-grid { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* =========================================================================
+   Phase 2b: calm design
+   -------------------------------------------------------------------------
+   Fewer lines, colours and shadows. The palette is in :root at the top.
+   Nothing is removed: things are moved (⋯ menu, "More ▾", "Filter") or shown
+   only when needed (a result's info line). These rules come last on purpose.
+   ========================================================================= */
+
+:focus-visible { outline-width: 2px; }
+.nav-link .icon, .search-glyph, .submit-icon { color: var(--text-2); }
+.search-box:hover, .search-box:focus-within { box-shadow: none; border-color: var(--border-strong); }
+.btn:hover { box-shadow: none; }
+
+/* ---------- Top menu: "Behind the scenes" + ⋯ ---------- */
+.menu-wrap { position: relative; }
+.more-btn { width: 40px; padding: 0; justify-content: center; color: var(--text-2); }
+.more-btn .icon { width: 20px; height: 20px; color: currentColor; stroke-width: 2.6; }
+.more-btn[aria-expanded="true"] { background: var(--surface-2); color: var(--plum); }
+.is-results .topnav .behind-btn { background: transparent; }
+
+/* Drop-down panels (js/menu.js) */
+.menu-panel {
+  position: absolute; top: calc(100% + 6px); right: 0; z-index: 70; min-width: 236px; max-width: calc(100vw - 24px);
+  display: flex; flex-direction: column; gap: 2px; padding: 6px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow-2);
+}
+.menu-item {
+  display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; padding: 0 12px;
+  border: 0; border-radius: 8px; background: none; color: var(--text); font-size: 0.9rem; font-weight: 400;
+  text-align: left; text-decoration: none; white-space: nowrap;
+}
+.menu-item:hover { background: var(--surface-2); }
+.menu-item .icon { width: 18px; height: 18px; color: var(--text-2); }
+.menu-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 2px 4px 8px 12px; margin-bottom: 4px; border-bottom: 1px solid var(--border); }
+.menu-label { font-size: 0.8rem; color: var(--text-2); }
+.lang-switch { border-color: var(--border); background: transparent; }
+.lang-btn[aria-pressed="true"] { background: var(--plum-tint); color: var(--plum); }
+.more-menu .theme-btn { width: 100%; height: auto; color: var(--text); }
+.theme-text-light { display: none; }
+:root[data-theme="dark"] .theme-text-light { display: inline; }
+:root[data-theme="dark"] .theme-text-dark { display: none; }
+
+/* Where the top menu sits on the results page: in the header row, at the right */
+.is-results .topnav { position: absolute; top: 0; right: 0; padding: 22px 20px 0; }
+.is-results .search-header { padding-right: 280px; }
+@media (max-width: 1080px) {
+  .is-results .search-header { padding-right: 124px; }
+  .is-results .topnav .behind-btn { width: 40px; padding: 0; justify-content: center; }
+  .is-results .topnav .behind-btn .nav-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
+@media (max-width: 720px) {
+  .is-results .topnav { position: static; padding: 8px 10px 0; }
+  .is-results .search-header { padding-right: 12px; }
+}
+
+/* ---------- Source tabs, "More ▾" and "Filter" ---------- */
+.tabs-row { flex-wrap: nowrap; justify-content: flex-start; gap: 4px; position: relative; padding: 2px 24px 0; }
+.tabs { flex: 0 1 auto; }
+.tab { min-height: 42px; padding: 0 10px; font-size: 0.86rem; }
+.tab .sw, .src-pick .sw { width: 7px; height: 7px; opacity: 0.6; }
+.tab .count { font-size: 0.7rem; }
+.more-src { flex: none; }
+.more-tab { gap: 4px; }
+.more-tab .chev-down { width: 14px; height: 14px; transition: transform 200ms var(--ease); }
+.more-tab[aria-expanded="true"] .chev-down { transform: rotate(180deg); }
+.more-src .menu-panel { left: 0; right: auto; min-width: 220px; }
+.src-pick .count { margin-left: auto; padding-left: 12px; font-family: var(--mono); font-size: 0.72rem; color: var(--text-2); }
+.src-pick.on { color: var(--plum); background: var(--plum-tint); font-weight: 500; }
+.filter-wrap { flex: none; margin-left: auto; }
+.filter-btn {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px;
+  border: 1px solid var(--border); border-radius: 999px; background: none; color: var(--text-2); font-size: 0.84rem;
+}
+.filter-btn:hover { color: var(--text); background: var(--surface-2); }
+.filter-btn[aria-expanded="true"] { color: var(--plum); border-color: var(--plum); }
+.filter-btn .icon { width: 16px; height: 16px; }
+.filter-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--plum); }
+.filter-panel { min-width: 248px; padding: 12px 14px; gap: 6px; }
+.filter-panel select { width: 100%; }
+/* Wide screens: the row lines up with the results column */
+@media (min-width: 1081px) {
+  body:not(.is-pinned) .tabs-row { padding-right: max(24px, calc(100% - 972px)); }
+}
+@media (max-width: 1080px) {
+  /* The list opens at the right side of the row, so it never runs off the screen */
+  .more-src { position: static; }
+  .more-src .menu-panel { left: auto; right: 24px; }
+}
+@media (max-width: 720px) {
+  .tabs-row { padding: 2px 12px 0; }
+  .more-src .menu-panel { left: 12px; right: 12px; min-width: 0; }
+}
+@media (max-width: 480px) {
+  .filter-btn { width: 38px; padding: 0; justify-content: center; position: relative; }
+  .filter-btn > span:not(.filter-dot) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .filter-dot { position: absolute; top: 6px; right: 6px; }
+}
+
+/* ---------- Short summary line ---------- */
+.insights { margin: 0 0 20px; }
+.ins-head { gap: 6px 10px; min-height: 28px; }
+.ins-head .result-stats { flex: 1 1 auto; font-size: 0.84rem; }
+.ins-verdict { width: 8px; height: 8px; padding: 0; background: none !important; flex: none; }
+.ins-verdict .dot { width: 8px; height: 8px; }
+.ins-toggle { font-size: 0.84rem; }
+.ins-facts b { font-weight: 600; }
+
+/* ---------- Result card ---------- */
+.results { gap: 22px; }
+.result { display: block; }
+.r-src { display: flex; align-items: center; gap: 6px; min-width: 0; margin: 0 0 2px; font-size: 0.78rem; line-height: 1.4; color: var(--text-2); }
+.r-src .sw { width: 6px; height: 6px; opacity: 0.55; }
+.r-src-name { flex: none; font-size: inherit; color: var(--text-2); white-space: nowrap; }
+.r-dot { flex: none; }
+.r-url { flex: 1 1 auto; min-width: 0; max-width: none; font-size: inherit; }
+.r-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.r-title { min-width: 0; font-size: 1.1rem; color: var(--plum); }
+.r-snippet {
+  margin: 4px 0 0; font-size: 0.9rem; color: var(--text-snippet);
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden;
+}
+/* Info line (words, date, votes, rank, "also in"): on hover, keyboard focus, or with "Why N points?" */
+.r-meta { margin-top: 4px; font-size: 0.76rem; opacity: 0; transition: opacity 150ms var(--ease); }
+.also { color: var(--text-2); }
+.result:focus-within .r-meta, .result.why-open .r-meta { opacity: 1; }
+@media (hover: hover) { .result:hover .r-meta { opacity: 1; } }
+@media (hover: none) { .result:not(.why-open):not(:focus-within) .r-meta { display: none; } }
+/* Score: a small number; a click opens "Why N points?" */
+.score {
+  flex: none; display: inline-flex; align-items: center; justify-content: center; width: auto; height: auto;
+  min-width: 36px; min-height: 26px; margin: 2px 0 0; padding: 0 8px;
+  border: 1px solid var(--border); border-radius: 999px; background: none; color: var(--text-2);
+  font: 500 0.78rem/1 var(--mono); cursor: pointer;
+}
+.score.good { color: var(--text); border-color: var(--border); background: none; }
+.score.mid, .score.low { color: var(--text-2); border-color: var(--border); background: none; }
+.score:hover { border-color: var(--border-strong); background: var(--surface-2); }
+.score[aria-expanded="true"] { color: var(--plum); border-color: var(--plum); background: var(--plum-tint); }
+.why { margin-top: 10px; font-size: 0.84rem; }
+.why-title { margin: 0 0 6px; font-size: 0.78rem; font-weight: 600; color: var(--text-2); }
+
+/* ---------- Home page: logo, one line, the box, one "Search" button ---------- */
+.btn-primary { background: var(--surface-2); border-color: var(--border); color: var(--text); }
+.btn-primary:hover { background: var(--surface); border-color: var(--border-strong); }
+.home-buttons { align-items: center; gap: 16px; }
+.link-btn.quiet { color: var(--text-2); font-size: 0.82rem; text-decoration: none; min-height: 32px; }
+.link-btn.quiet:hover { color: var(--text); text-decoration: underline; }
+.examples { gap: 2px 4px; font-size: 0.8rem; }
+.examples .chip, .recent .chip { min-height: 30px; padding: 0 8px; border-color: transparent; background: none; color: var(--text-2); font-size: 0.8rem; }
+.examples .chip:hover, .recent .chip:hover { border-color: transparent; background: var(--surface-2); color: var(--text); }
+.recent-label { font-size: 0.7rem; }
+@media (max-width: 480px) {
+  .home-buttons .btn { flex: 0 1 auto; min-width: 140px; }
+}
+
+/* ---------- Footer: one quiet line ---------- */
+.footer {
+  flex-wrap: nowrap; justify-content: center; gap: 0 14px; padding: 12px 24px;
+  border-top: 0; font-size: 0.76rem; white-space: nowrap; overflow: hidden;
+}
+.footer > span:first-child, .footer-links > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.footer-links { flex-wrap: nowrap; min-width: 0; gap: 0 14px; }
+.footer-links > span:last-child { opacity: 1; }
+.footer .link-btn { flex: none; font-size: inherit; color: var(--text-2); }
+.footer .link-btn:hover { color: var(--text); }
