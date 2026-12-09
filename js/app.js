@@ -9,6 +9,11 @@
    The page has two states (a class on <body>):
      is-home    → Google-style centered logo and search box
      is-results → search bar on top, results in the middle, details on the sides
+
+   Language: every interface text comes from t('key') (js/i18n.js and the
+   dictionaries in js/lang/). Results from the sources are never translated.
+   When the language changes, the current screen is redrawn from the data
+   already in memory (state.last); the search is NOT repeated.
    ========================================================================= */
 
 (function () {
@@ -16,14 +21,17 @@
 
   const { SOURCES } = window.Sources;
   const R = window.Ranking;
+  const T = window.I18n;
+  const t = (key, params) => T.t(key, params);
 
   // ---------- Small helpers ----------
   const $ = (sel) => document.querySelector(sel);
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const ms = (v) => (v == null || isNaN(v) ? '—' : v < 10 ? `${v.toFixed(2)} ms` : v < 1000 ? `${v.toFixed(0)} ms` : `${(v / 1000).toFixed(2)} s`);
-  const kb = (b) => (b == null ? '—' : b < 1024 ? `${b} B` : `${(b / 1024).toFixed(1)} KB`);
-  const num = (n) => (n == null ? '—' : Number(n).toLocaleString('en-US'));
-  const pct = (x) => (x == null || isNaN(x) ? '—' : `${Math.round(x * 100)}%`);
+  // Formats follow the selected language (English output is the same as before)
+  const ms = (v) => T.duration(v);                       // 9.42 ms · 540 ms · 1.25 s
+  const kb = (b) => T.bytes(b);                          // 929 B · 2.0 KB
+  const num = (n) => (n == null ? '—' : T.num(n));       // 1,234 (en) · 1.234 (tr)
+  const pct = (x) => T.percent(x);                       // 68% (en) · %68 (tr)
 
   // Inline SVG icons (no emoji as icons)
   const ICON = {
@@ -40,7 +48,8 @@
     set(key, val) { try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) { /* storage unavailable */ } }
   };
 
-  const EXAMPLES = ['Turing machine', 'operational amplifier', 'artificial intelligence', 'affine transformation', 'linux kernel', 'quantum computing', 'binary search tree'];
+  // Example searches come from the dictionary: English examples in English, Turkish ones in Turkish
+  const examples = () => t('home.examples');
 
   // ---------- State ----------
   const state = {
@@ -49,37 +58,57 @@
     last: null,          // all data of the most recent search
     filter: 'all',
     busy: false,
-    t0: 0                // reference time for the log
+    t0: 0,               // reference time for the log
+    mode: 'home',        // 'home' or 'results'
+    query: '',           // text of the most recent search (for the tab title)
+    status: null,        // how to redraw the status light: { mode, text: () => string }
+    pending: null        // while searching: { active sources, finished records by id }
   };
 
   // ---------- Page mode ----------
   function setMode(mode) {
+    state.mode = mode;
     document.body.classList.toggle('is-home', mode === 'home');
     document.body.classList.toggle('is-results', mode === 'results');
     $('#report').hidden = mode !== 'results';
   }
 
+  /** Browser tab title for the current page and language */
+  function updateTitle() {
+    document.title = state.mode === 'results' && state.query ? t('page.titleSearch', { q: state.query }) : t('page.title');
+  }
+
   // ---------- System log ----------
+  // Log lines are a record of what happened: each line is written in the language
+  // that was selected at that moment and is not rewritten later.
   const logEl = $('#log');
   function log(msg, type = 'info') {
-    const t = state.t0 ? `+${(performance.now() - state.t0).toFixed(1).padStart(7)}ms` : new Date().toLocaleTimeString('en-GB');
+    const stamp = state.t0 ? `+${(performance.now() - state.t0).toFixed(1).padStart(7)}ms` : T.clock();
     const line = document.createElement('span');
     line.className = `ln ln-${type}`;
-    line.textContent = `[${t}] ${msg}\n`;
+    line.textContent = `[${stamp}] ${msg}\n`;
     logEl.appendChild(line);
     logEl.scrollTop = logEl.scrollHeight;
   }
 
+  /**
+   * Status light. text is a function, so the same status can be redrawn in
+   * another language later (e.g. "Last search took 540 ms" ↔ "Son arama 540 ms sürdü").
+   */
   function setStatus(text, mode) {
+    state.status = { text, mode };
     const el = $('#sysStatus');
     el.className = `sys-status ${mode || ''}`;
-    el.innerHTML = `<span class="dot"></span> ${esc(text)}`;
+    el.innerHTML = `<span class="dot"></span> ${esc(text())}`;
+  }
+  function renderStatus() {
+    if (state.status) setStatus(state.status.text, state.status.mode);
   }
 
   // ---------- Settings (sources + timeout) ----------
   function updateSettingsSummary() {
     const n = state.enabled.size;
-    $('#settingsSummary').textContent = `${n} source${n === 1 ? '' : 's'} · ${Number($('#timeout').value) / 1000} s timeout`;
+    $('#settingsSummary').textContent = t('settings.summary', { n, s: Number($('#timeout').value) / 1000 });
   }
 
   function renderSourceChips() {
@@ -105,8 +134,8 @@
 
   function renderExamples() {
     const box = $('#examples');
-    box.innerHTML = '<span>Try:</span>';
-    EXAMPLES.slice(0, 5).forEach((q) => {
+    box.innerHTML = `<span>${esc(t('home.try'))}</span>`;
+    examples().slice(0, 5).forEach((q) => {
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'chip';
@@ -122,7 +151,7 @@
     const rec = { src, url, status: 'pending', start: performance.now() - t0 };
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), timeoutMs);
-    log(`GET ${src.host} → request sent`, 'req');
+    log(t('log.requestSent', { host: src.host }), 'req');
 
     try {
       const res = await fetch(url, { signal: ctrl.signal });
@@ -130,21 +159,22 @@
       rec.http = res.status;
 
       const rl = res.headers.get('x-ratelimit-remaining');
-      if (rl != null) log(`${src.host}: requests remaining = ${rl}`, 'dim');
+      if (rl != null) log(t('log.rateRemaining', { host: src.host, n: rl }), 'dim');
 
       const text = await res.text();
       rec.bodyAt = performance.now() - t0;             // body downloaded
       rec.bytes = new Blob([text]).size;
 
       if (!res.ok) {
-        let reason = `HTTP ${res.status}`;
-        if (res.status === 403 || res.status === 429) reason += ' (rate limit hit, wait a bit and retry)';
-        throw new Error(reason);
+        // The error is stored as a key + values, so it can be shown in either language
+        const e = new Error(`HTTP ${res.status}`);
+        e.info = { key: 'error.http', params: { code: res.status }, rateLimit: res.status === 403 || res.status === 429 };
+        throw e;
       }
 
       const data = JSON.parse(text);
       const parsed = src.parse(data);
-      if (data && data.quota_remaining != null) log(`${src.host}: daily quota remaining = ${data.quota_remaining}`, 'dim');
+      if (data && data.quota_remaining != null) log(t('log.quotaRemaining', { host: src.host, n: data.quota_remaining }), 'dim');
 
       rec.items = parsed.items.filter((it) => it.title && it.url).map((it, i, arr) => {
         const sc = R.scoreResult(it, qa, i, arr.length);
@@ -154,18 +184,18 @@
       rec.serverMs = parsed.serverMs ?? null;
       rec.end = performance.now() - t0;
       rec.status = 'ok';
-      log(`${src.host} ← ${rec.http} · ${kb(rec.bytes)} · ${rec.items.length} results · ${ms(rec.end - rec.start)}`, 'ok');
+      log(t('log.response', { host: src.host, http: rec.http, size: kb(rec.bytes), results: t('count.results', { n: rec.items.length }), t: ms(rec.end - rec.start) }), 'ok');
     } catch (err) {
       rec.end = performance.now() - t0;
       rec.items = [];
       if (err.name === 'AbortError') {
         rec.status = 'timeout';
-        rec.error = `No response within ${timeoutMs / 1000} s`;
-        log(`${src.host} ✕ timeout (${timeoutMs} ms)`, 'err');
+        rec.errorInfo = { key: 'error.timeout', params: { s: timeoutMs / 1000 } };
+        log(t('log.timeout', { host: src.host, ms: timeoutMs }), 'err');
       } else {
         rec.status = 'error';
-        rec.error = err.message === 'Failed to fetch' ? 'Network/CORS error (server unreachable)' : err.message;
-        log(`${src.host} ✕ ${rec.error}`, 'err');
+        rec.errorInfo = err.info || (err.message === 'Failed to fetch' ? { key: 'error.network' } : { raw: err.message });
+        log(t('log.error', { host: src.host, error: errText(rec.errorInfo) }), 'err');
       }
     } finally {
       clearTimeout(timer);
@@ -174,6 +204,13 @@
     rec.net = readResourceTiming(url);
     onDone(rec);
     return rec;
+  }
+
+  /** Error message of a source in the current language (raw browser messages stay as they are) */
+  function errText(info) {
+    if (!info) return '';
+    if (info.raw != null) return info.raw;
+    return t(info.key, info.params) + (info.rateLimit ? ' ' + t('error.rateLimit') : '');
   }
 
   /** The browser's own network timings (DNS, TCP, TLS). Zero if the server does not allow it. */
@@ -200,7 +237,7 @@
     raw = String(raw || '').trim();
     if (!raw || state.busy) return;
     const active = SOURCES.filter((s) => state.enabled.has(s.id));
-    if (!active.length) { alertInline('Select at least one source.'); $('#settings').open = true; return; }
+    if (!active.length) { alertInline('error.noSource'); $('#settings').open = true; return; }
 
     state.busy = true;
     setBusyButtons(true);
@@ -212,48 +249,54 @@
     state.t0 = t0;
     const stages = [];
     let mark = t0;
-    const stage = (name, detail) => { const now = performance.now(); stages.push({ name, dur: now - mark, detail }); mark = now; };
+    // A stage keeps dictionary keys + values (not finished text), so it can be redrawn in either language
+    const stage = (key, params) => { const now = performance.now(); stages.push({ key, params, dur: now - mark }); mark = now; };
 
-    logEl.appendChild(Object.assign(document.createElement('span'), { className: 'ln ln-sep', textContent: `──────── new search: "${raw}" ────────\n` }));
-    setStatus('Searching…', 'busy');
-    const ticker = setInterval(() => setStatus(`Searching… ${ms(performance.now() - t0)}`, 'busy'), 50);
+    logEl.appendChild(Object.assign(document.createElement('span'), { className: 'ln ln-sep', textContent: t('log.newSearch', { q: raw }) + '\n' }));
+    setStatus(() => t('status.searching'), 'busy');
+    const ticker = setInterval(() => {
+      const elapsed = performance.now() - t0;
+      setStatus(() => t('status.searchingTime', { t: ms(elapsed) }), 'busy');
+    }, 50);
 
     // 1) Query analysis
     const qa = R.analyzeQuery(raw);
-    log(`Query analysis: normalized="${qa.normalized}" · terms=[${qa.terms.join(', ')}]` + (qa.removed.length ? ` · stopwords removed=[${qa.removed.join(', ')}]` : ''));
-    stage('Query analysis', `${qa.tokens.length} words → ${qa.terms.length} terms`);
+    log(t('log.queryAnalysis', { norm: qa.normalized, terms: qa.terms.join(', ') }) + (qa.removed.length ? ' · ' + t('log.stopwordsRemoved', { list: qa.removed.join(', ') }) : ''));
+    stage('analysis', { words: qa.tokens.length, terms: qa.terms.length });
 
     // Switch to the results page and draw the source rows as "pending"
     setMode('results');
-    document.title = `${raw} – SearchLens`;
+    state.query = raw;
+    updateTitle();
+    state.pending = { active, done: {} };
     renderPendingRows(active);
     $('#kpis').innerHTML = '';
     $('#pipeline').innerHTML = '';
     $('#filterChips').innerHTML = '';
-    $('#waterfall').innerHTML = '<p class="muted small">Requests in flight…</p>';
+    $('#waterfall').innerHTML = `<p class="muted small">${esc(t('timeline.inFlight'))}</p>`;
     $('#results').innerHTML = '';
-    $('#resultStats').textContent = `Searching ${active.length} sources…`;
+    $('#resultStats').textContent = t('results.searchingN', { n: active.length });
 
     // 2) Parallel requests
-    log(`Dispatching parallel requests to ${active.length} sources (timeout ${timeoutMs} ms)`);
+    log(t('log.dispatch', { n: active.length, ms: timeoutMs }));
     const netStart = performance.now();
     const promises = active.map((src) => runSource(src, qa, t0, timeoutMs, updateRow));
-    stage('Request dispatch', `${active.length} requests started at once`);
+    stage('dispatch', { n: active.length });
     const recs = await Promise.all(promises);
     const netWall = performance.now() - netStart;
-    stage('Waiting for responses', 'set by the slowest source');
+    stage('wait');
 
     // 3) Merge and deduplicate
     const all = recs.flatMap((r) => r.items);
     const { items: unique, removed } = R.dedupe(all);
-    log(`Merge: ${all.length} raw results → ${unique.length} unique (${removed} duplicates removed)`);
-    stage('Merge + deduplicate', `${all.length} → ${unique.length}`);
+    log(t('log.merge', { raw: all.length, unique: unique.length, removed }));
+    stage('merge', { raw: all.length, unique: unique.length });
 
     // 4) Ranking
     unique.sort((a, b) => b.score - a.score || a.rank - b.rank);
     const relevant = unique.filter((x) => x.score >= R.RELEVANT_THRESHOLD).length;
-    log(`Ranking: sorted by relevance score · ${relevant}/${unique.length} results ≥ ${R.RELEVANT_THRESHOLD} points`);
-    stage('Score + rank', `${unique.length} results ranked`);
+    log(t('log.ranking', { rel: relevant, n: unique.length, th: R.RELEVANT_THRESHOLD }));
+    stage('rank', { n: unique.length });
 
     // 5) Summary
     const okRecs = recs.filter((r) => r.status === 'ok');
@@ -263,12 +306,13 @@
 
     state.last = { qa, recs, unique, removed, relevant, netWall, sumDur, fastest, slowest, stages, okCount: okRecs.length };
     state.filter = 'all';
+    state.pending = null;
 
     // 6) Render
     renderResults();
     renderWaterfall(recs);
     renderSourceTable(recs);
-    stage('Render', 'tables, chart and results');
+    stage('render');
 
     const total = performance.now() - t0;
     state.last.total = total;
@@ -276,10 +320,10 @@
     renderPipeline();
     renderResultStats();
     clearInterval(ticker);
-    log(`Done: total ${ms(total)} · ${okRecs.length}/${recs.length} sources succeeded`, 'ok');
-    setStatus(`Last search took ${ms(total)}`, 'done');
+    log(t('log.done', { t: ms(total), ok: okRecs.length, n: recs.length }), 'ok');
+    setStatus(() => t('status.done', { t: ms(total) }), 'done');
 
-    addHistory({ time: new Date().toLocaleTimeString('en-GB'), q: raw, total, unique: unique.length, precision: unique.length ? relevant / unique.length : null, ok: `${okRecs.length}/${recs.length}` });
+    addHistory({ time: T.clock(), q: raw, total, unique: unique.length, precision: unique.length ? relevant / unique.length : null, ok: `${okRecs.length}/${recs.length}` });
 
     state.t0 = 0;
     state.busy = false;
@@ -290,17 +334,18 @@
     ['#searchBtn', '#searchIconBtn', '#surpriseBtn'].forEach((s) => ($(s).disabled = busy));
   }
 
-  function alertInline(msg) {
-    log(msg, 'err');
-    setStatus(msg, 'error');
+  function alertInline(key) {
+    log(t(key), 'err');
+    setStatus(() => t(key), 'error');
   }
 
   // ---------- Result stats line (like "About 1,234 results (0.52 seconds)") ----------
   function renderResultStats() {
     const L = state.last;
-    $('#resultStats').innerHTML =
-      `<b>${num(L.unique.length)}</b> results from <b>${L.okCount} of ${L.recs.length}</b> sources ` +
-      `(<span class="num">${(L.total / 1000).toFixed(2)}</span> seconds) · estimated precision <b>${pct(L.unique.length ? L.relevant / L.unique.length : null)}</b>`;
+    $('#resultStats').innerHTML = t('results.statsHtml', {
+      n: num(L.unique.length), ok: L.okCount, total: L.recs.length,
+      sec: T.fixed(L.total / 1000, 2), prec: pct(L.unique.length ? L.relevant / L.unique.length : null)
+    });
   }
 
   // ---------- Overview (left column) ----------
@@ -315,14 +360,15 @@
     const prec = L.unique.length ? L.relevant / L.unique.length : null;
     const speedup = L.netWall > 0 ? L.sumDur / L.netWall : null;
     const precTone = prec == null ? '' : prec >= 0.6 ? 'good' : prec >= 0.3 ? 'warn' : 'bad';
-    const precLabel = precTone === 'good' ? 'high' : precTone === 'warn' ? 'medium' : 'low';
+    const precLabel = t(precTone === 'good' ? 'tone.high' : precTone === 'warn' ? 'tone.medium' : 'tone.low');
+    const allOk = L.okCount === L.recs.length;
     const cards = [
-      { k: 'Total time', v: ms(L.total), s: `Network ${ms(L.netWall)} · other ${ms(L.total - L.netWall)}` },
-      { k: 'Unique results', v: num(L.unique.length), s: `${L.removed} duplicates merged` },
-      { k: 'Estimated precision', v: pct(prec), s: `${L.relevant} results ≥ ${R.RELEVANT_THRESHOLD} points`, tag: toneTag(precTone, precLabel) },
-      { k: 'Sources succeeded', v: `${L.okCount}/${L.recs.length}`, s: L.okCount < L.recs.length ? 'Some sources did not respond' : 'All sources responded', tag: toneTag(L.okCount === L.recs.length ? 'good' : 'warn', L.okCount === L.recs.length ? 'all' : 'partial') },
-      { k: 'Parallel speed-up', v: speedup ? `${speedup.toFixed(1)}×` : '—', s: `Sequentially ≈ ${ms(L.sumDur)}` },
-      { k: 'Fastest source', v: L.fastest ? L.fastest.src.name : '—', s: L.fastest ? `${ms(L.fastest.end - L.fastest.start)} · slowest: ${L.slowest.src.name} (${ms(L.slowest.end - L.slowest.start)})` : '' }
+      { k: t('kpi.totalTime'), v: ms(L.total), s: t('kpi.totalTimeSub', { net: ms(L.netWall), other: ms(L.total - L.netWall) }) },
+      { k: t('kpi.unique'), v: num(L.unique.length), s: t('kpi.uniqueSub', { n: L.removed }) },
+      { k: t('kpi.precision'), v: pct(prec), s: t('kpi.precisionSub', { n: L.relevant, th: R.RELEVANT_THRESHOLD }), tag: toneTag(precTone, precLabel) },
+      { k: t('kpi.sources'), v: `${L.okCount}/${L.recs.length}`, s: t(allOk ? 'kpi.sourcesAll' : 'kpi.sourcesPartial'), tag: toneTag(allOk ? 'good' : 'warn', t(allOk ? 'tone.all' : 'tone.partial')) },
+      { k: t('kpi.speedup'), v: speedup ? `${T.fixed(speedup, 1)}×` : '—', s: t('kpi.speedupSub', { t: ms(L.sumDur) }) },
+      { k: t('kpi.fastest'), v: L.fastest ? L.fastest.src.name : '—', s: L.fastest ? t('kpi.fastestSub', { t: ms(L.fastest.end - L.fastest.start), name: L.slowest.src.name, t2: ms(L.slowest.end - L.slowest.start) }) : '' }
     ];
     $('#kpis').innerHTML = cards.map((c) => `
       <div class="stat">
@@ -339,19 +385,19 @@
       <li class="stage">
         <span class="stage-n">${i + 1}</span>
         <div>
-          <div class="stage-name">${esc(s.name)}</div>
+          <div class="stage-name">${esc(t('stage.' + s.key))}</div>
           <div class="stage-bar"><span style="width:${Math.max(2, (s.dur / max) * 100)}%"></span></div>
-          <div class="stage-meta"><b>${ms(s.dur)}</b> · ${esc(s.detail)}</div>
+          <div class="stage-meta"><b>${ms(s.dur)}</b> · ${esc(t('stage.' + s.key + 'Detail', s.params))}</div>
         </div>
       </li>`).join('');
   }
 
   // ---------- Source report (right column, "Sources" tab) ----------
   function statusBadge(r) {
-    if (r.status === 'pending') return '<span class="badge pending"><span class="spin"></span>pending</span>';
-    if (r.status === 'ok') return `<span class="badge ok">${ICON.check}success</span>`;
-    if (r.status === 'timeout') return `<span class="badge err" title="${esc(r.error)}">${ICON.clock}timeout</span>`;
-    return `<span class="badge err" title="${esc(r.error)}">${ICON.x}error</span>`;
+    if (r.status === 'pending') return `<span class="badge pending"><span class="spin"></span>${esc(t('badge.pending'))}</span>`;
+    if (r.status === 'ok') return `<span class="badge ok">${ICON.check}${esc(t('badge.ok'))}</span>`;
+    if (r.status === 'timeout') return `<span class="badge err" title="${esc(errText(r.errorInfo))}">${ICON.clock}${esc(t('badge.timeout'))}</span>`;
+    return `<span class="badge err" title="${esc(errText(r.errorInfo))}">${ICON.x}${esc(t('badge.error'))}</span>`;
   }
 
   function renderPendingRows(active) {
@@ -370,7 +416,7 @@
     const avg = n ? r.items.reduce((a, b) => a + b.score, 0) / n : null;
     const rel = n ? r.items.filter((x) => x.score >= R.RELEVANT_THRESHOLD).length / n : null;
     const dur = r.end - r.start;
-    const cell = (label, value) => `<div>${label}<b>${value}</b></div>`;
+    const cell = (key, value) => `<div>${esc(t(key))}<b>${value}</b></div>`;
     return `
       <div class="src-top">
         <i class="sw" style="background:${r.src.color}"></i>
@@ -378,20 +424,21 @@
         <span class="src-time">${ms(dur)}</span>
         ${statusBadge(r)}
       </div>
-      ${r.error ? `<div class="err-text">${esc(r.error)}</div>` : ''}
+      ${r.errorInfo ? `<div class="err-text">${esc(errText(r.errorInfo))}</div>` : ''}
       <div class="src-grid">
-        ${cell('HTTP', r.http ?? '—')}
-        ${cell('1st byte', r.headersAt ? ms(r.headersAt - r.start) : '—')}
-        ${cell('Size', kb(r.bytes))}
-        ${cell('Results', n)}
-        ${cell('Matches', num(r.totalHits))}
-        ${cell('Avg score', avg == null ? '—' : avg.toFixed(0))}
-        ${cell('Relevant', pct(rel))}
-        ${r.serverMs != null ? cell('Server', `${r.serverMs} ms`) : ''}
+        ${cell('src.http', r.http ?? '—')}
+        ${cell('src.firstByte', r.headersAt ? ms(r.headersAt - r.start) : '—')}
+        ${cell('src.size', kb(r.bytes))}
+        ${cell('src.results', n)}
+        ${cell('src.matches', num(r.totalHits))}
+        ${cell('src.avgScore', avg == null ? '—' : avg.toFixed(0))}
+        ${cell('src.relevant', pct(rel))}
+        ${r.serverMs != null ? cell('src.server', esc(t('unit.ms', { v: r.serverMs }))) : ''}
       </div>`;
   }
 
   function updateRow(r) {
+    if (state.pending) state.pending.done[r.src.id] = r;   // kept for redrawing after a language change
     const li = document.getElementById(`row-${r.src.id}`);
     if (li) li.innerHTML = rowHtml(r);
   }
@@ -447,19 +494,19 @@
 
   function tooltipHtml(r) {
     const lines = [`<b>${esc(r.src.name)}</b> <span class="muted">${esc(r.src.host)}</span>`];
-    lines.push(`Started at: +${ms(r.start)}`);
+    lines.push(esc(t('tip.started', { t: ms(r.start) })));
     if (r.status === 'ok') {
-      lines.push(`Waiting + first byte: ${ms(r.headersAt - r.start)}`);
-      lines.push(`Download: ${ms(r.bodyAt - r.headersAt)} (${kb(r.bytes)})`);
-      lines.push(`Processing: ${ms(r.end - r.bodyAt)}`);
+      lines.push(esc(t('tip.wait', { t: ms(r.headersAt - r.start) })));
+      lines.push(esc(t('tip.download', { t: ms(r.bodyAt - r.headersAt), size: kb(r.bytes) })));
+      lines.push(esc(t('tip.processing', { t: ms(r.end - r.bodyAt) })));
     } else {
-      lines.push(`<span class="err-text">${esc(r.error)}</span>`);
+      lines.push(`<span class="err-text">${esc(errText(r.errorInfo))}</span>`);
     }
     if (r.net) {
-      if (r.net.hidden) lines.push('<span class="muted">DNS/TCP/TLS: hidden by the server</span>');
+      if (r.net.hidden) lines.push(`<span class="muted">${esc(t('tip.netHidden'))}</span>`);
       else lines.push(`DNS ${ms(r.net.dns)} · TCP ${ms(r.net.tcp)} · TLS ${ms(r.net.tls)}${r.net.protocol ? ' · ' + esc(r.net.protocol) : ''}`);
     }
-    lines.push(`<b>Total: ${ms(r.end - r.start)}</b>`);
+    lines.push(`<b>${esc(t('tip.total', { t: ms(r.end - r.start) }))}</b>`);
     return lines.join('<br>');
   }
 
@@ -468,7 +515,7 @@
     const L = state.last;
     const counts = {};
     L.unique.forEach((x) => (counts[x.sourceId] = (counts[x.sourceId] || 0) + 1));
-    const tabs = [{ id: 'all', name: 'All', color: null, n: L.unique.length }]
+    const tabs = [{ id: 'all', name: t('filter.all'), color: null, n: L.unique.length }]
       .concat(L.recs.filter((r) => counts[r.src.id]).map((r) => ({ id: r.src.id, name: r.src.name, color: r.src.color, n: counts[r.src.id] })));
     const box = $('#filterChips');
     box.innerHTML = '';
@@ -508,7 +555,7 @@
     }
 
     if (!list.length) {
-      $('#results').innerHTML = `<li class="empty-msg">${L.unique.length ? 'No results for this filter.' : 'No results found. Try a shorter query or another language.'}</li>`;
+      $('#results').innerHTML = `<li class="empty-msg">${esc(t(L.unique.length ? 'results.emptyFilter' : 'results.empty'))}</li>`;
       return;
     }
     $('#results').innerHTML = list.map((x) => `
@@ -525,22 +572,22 @@
           ${x.snippet ? `<p class="r-snippet">${highlight(x.snippet, L.qa)}</p>` : ''}
           <div class="r-meta">
             <span>${esc(x.meta || '')}</span>
-            ${x.alsoIn && x.alsoIn.length ? `<span class="also">also in: ${esc(x.alsoIn.join(', '))}</span>` : ''}
+            ${x.alsoIn && x.alsoIn.length ? `<span class="also">${esc(t('results.alsoIn', { list: x.alsoIn.join(', ') }))}</span>` : ''}
           </div>
           <details class="why">
-            <summary>${ICON.chev}Why ${x.score} points?</summary>
+            <summary>${ICON.chev}${esc(t('results.why', { n: x.score }))}</summary>
             <table>
               ${x.breakdown.map((b) => `
                 <tr>
                   <td>${esc(b.label)}</td>
                   <td class="bar-cell"><span class="mini-bar"><span style="width:${(b.value / b.max) * 100}%"></span></span></td>
-                  <td class="num">${b.value.toFixed(1)} / ${b.max}</td>
+                  <td class="num">${T.fixed(b.value, 1)} / ${b.max}</td>
                   <td class="muted small">${esc(b.detail)}</td>
                 </tr>`).join('')}
             </table>
           </details>
         </div>
-        <div class="score ${scoreTone(x.score)}" title="Relevance score (0–100)">${x.score}<small>score</small></div>
+        <div class="score ${scoreTone(x.score)}" title="${esc(t('results.scoreTitle'))}">${x.score}<small>${esc(t('results.score'))}</small></div>
       </li>`).join('');
   }
 
@@ -572,9 +619,9 @@
     $('#recentHome').hidden = !has;
 
     $('#historyBody').innerHTML = state.history.map((h, i) => `
-      <li><button type="button" data-i="${i}" title="Run this search again">
+      <li><button type="button" data-i="${i}" title="${esc(t('history.again'))}">
         <span class="h-q">${esc(h.q)}</span><span class="h-t">${ms(h.total)}</span>
-        <span class="h-m">${num(h.unique)} results · precision ${pct(h.precision)} · ${esc(h.ok)} sources · ${esc(h.time)}</span>
+        <span class="h-m">${esc(t('history.line', { n: num(h.unique), p: pct(h.precision), ok: h.ok, time: h.time }))}</span>
       </button></li>`).join('');
     document.querySelectorAll('#historyBody button').forEach((b) => {
       b.onclick = () => runAgain(state.history[+b.dataset.i].q);
@@ -613,7 +660,7 @@
   function goHome() {
     if (state.busy) return;
     setMode('home');
-    document.title = 'SearchLens: behind the scenes of a search';
+    updateTitle();
     $('#q').value = '';
     syncClear();
     $('#q').focus();
@@ -624,7 +671,8 @@
   $('#q').addEventListener('input', syncClear);
   $('#clearQ').addEventListener('click', () => { $('#q').value = ''; syncClear(); $('#q').focus(); });
   $('#surpriseBtn').addEventListener('click', () => {
-    const q = EXAMPLES[Math.floor(Math.random() * EXAMPLES.length)];
+    const list = examples();
+    const q = list[Math.floor(Math.random() * list.length)];
     $('#q').value = q; syncClear(); search(q);
   });
   $('#homeBtn').addEventListener('click', goHome);
@@ -646,12 +694,42 @@
     if (e.key === '/' && document.activeElement !== $('#q') && !dlg.open) { e.preventDefault(); $('#q').focus(); }
   });
 
+  // ---------- Language change ----------
+  // Redraws every text that JavaScript wrote, from the data already in memory.
+  // The search is not repeated and the results themselves are not touched.
+  T.onChange((lang) => {
+    renderSourceChips();          // also refreshes the settings summary
+    renderExamples();
+    renderHistory();
+    renderStatus();
+    updateTitle();
+    if (state.busy && state.pending) {
+      // A search is still running: redraw the source rows and the waiting texts
+      const { active, done } = state.pending;
+      renderPendingRows(active);
+      Object.values(done).forEach(updateRow);
+      $('#resultStats').textContent = t('results.searchingN', { n: active.length });
+      const inFlight = $('#waterfall .muted');
+      if (inFlight) inFlight.textContent = t('timeline.inFlight');
+    } else if (state.last && state.last.total != null) {
+      $('#tooltip').hidden = true;
+      renderResults();
+      renderWaterfall(state.last.recs);
+      renderSourceTable(state.last.recs);
+      renderKpis();
+      renderPipeline();
+      renderResultStats();
+    }
+    log(t('lang.changed', { name: T.NAMES[lang] }), 'dim');
+  });
+
   // ---------- Start ----------
   renderSourceChips();
   renderExamples();
   renderHistory();
   setMode('home');
-  log(`System started · ${SOURCES.length} sources loaded · platform: ${navigator.userAgent.split(') ')[0].split(' (')[1] || 'unknown'}`);
-  log(`Clock source: performance.now() (precision ≈ ${performance.now() % 1 ? 'microseconds' : 'milliseconds'})`, 'dim');
+  updateTitle();
+  log(t('log.started', { n: SOURCES.length, p: navigator.userAgent.split(') ')[0].split(' (')[1] || t('common.unknown') }));
+  log(t('log.clock', { p: t(performance.now() % 1 ? 'log.clockMicro' : 'log.clockMilli') }), 'dim');
   $('#q').focus();
 })();

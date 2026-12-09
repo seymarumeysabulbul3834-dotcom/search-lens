@@ -536,6 +536,70 @@
       off();
     });
 
+    // =====================================================================
+    group('11. Ekranda JavaScript\'in yazdığı metinler (app.js)',
+      'İngilizce çıktıların, çeviri sisteminden önceki metinlerle harfi harfine aynı kaldığı ve Türkçe karşılıkların doğru olduğu denetlenir.');
+
+    test('Süre biçimi: önceki İngilizce ile aynı, Türkçede virgül ve "sn"', () => {
+      eq(I.duration(9.42, 'en'), '9.42 ms');
+      eq(I.duration(9.42, 'tr'), '9,42 ms');
+      eq(I.duration(540.4, 'en'), '540 ms');
+      eq(I.duration(540.4, 'tr'), '540 ms');
+      eq(I.duration(1250, 'en'), '1.25 s');
+      eq(I.duration(1250, 'tr'), '1,25 sn');
+      eq(I.duration(null, 'en'), '—');
+      eq(I.duration(NaN, 'tr'), '—');
+    });
+    test('Boyut biçimi: B ve KB', () => {
+      eq(I.bytes(929, 'en'), '929 B');
+      eq(I.bytes(2048, 'en'), '2.0 KB');
+      eq(I.bytes(2048, 'tr'), '2,0 KB');
+      eq(I.bytes(null, 'tr'), '—');
+    });
+    test('Yüzde biçimi: 68% (en) · %68 (tr)', () => {
+      eq(I.percent(0.678, 'en'), '68%');
+      eq(I.percent(0.678, 'tr'), '%68');
+      eq(I.percent(null, 'en'), '—');
+    });
+    test('Ayar özeti: tekil/çoğul doğru', () => {
+      eq(I.translate('en', 'settings.summary', { n: 1, s: 6 }), '1 source · 6 s timeout');
+      eq(I.translate('en', 'settings.summary', { n: 8, s: 6 }), '8 sources · 6 s timeout');
+      eq(I.translate('tr', 'settings.summary', { n: 8, s: 6 }), '8 kaynak · 6 sn zaman aşımı');
+    });
+    test('Sonuç sayısı satırı (İngilizce eskisiyle aynı)', () => {
+      const p = { n: '1,234', ok: 7, total: 8, sec: '0.52', prec: '68%' };
+      eq(I.translate('en', 'results.statsHtml', p),
+        '<b>1,234</b> results from <b>7 of 8</b> sources (<span class="num">0.52</span> seconds) · estimated precision <b>68%</b>');
+      const tr = I.translate('tr', 'results.statsHtml', { n: '1.234', ok: 7, total: 8, sec: '0,52', prec: '%68' });
+      ok(tr.includes('<b>1.234</b>') && tr.includes('0,52') && tr.includes('%68') && tr.includes('saniye'), tr);
+    });
+    test('Genel Bakış kartları ve durum metinleri iki dilde dolu', () => {
+      ['kpi.totalTime', 'kpi.unique', 'kpi.precision', 'kpi.sources', 'kpi.speedup', 'kpi.fastest', 'status.done', 'status.searchingTime']
+        .forEach((k) => { ok(I.translate('tr', k, { t: 'x' }) !== I.translate('en', k, { t: 'x' }), k + ' Türkçeye çevrilmemiş'); });
+      eq(I.translate('en', 'status.done', { t: '540 ms' }), 'Last search took 540 ms');
+      eq(I.translate('en', 'kpi.fastestSub', { t: '120 ms', name: 'GitHub', t2: '900 ms' }), '120 ms · slowest: GitHub (900 ms)');
+    });
+    test('Sistem Günlüğü satırları (İngilizce eskisiyle aynı)', () => {
+      eq(I.translate('en', 'log.response', { host: 'api.github.com', http: 200, size: '2.0 KB', results: I.translate('en', 'count.results', { n: 10 }), t: '540 ms' }),
+        'api.github.com ← 200 · 2.0 KB · 10 results · 540 ms');
+      eq(I.translate('en', 'log.queryAnalysis', { norm: 'turing machine', terms: 'turing, machine' }) + ' · ' + I.translate('en', 'log.stopwordsRemoved', { list: 'the' }),
+        'Query analysis: normalized="turing machine" · terms=[turing, machine] · stopwords removed=[the]');
+      eq(I.translate('en', 'log.newSearch', { q: 'apple' }), '──────── new search: "apple" ────────');
+    });
+    test('Kaynak hata mesajları (İngilizce eskisiyle aynı)', () => {
+      eq(I.translate('en', 'error.http', { code: 429 }) + ' ' + I.translate('en', 'error.rateLimit'), 'HTTP 429 (rate limit hit, wait a bit and retry)');
+      eq(I.translate('en', 'error.timeout', { s: 6 }), 'No response within 6 s');
+      eq(I.translate('en', 'error.network'), 'Network/CORS error (server unreachable)');
+      ok(I.translate('tr', 'error.timeout', { s: 6 }).includes('6 sn'), I.translate('tr', 'error.timeout', { s: 6 }));
+    });
+    test('İşlem hattı adımlarının hepsinin adı ve açıklaması var', () => {
+      ['analysis', 'dispatch', 'wait', 'merge', 'rank', 'render'].forEach((s) => {
+        ['en', 'tr'].forEach((l) => {
+          ok(I.has('stage.' + s, l) && I.has('stage.' + s + 'Detail', l), `${l}: stage.${s}`);
+        });
+      });
+    });
+
     // ---------------- Çalıştır ve göster ----------------
     let pass = 0, fail = 0;
     const box = document.getElementById('groups');

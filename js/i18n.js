@@ -124,6 +124,30 @@
     return date.toLocaleTimeString(TIME_LOCALE[resolveLang(lang)]);
   }
 
+  // The three helpers below produce exactly the formats app.js used before
+  // (English), and the Turkish equivalents. "—" means "no value".
+
+  /** Milliseconds → "9.42 ms" / "540 ms" / "1.25 s"  (tr: "9,42 ms" / "540 ms" / "1,25 sn") */
+  function duration(v, lang = current) {
+    if (v == null || isNaN(v)) return '—';
+    if (v < 10) return translate(lang, 'unit.ms', { v: fixed(v, 2, lang) });
+    if (v < 1000) return translate(lang, 'unit.ms', { v: fixed(v, 0, lang) });
+    return translate(lang, 'unit.s', { v: fixed(v / 1000, 2, lang) });
+  }
+
+  /** Bytes → "929 B" / "2.0 KB"  (tr: "929 B" / "2,0 KB") */
+  function bytes(b, lang = current) {
+    if (b == null) return '—';
+    if (b < 1024) return translate(lang, 'unit.B', { v: b });
+    return translate(lang, 'unit.KB', { v: fixed(b / 1024, 1, lang) });
+  }
+
+  /** Ratio 0–1 → "68%"  (tr: "%68") */
+  function percent(x, lang = current) {
+    if (x == null || isNaN(x)) return '—';
+    return translate(lang, 'fmt.percent', { v: Math.round(x * 100) });
+  }
+
   // ---------- Applying to the page ----------
   const ATTRS = [
     ['data-i18n-placeholder', 'placeholder'],
@@ -227,7 +251,7 @@
   const api = {
     LANGS, DEFAULT_LANG, STORAGE_KEY, NAMES,
     t, translate, has, resolveLang, getLang, setLang, onChange, apply,
-    num, fixed, clock
+    num, fixed, clock, duration, bytes, percent
   };
   global.I18n = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
