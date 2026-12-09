@@ -11,6 +11,10 @@
     İnternete bağlanmaz. Sabit örnek verilerle şu dosyaları dener:
       ../js/ranking.js  → sorgu analizi, puanlama, tekilleştirme
       ../js/sources.js  → kaynakların adres üretmesi ve cevap okuması
+      ../js/i18n.js     → dil sistemi (çeviri, tekil/çoğul, sayı biçimi)
+      ../js/lang/*.js   → İngilizce ve Türkçe sözlükler
+
+    Bu sayfa kayıtlı dil seçimini (localStorage) DEĞİŞTİRMEZ.
 
     Yeni test eklemek için aşağıdaki <script> içinde bir grup seçip
       test('ne denendiğini anlatan cümle', () => { eq(gercek, beklenen); });
@@ -54,6 +58,9 @@
   </main>
 
   <!-- Test edilen dosyalar (sitenin kendi dosyaları, kopyası değil) -->
+  <script src="../js/lang/en.js"></script>
+  <script src="../js/lang/tr.js"></script>
+  <script src="../js/i18n.js"></script>
   <script src="../js/ranking.js"></script>
   <script src="../js/sources.js"></script>
 
@@ -85,10 +92,10 @@
     function ok(cond, msg) { if (!cond) throw new Error(msg || 'koşul sağlanmadı'); }
 
     // Dosyalar yüklenemediyse (yanlış klasör, yazım hatası) hemen söyle
-    if (!window.Ranking || !window.Sources) {
+    if (!window.Ranking || !window.Sources || !window.I18n || !window.SearchLensLang) {
       const s = document.getElementById('summary');
       s.className = 'summary fail';
-      s.innerHTML = 'Site dosyaları yüklenemedi.<small>Bu sayfa <code>tests/</code> klasöründe olmalı ve <code>../js/ranking.js</code> ile <code>../js/sources.js</code> dosyalarına ulaşabilmeli. F12 → Console sekmesindeki hataya bak.</small>';
+      s.innerHTML = 'Site dosyaları yüklenemedi.<small>Bu sayfa <code>tests/</code> klasöründe olmalı ve <code>../js/</code> klasöründeki dosyalara (ranking.js, sources.js, i18n.js, lang/en.js, lang/tr.js) ulaşabilmeli. F12 → Console sekmesindeki hataya bak.</small>';
       document.body.dataset.result = 'fail';
       document.title = '✗ SearchLens testleri: dosyalar yüklenemedi';
       return;
@@ -348,6 +355,177 @@
       eq(r.breakdown.map((b) => b.detail), [
         '1/2 terms in title', '2/2 terms in snippet', 'Exact phrase appears in snippet', 'No', 'Ranked #2 of 5 by the source'
       ]);
+    });
+
+    // =====================================================================
+    group('10. Dil sistemi (i18n.js ve sözlükler)',
+      'Bu testler kayıtlı dil seçimini değiştirmez; çeviriler dil açıkça belirtilerek denenir.');
+
+    const I = window.I18n;
+    const EN = window.SearchLensLang.en;
+    const TR = window.SearchLensLang.tr;
+    const keysOf = (o) => Object.keys(o || {}).sort();
+    // Bir sözlük kaydındaki {yer tutucu} adları (tekil/çoğul biçimlerin hepsinden)
+    const holders = (entry) => {
+      const texts = Array.isArray(entry) ? [] : (entry && typeof entry === 'object' ? Object.values(entry) : [String(entry)]);
+      return [...new Set(texts.join(' ').match(/\{\w+\}/g) || [])].sort();
+    };
+
+    test('İngilizce ve Türkçe sözlük yüklendi', () => {
+      ok(EN && keysOf(EN).length > 100, 'İngilizce sözlük eksik');
+      ok(TR && keysOf(TR).length > 100, 'Türkçe sözlük eksik');
+    });
+    test('İngilizcedeki her anahtar Türkçede de var', () => {
+      const missing = keysOf(EN).filter((k) => !(k in TR));
+      eq(missing, [], 'Türkçede eksik');
+    });
+    test('Türkçedeki her anahtar İngilizcede de var', () => {
+      const extra = keysOf(TR).filter((k) => !(k in EN));
+      eq(extra, [], 'İngilizcede eksik');
+    });
+    test('Yer tutucular ({n}, {t} …) iki dilde aynı', () => {
+      const diff = keysOf(EN).filter((k) => k in TR && show(holders(EN[k])) !== show(holders(TR[k])));
+      eq(diff, [], 'yer tutucusu farklı anahtarlar');
+    });
+    test('Boş çeviri yok', () => {
+      const empty = [];
+      [['en', EN], ['tr', TR]].forEach(([name, d]) => keysOf(d).forEach((k) => {
+        const v = d[k];
+        const parts = Array.isArray(v) ? v : (typeof v === 'object' ? Object.values(v) : [v]);
+        if (!parts.length || parts.some((p) => !String(p).trim())) empty.push(`${name}:${k}`);
+      }));
+      eq(empty, []);
+    });
+    test('İngilizce tekil/çoğul kayıtlarında "one" ve "other" var', () => {
+      keysOf(EN).filter((k) => EN[k] && typeof EN[k] === 'object' && !Array.isArray(EN[k]))
+        .forEach((k) => ok(EN[k].one && EN[k].other, `${k}: one/other eksik`));
+    });
+    test('Örnek aramalar: iki dilde de 7 tane', () => {
+      ok(Array.isArray(EN['home.examples']) && Array.isArray(TR['home.examples']), 'liste değil');
+      eq(EN['home.examples'].length, 7, 'İngilizce');
+      eq(TR['home.examples'].length, 7, 'Türkçe');
+    });
+    test('İngilizce örnek aramalar bugünkü listeyle aynı', () =>
+      eq(I.translate('en', 'home.examples'), ['Turing machine', 'operational amplifier', 'artificial intelligence', 'affine transformation', 'linux kernel', 'quantum computing', 'binary search tree']));
+
+    test('Onaylanan Türkçe terimler', () => {
+      eq(I.translate('tr', 'insights.title'), 'Arama İçgörüleri', 'Search Insights');
+      eq(I.translate('tr', 'results.scoreTitle'), 'İlgililik Puanı (0–100)', 'Relevance score');
+      eq(I.translate('tr', 'kpi.precision'), 'Tahmini İsabet', 'Estimated precision');
+      eq(I.translate('tr', 'tab.timeline'), 'Zaman Çizelgesi', 'Timeline');
+      eq(I.translate('tr', 'tab.log'), 'Sistem Günlüğü', 'System log');
+      eq(I.translate('tr', 'home.surprise'), 'Şaşırt Beni', 'Surprise me');
+    });
+    test('İngilizce metinler bugünkü arayüzle aynı (örnekler)', () => {
+      eq(I.translate('en', 'nav.how'), 'How it works');
+      eq(I.translate('en', 'home.surprise'), 'Surprise me');
+      eq(I.translate('en', 'home.search'), 'SearchLens Search');
+      eq(I.translate('en', 'status.ready'), 'System ready');
+      eq(I.translate('en', 'page.title'), 'SearchLens: behind the scenes of a search');
+      eq(I.translate('en', 'settings.summary', { n: 8, s: 8 }), '8 sources · 8 s timeout');
+      eq(I.translate('en', 'settings.summary', { n: 1, s: 8 }), '1 source · 8 s timeout');
+    });
+
+    test('Yer tutucular doldurulur', () =>
+      eq(I.translate('tr', 'status.done', { t: '540 ms' }), 'Son arama 540 ms sürdü'));
+    test('Türkçede kelime sırası farklı olabilir', () => {
+      eq(I.translate('en', 'results.searchingN', { n: 8 }), 'Searching 8 sources…');
+      eq(I.translate('tr', 'results.searchingN', { n: 8 }), '8 kaynakta aranıyor…');
+    });
+    test('Eksik yer tutucu olduğu gibi kalır (çökmez)', () =>
+      eq(I.translate('en', 'status.done', {}), 'Last search took {t}'));
+
+    test('İngilizce tekil/çoğul: "1 answer", "6 answers", "0 answers"', () => {
+      eq(I.translate('en', 'count.answers', { n: 1 }), '1 answer');
+      eq(I.translate('en', 'count.answers', { n: 6 }), '6 answers');
+      eq(I.translate('en', 'count.answers', { n: 0 }), '0 answers');
+    });
+    test('Türkçede sayıdan sonra çoğul eki yok: "1 cevap", "3 cevap"', () => {
+      eq(I.translate('tr', 'count.answers', { n: 1 }), '1 cevap');
+      eq(I.translate('tr', 'count.answers', { n: 3 }), '3 cevap');
+    });
+
+    test('Türkçede olmayan anahtar için İngilizcesi gösterilir', () => {
+      EN['test.onlyEnglish'] = 'Only in English';
+      try { eq(I.translate('tr', 'test.onlyEnglish'), 'Only in English'); }
+      finally { delete EN['test.onlyEnglish']; }
+    });
+    test('Hiçbir sözlükte olmayan anahtar, anahtarın kendisini döndürür', () =>
+      eq(I.translate('tr', 'no.such.key'), 'no.such.key'));
+    test('Desteklenmeyen dil İngilizce sayılır', () => {
+      eq(I.translate('de', 'nav.how'), 'How it works');
+      eq(I.resolveLang('tr'), 'tr', 'tr');
+      eq(I.resolveLang('en'), 'en', 'en');
+      eq(I.resolveLang('de'), 'en', 'de');
+      eq(I.resolveLang(null), 'en', 'null');
+      eq(I.resolveLang(''), 'en', 'boş');
+    });
+    test('Varsayılan dil İngilizce, kayıt anahtarı "al.lang"', () => {
+      eq(I.DEFAULT_LANG, 'en');
+      eq(I.STORAGE_KEY, 'al.lang');
+      eq(I.LANGS, ['en', 'tr']);
+    });
+    test('Geçersiz dil seçimi reddedilir', () => eq(I.setLang('de'), false));
+
+    test('Sayı biçimi: EN "1,234", TR "1.234"', () => {
+      eq(I.num(1234, 'en'), '1,234');
+      eq(I.num(1234, 'tr'), '1.234');
+    });
+    test('Ondalık ayırıcı: EN "0.54", TR "0,54"', () => {
+      eq(I.fixed(0.54, 2, 'en'), '0.54');
+      eq(I.fixed(0.54, 2, 'tr'), '0,54');
+      eq(I.fixed(12.345, 1, 'en'), (12.345).toFixed(1), 'toFixed ile aynı');
+    });
+    test('Yüzde: EN "67%", TR "%67"', () => {
+      eq(I.translate('en', 'fmt.percent', { v: 67 }), '67%');
+      eq(I.translate('tr', 'fmt.percent', { v: 67 }), '%67');
+    });
+    test('Saat 24 saatlik biçimde', () => {
+      const d = new Date(2026, 0, 1, 21, 5, 9);
+      eq(I.clock(d, 'en'), '21:05:09', 'en');
+      eq(I.clock(d, 'tr'), '21:05:09', 'tr');
+    });
+
+    test('Sayfa öğeleri çevrilir (yazı, ipucu, ekran okuyucu, yer tutucu)', () => {
+      const div = document.createElement('div');
+      div.innerHTML =
+        '<button data-i18n="nav.how">How it works</button>' +
+        '<input data-i18n-placeholder="search.placeholder" placeholder="x">' +
+        '<button data-i18n-aria-label="search.clear" aria-label="x"></button>' +
+        '<span data-i18n-title="history.again" title="x"></span>' +
+        '<span data-i18n="results.onlyRelevant" data-i18n-params=\'{"n":50}\'>x</span>';
+      I.apply(div, 'tr');
+      eq(div.children[0].textContent, 'Nasıl çalışır?', 'yazı');
+      eq(div.children[1].getAttribute('placeholder'), 'Wikipedia, GitHub, makale, kitap ara…', 'yer tutucu');
+      eq(div.children[2].getAttribute('aria-label'), 'Aramayı temizle', 'ekran okuyucu');
+      eq(div.children[3].getAttribute('title'), 'Bu aramayı tekrarla', 'ipucu');
+      eq(div.children[4].textContent, 'Sadece ilgili olanlar (≥ 50)', 'parametreli');
+      I.apply(div, 'en');
+      eq(div.children[0].textContent, 'How it works', 'geri İngilizce');
+    });
+    test('Bilinmeyen anahtar varsa HTML\'deki İngilizce yazı korunur', () => {
+      const div = document.createElement('div');
+      div.innerHTML = '<span data-i18n="no.such.key">Original text</span>';
+      I.apply(div, 'tr');
+      eq(div.firstChild.textContent, 'Original text');
+    });
+    test('Dile özel bloklar: sadece seçili dilin bloğu görünür', () => {
+      const div = document.createElement('div');
+      div.innerHTML = '<p data-lang-block="en">EN</p><p data-lang-block="tr">TR</p>';
+      I.apply(div, 'tr');
+      eq([div.children[0].hidden, div.children[1].hidden], [true, false], 'tr');
+      I.apply(div, 'en');
+      eq([div.children[0].hidden, div.children[1].hidden], [false, true], 'en');
+    });
+    test('Bir bölümü çevirmek sayfanın dil ayarını değiştirmez', () => {
+      const before = document.documentElement.lang;
+      I.apply(document.createElement('div'), 'en');
+      eq(document.documentElement.lang, before);
+    });
+    test('Dil değişikliği dinleyicisi eklenip kaldırılabilir', () => {
+      const off = I.onChange(() => {});
+      ok(typeof off === 'function', 'kaldırma fonksiyonu yok');
+      off();
     });
 
     // ---------------- Çalıştır ve göster ----------------
