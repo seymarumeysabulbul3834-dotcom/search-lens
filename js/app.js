@@ -105,6 +105,28 @@
     if (state.status) setStatus(state.status.text, state.status.mode);
   }
 
+  /**
+   * Text of a translatable piece that sources.js / ranking.js attached to a result:
+   *   { text }           → shown as is (real content: names, dates, languages)
+   *   { key, params }    → dictionary text; a param can itself be { key },
+   *                        and the count "n" is written with the language's number format.
+   */
+  function partText(p) {
+    if (p == null) return '';
+    if (typeof p === 'string') return p;
+    if (p.text != null) return String(p.text);
+    const params = {};
+    Object.entries(p.params || {}).forEach(([k, v]) => {
+      params[k] = v && typeof v === 'object' ? partText(v) : k === 'n' && typeof v === 'number' ? T.num(v) : v;
+    });
+    return t(p.key, params);
+  }
+  // Display texts of a result. Without the extra keys the original text is shown.
+  const titleText = (x) => (x.titleKey ? partText(x.titleKey) : x.title);
+  const snippetText = (x) => (x.snippetKey ? partText(x.snippetKey) : x.snippet);
+  const metaText = (x) => (x.metaParts ? x.metaParts.map(partText).join(' · ') : x.meta || '');
+  const noteText = (s) => (s.noteKey ? t(s.noteKey, s.noteParams) : s.note);
+
   // ---------- Settings (sources + timeout) ----------
   function updateSettingsSummary() {
     const n = state.enabled.size;
@@ -119,7 +141,7 @@
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'chip' + (on ? ' on' : '');
-      b.title = `${s.note} — ${s.host}`;
+      b.title = `${noteText(s)} — ${s.host}`;
       b.setAttribute('aria-pressed', on);
       b.innerHTML = `${on ? ICON.check.replace('class="icon"', 'class="icon check-mark"') : `<i class="sw" style="background:${s.color}"></i>`}${esc(s.name)}`;
       b.onclick = () => {
@@ -568,10 +590,10 @@
               <span class="r-url">${esc(breadcrumb(x.url))}</span>
             </span>
           </div>
-          <a class="r-title" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.title)}</a>
-          ${x.snippet ? `<p class="r-snippet">${highlight(x.snippet, L.qa)}</p>` : ''}
+          <a class="r-title" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(titleText(x))}</a>
+          ${x.snippet ? `<p class="r-snippet">${highlight(snippetText(x), L.qa)}</p>` : ''}
           <div class="r-meta">
-            <span>${esc(x.meta || '')}</span>
+            <span>${esc(metaText(x))}</span>
             ${x.alsoIn && x.alsoIn.length ? `<span class="also">${esc(t('results.alsoIn', { list: x.alsoIn.join(', ') }))}</span>` : ''}
           </div>
           <details class="why">
@@ -579,10 +601,10 @@
             <table>
               ${x.breakdown.map((b) => `
                 <tr>
-                  <td>${esc(b.label)}</td>
+                  <td>${esc(b.key ? t(b.key) : b.label)}</td>
                   <td class="bar-cell"><span class="mini-bar"><span style="width:${(b.value / b.max) * 100}%"></span></span></td>
                   <td class="num">${T.fixed(b.value, 1)} / ${b.max}</td>
-                  <td class="muted small">${esc(b.detail)}</td>
+                  <td class="muted small">${esc(b.detailKey ? t(b.detailKey, b.params) : b.detail)}</td>
                 </tr>`).join('')}
             </table>
           </details>

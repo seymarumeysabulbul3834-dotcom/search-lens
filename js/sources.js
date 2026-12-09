@@ -33,12 +33,29 @@
 
   const enc = encodeURIComponent;
   const fmtNum = (n) => (typeof n === 'number' ? n.toLocaleString('en-US') : n);
+  /** English fallback text with correct singular/plural: plural(1, 'answer') → "1 answer" */
+  const plural = (n, word) => `${fmtNum(n)} ${word}${n === 1 ? '' : 's'}`;
+
+  /*
+   * Language support (display only):
+   *   title, snippet and meta stay as plain English text. The relevance score
+   *   is calculated from title + snippet, so they must not depend on the
+   *   selected language.
+   *   Next to them, the labels written by SearchLens itself are also stored as
+   *   dictionary keys, so the screen can show them in Turkish or English:
+   *     titleKey   : { key }              → when the source gave no title
+   *     snippetKey : { key, params }      → "Author: …", "Tags: …", "No description" …
+   *     metaParts  : [ { key, params } | { text } ]  → joined with " · "
+   *     noteKey / noteParams (on the source) → tooltip of the source button
+   *   The real content (titles, descriptions, names, tags, dates) is never translated.
+   */
 
   function wikipedia(lang, id, name, color) {
     return {
       id, name, color,
       host: `${lang}.wikipedia.org`,
       note: `Wikipedia (${lang.toUpperCase()}) full-text search API`,
+      noteKey: 'source.wikiNote', noteParams: { lang: lang.toUpperCase() },
       buildUrl: (q) =>
         `https://${lang}.wikipedia.org/w/api.php?action=query&list=search&srsearch=${enc(q)}` +
         `&srlimit=10&srprop=snippet|wordcount|timestamp&format=json&origin=*`,
@@ -48,7 +65,11 @@
           title: r.title,
           url: `https://${lang}.wikipedia.org/wiki/${enc(r.title.replace(/ /g, '_'))}`,
           snippet: cleanText(r.snippet),
-          meta: `${fmtNum(r.wordcount)} words · last edited ${String(r.timestamp || '').slice(0, 10)}`
+          meta: `${plural(r.wordcount, 'word')} · last edited ${String(r.timestamp || '').slice(0, 10)}`,
+          metaParts: [
+            { key: 'count.words', params: { n: r.wordcount } },
+            { key: 'meta.lastEdited', params: { date: String(r.timestamp || '').slice(0, 10) } }
+          ]
         }))
       })
     };
@@ -59,7 +80,7 @@
     wikipedia('en', 'wiki-en', 'Wikipedia (EN)', '#D0683A'),
     {
       id: 'wikidata', name: 'Wikidata', host: 'www.wikidata.org', color: '#00927F',
-      note: 'Knowledge base of concepts/entities (wbsearchentities)',
+      note: 'Knowledge base of concepts/entities (wbsearchentities)', noteKey: 'source.wikidataNote',
       buildUrl: (q) =>
         `https://www.wikidata.org/w/api.php?action=wbsearchentities&search=${enc(q)}` +
         `&language=en&uselang=en&limit=10&format=json&origin=*`,
@@ -69,28 +90,36 @@
           title: r.label || r.id,
           url: r.concepturi || `https://www.wikidata.org/wiki/${r.id}`,
           snippet: cleanText(r.description || ''),
-          meta: `ID: ${r.id}`
+          meta: `ID: ${r.id}`,
+          metaParts: [{ key: 'meta.id', params: { id: r.id } }]
         }))
       })
     },
     {
       id: 'hn', name: 'Hacker News', host: 'hn.algolia.com', color: '#C08A12',
-      note: 'Tech news (Algolia search engine)',
+      note: 'Tech news (Algolia search engine)', noteKey: 'source.hnNote',
       buildUrl: (q) => `https://hn.algolia.com/api/v1/search?query=${enc(q)}&tags=story&hitsPerPage=10`,
       parse: (d) => ({
         totalHits: d?.nbHits ?? null,
         serverMs: d?.processingTimeMS ?? null,
         items: (d?.hits || []).map((h) => ({
           title: cleanText(h.title || h.story_title || '(untitled)'),
+          titleKey: h.title || h.story_title ? undefined : { key: 'common.untitled' },
           url: h.url || `https://news.ycombinator.com/item?id=${h.objectID}`,
           snippet: h.url ? `Link: ${h.url}` : 'Hacker News discussion',
-          meta: `${fmtNum(h.points || 0)} points · ${fmtNum(h.num_comments || 0)} comments · ${String(h.created_at || '').slice(0, 10)}`
+          snippetKey: h.url ? { key: 'snippet.link', params: { url: h.url } } : { key: 'snippet.hnDiscussion' },
+          meta: `${plural(h.points || 0, 'point')} · ${plural(h.num_comments || 0, 'comment')} · ${String(h.created_at || '').slice(0, 10)}`,
+          metaParts: [
+            { key: 'count.points', params: { n: h.points || 0 } },
+            { key: 'count.comments', params: { n: h.num_comments || 0 } },
+            { text: String(h.created_at || '').slice(0, 10) }
+          ]
         }))
       })
     },
     {
       id: 'openlibrary', name: 'Open Library', host: 'openlibrary.org', color: '#3F72B5',
-      note: 'Book catalogue',
+      note: 'Book catalogue', noteKey: 'source.openlibraryNote',
       buildUrl: (q) =>
         `https://openlibrary.org/search.json?q=${enc(q)}&limit=10` +
         `&fields=key,title,author_name,first_publish_year,edition_count`,
@@ -100,13 +129,18 @@
           title: b.title,
           url: `https://openlibrary.org${b.key}`,
           snippet: `Author: ${(b.author_name || ['unknown']).slice(0, 3).join(', ')}`,
-          meta: `First published: ${b.first_publish_year || '?'} · ${fmtNum(b.edition_count || 0)} editions`
+          snippetKey: { key: 'snippet.author', params: { list: b.author_name ? b.author_name.slice(0, 3).join(', ') : { key: 'common.unknown' } } },
+          meta: `First published: ${b.first_publish_year || '?'} · ${plural(b.edition_count || 0, 'edition')}`,
+          metaParts: [
+            { key: 'meta.firstPublished', params: { year: b.first_publish_year || '?' } },
+            { key: 'count.editions', params: { n: b.edition_count || 0 } }
+          ]
         }))
       })
     },
     {
       id: 'github', name: 'GitHub', host: 'api.github.com', color: '#B5646A',
-      note: 'Code repositories (limit: ~10 requests per minute)',
+      note: 'Code repositories (limit: ~10 requests per minute)', noteKey: 'source.githubNote',
       buildUrl: (q) => `https://api.github.com/search/repositories?q=${enc(q)}&per_page=10`,
       parse: (d) => ({
         totalHits: d?.total_count ?? null,
@@ -114,13 +148,18 @@
           title: r.full_name,
           url: r.html_url,
           snippet: cleanText(r.description || 'No description'),
-          meta: `★ ${fmtNum(r.stargazers_count)} · ${r.language || 'language not set'}`
+          snippetKey: r.description ? undefined : { key: 'snippet.noDescription' },
+          meta: `★ ${fmtNum(r.stargazers_count)} · ${r.language || 'language not set'}`,
+          metaParts: [
+            { key: 'meta.stars', params: { n: r.stargazers_count } },
+            r.language ? { text: r.language } : { key: 'meta.languageNotSet' }
+          ]
         }))
       })
     },
     {
       id: 'stackoverflow', name: 'Stack Overflow', host: 'api.stackexchange.com', color: '#7B5BB8',
-      note: 'Programming Q&A',
+      note: 'Programming Q&A', noteKey: 'source.stackoverflowNote',
       buildUrl: (q) =>
         `https://api.stackexchange.com/2.3/search/advanced?order=desc&sort=relevance` +
         `&q=${enc(q)}&site=stackoverflow&pagesize=10`,
@@ -130,13 +169,18 @@
           title: cleanText(r.title),
           url: r.link,
           snippet: `Tags: ${(r.tags || []).join(', ')}`,
-          meta: `${fmtNum(r.score)} votes · ${fmtNum(r.answer_count)} answers${r.is_answered ? ' · ✓ answered' : ''}`
+          snippetKey: { key: 'snippet.tags', params: { list: (r.tags || []).join(', ') } },
+          meta: `${plural(r.score, 'vote')} · ${plural(r.answer_count, 'answer')}${r.is_answered ? ' · ✓ answered' : ''}`,
+          metaParts: [
+            { key: 'count.votes', params: { n: r.score } },
+            { key: 'count.answers', params: { n: r.answer_count } }
+          ].concat(r.is_answered ? [{ key: 'meta.answered' }] : [])
         }))
       })
     },
     {
       id: 'crossref', name: 'Crossref', host: 'api.crossref.org', color: '#5E8A28',
-      note: 'Academic papers (DOI records)',
+      note: 'Academic papers (DOI records)', noteKey: 'source.crossrefNote',
       buildUrl: (q) =>
         `https://api.crossref.org/works?query=${enc(q)}&rows=10` +
         `&select=DOI,title,URL,author,published,container-title`,
@@ -145,11 +189,16 @@
         items: (d?.message?.items || []).map((w) => {
           const authors = (w.author || []).slice(0, 3).map((a) => a.family || a.name).filter(Boolean);
           const year = w.published?.['date-parts']?.[0]?.[0];
+          const title = cleanText((w.title || ['(untitled)'])[0]);
+          const container = cleanText((w['container-title'] || [''])[0]);
           return {
-            title: cleanText((w.title || ['(untitled)'])[0]),
+            title,
+            titleKey: w.title && w.title[0] ? undefined : { key: 'common.untitled' },
             url: w.URL || `https://doi.org/${w.DOI}`,
-            snippet: cleanText((w['container-title'] || [''])[0]) || 'Academic publication',
-            meta: `${authors.length ? authors.join(', ') : 'no authors'}${year ? ' · ' + year : ''}`
+            snippet: container || 'Academic publication',
+            snippetKey: container ? undefined : { key: 'snippet.academic' },
+            meta: `${authors.length ? authors.join(', ') : 'no authors'}${year ? ' · ' + year : ''}`,
+            metaParts: [authors.length ? { text: authors.join(', ') } : { key: 'meta.noAuthors' }].concat(year ? [{ text: String(year) }] : [])
           };
         })
       })

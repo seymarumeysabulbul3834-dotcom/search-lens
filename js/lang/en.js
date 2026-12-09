@@ -215,6 +215,7 @@
     'meta.answered': '✓ answered',
     'meta.languageNotSet': 'language not set',
     'meta.noAuthors': 'no authors',
+    'meta.stars': '★ {n}',
     'meta.id': 'ID: {id}',
 
     // ---------- Labels we add in front of a snippet ----------

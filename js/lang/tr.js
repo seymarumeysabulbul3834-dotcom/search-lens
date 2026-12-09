@@ -217,6 +217,7 @@
     'meta.answered': '✓ cevaplandı',
     'meta.languageNotSet': 'dil belirtilmemiş',
     'meta.noAuthors': 'yazar yok',
+    'meta.stars': '★ {n}',
     'meta.id': 'ID: {id}',
 
     // ---------- Açıklamanın önüne eklediğimiz etiketler ----------

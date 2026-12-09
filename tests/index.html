@@ -317,9 +317,9 @@
       eq(cleanText('<span>Turing</span> &amp; co &#39;x&#39; &#x41;'), "Turing & co 'x' A"));
 
     // =====================================================================
-    group('9. Arayüz metinleri (bugünkü İngilizce hâlleri)',
-      'Bu gruptaki yazılar Aşama 1a\'da (iki dilli sistem) BİLEREK değişecek. O zaman bu testler yeni sisteme göre güncellenecek. ' +
-      'Şu an bugünkü hâli kayıt altına alıyorlar.', true);
+    group('9. Kaynakların İngilizce metinleri (puanlamanın kullandığı hâl)',
+      'Bu İngilizce metinler bilerek aynı bırakıldı: puan, başlık + açıklama metninden hesaplanır ve seçilen dile bağlı olmamalıdır. ' +
+      'Ekranda gösterilen Türkçe/İngilizce hâller 12. gruptaki testlerde denetlenir.');
 
     test('Wikipedia bilgi satırı: "9,000 words · last edited 2025-01-02"', () => {
       const r = src('wiki-en').parse({ query: { search: [{ title: 'X', snippet: '', wordcount: 9000, timestamp: '2025-01-02T10:00:00Z' }] } });
@@ -598,6 +598,120 @@
           ok(I.has('stage.' + s, l) && I.has('stage.' + s + 'Detail', l), `${l}: stage.${s}`);
         });
       });
+    });
+
+    // =====================================================================
+    group('12. Puan açıklamaları ve sonuç bilgileri (iki dil)',
+      'Ekranda gösterilen etiketler sözlükten gelir; puanlamanın kullandığı metin değişmez. Gerçek içerik (başlık, isim, etiket, tarih) çevrilmez.');
+
+    // app.js'teki partText ile aynı kural: { text } olduğu gibi, { key, params } sözlükten, "n" sayı biçimiyle
+    const part = (p, lang) => {
+      if (p == null) return '';
+      if (p.text != null) return String(p.text);
+      const params = {};
+      Object.entries(p.params || {}).forEach(([k, v]) => {
+        params[k] = v && typeof v === 'object' ? part(v, lang) : k === 'n' && typeof v === 'number' ? I.num(v, lang) : v;
+      });
+      return I.translate(lang, p.key, params);
+    };
+    const metaIn = (it, lang) => it.metaParts.map((p) => part(p, lang)).join(' · ');
+
+    test('Puan açıklaması satır adları iki dilde (Neden N puan?)', () => {
+      const bd = score('x', 'x', 'x', 0, 1).breakdown;
+      eq(bd.map((b) => I.translate('en', b.key)), bd.map((b) => b.label), 'İngilizce eskisiyle aynı');
+      eq(bd.map((b) => I.translate('tr', b.key)), [
+        'Başlıkta terim kapsaması', 'Açıklamada terim kapsaması', 'Tam ifade eşleşmesi', 'Başlık sorguyla başlıyor', 'Kaynağın kendi sıralaması'
+      ]);
+    });
+    test('Puan açıklaması ayrıntıları iki dilde', () => {
+      const bd = score('Turing machine', 'Alan Turing', 'A Turing machine', 1, 5).breakdown;
+      eq(bd.map((b) => I.translate('en', b.detailKey, b.params)), bd.map((b) => b.detail), 'İngilizce eskisiyle aynı');
+      eq(bd.map((b) => I.translate('tr', b.detailKey, b.params)), [
+        'başlıkta 1/2 terim', 'açıklamada 2/2 terim', 'Tam ifade açıklamada geçiyor', 'Hayır', 'Kaynakta 5 sonuç içinde 2. sırada'
+      ]);
+      const t2 = score('apple', 'Apple', '', 0, 1).breakdown;
+      eq(I.translate('tr', t2[2].detailKey), 'Tam ifade başlıkta geçiyor');
+      eq(I.translate('tr', t2[3].detailKey), 'Evet');
+    });
+    test('Her açıklama satırının dil anahtarı var; puan yine satırların toplamı (5. gruptaki referans puanlar da aynı)', () => {
+      [['apple', 'Apple', 'x', 0, 1], ['Turing machine', 'Alan Turing', 'A Turing machine', 1, 5], ['yapay zekâ', 'Zeki makineler', '', 3, 10]].forEach((c) => {
+        const r = score(...c);
+        r.breakdown.forEach((b) => { ok(I.has(b.key, 'tr') && I.has(b.detailKey, 'tr'), b.label + ': anahtar eksik'); });
+        eq(r.score, Math.round(Math.min(100, r.breakdown.reduce((a, b) => a + b.value, 0))), c[1]);
+      });
+    });
+    test('Wikipedia bilgi satırı: kelime sayısı ve son düzenleme', () => {
+      const it = src('wiki-en').parse({ query: { search: [{ title: 'X', snippet: '', wordcount: 9000, timestamp: '2025-01-02T10:00:00Z' }] } }).items[0];
+      eq(metaIn(it, 'en'), it.meta, 'İngilizce eskisiyle aynı');
+      eq(metaIn(it, 'tr'), '9.000 kelime · son düzenleme 2025-01-02');
+    });
+    test('Hacker News: "Bağlantı:", puan ve yorum; tarih ve adres çevrilmez', () => {
+      const it = src('hn').parse({ hits: [{ title: 'T', url: 'https://a.com', points: 1200, num_comments: 40, created_at: '2024-02-01T00:00:00Z' }] }).items[0];
+      eq(part(it.snippetKey, 'tr'), 'Bağlantı: https://a.com');
+      eq(part(it.snippetKey, 'en'), it.snippet);
+      eq(metaIn(it, 'tr'), '1.200 puan · 40 yorum · 2024-02-01');
+      eq(metaIn(it, 'en'), it.meta);
+      const d = src('hn').parse({ hits: [{ objectID: '7', points: 1, num_comments: 1 }] }).items[0];
+      eq(part(d.snippetKey, 'tr'), 'Hacker News tartışması');
+      eq(part(d.titleKey, 'tr'), '(başlıksız)');
+      eq(d.title, '(untitled)', 'puanlamanın kullandığı başlık aynı');
+      eq(metaIn(d, 'en').slice(0, 19), '1 point · 1 comment', 'tekil');
+    });
+    test('Open Library: "Yazar:", ilk yayın, baskı; yazar adları çevrilmez', () => {
+      const it = src('openlibrary').parse({ docs: [{ key: '/w', title: 'B', author_name: ['A', 'B', 'C', 'D'], first_publish_year: 1950, edition_count: 3 }] }).items[0];
+      eq(part(it.snippetKey, 'tr'), 'Yazar: A, B, C');
+      eq(part(it.snippetKey, 'en'), it.snippet);
+      eq(metaIn(it, 'tr'), 'İlk yayın: 1950 · 3 baskı', 'yıl binlik ayraçla yazılmaz');
+      eq(metaIn(it, 'en'), it.meta);
+      const u = src('openlibrary').parse({ docs: [{ key: '/w', title: 'B', edition_count: 1 }] }).items[0];
+      eq(part(u.snippetKey, 'tr'), 'Yazar: bilinmiyor');
+      eq(u.snippet, 'Author: unknown', 'puanlamanın kullandığı metin aynı');
+      eq(metaIn(u, 'en'), 'First published: ? · 1 edition', 'tekil');
+    });
+    test('GitHub: "Açıklama yok", "dil belirtilmemiş", yıldız sayısı', () => {
+      const it = src('github').parse({ items: [{ full_name: 'u/r', html_url: 'https://github.com/u/r', description: null, stargazers_count: 1234, language: null }] }).items[0];
+      eq(part(it.snippetKey, 'tr'), 'Açıklama yok');
+      eq(metaIn(it, 'tr'), '★ 1.234 · dil belirtilmemiş');
+      eq(metaIn(it, 'en'), it.meta);
+      const g = src('github').parse({ items: [{ full_name: 'u/r', html_url: 'https://github.com/u/r', description: 'Real text', stargazers_count: 5, language: 'Go' }] }).items[0];
+      eq(g.snippetKey, undefined, 'gerçek açıklama çevrilmez');
+      eq(metaIn(g, 'tr'), '★ 5 · Go', 'programlama dili adı çevrilmez');
+    });
+    test('Stack Overflow: "Etiketler:", oy, cevap, cevaplandı; etiketler çevrilmez', () => {
+      const it = src('stackoverflow').parse({ items: [{ title: 'Q', link: 'https://so.com/q', tags: ['js', 'css'], score: 10, answer_count: 2, is_answered: true }] }).items[0];
+      eq(part(it.snippetKey, 'tr'), 'Etiketler: js, css');
+      eq(metaIn(it, 'tr'), '10 oy · 2 cevap · ✓ cevaplandı');
+      eq(metaIn(it, 'en'), it.meta);
+    });
+    test('Tekil/çoğul düzeltmesi: "1 answer", "1 vote" ("1 answers" değil)', () => {
+      const it = src('stackoverflow').parse({ items: [{ title: 'Q', link: 'https://so.com/q', tags: [], score: 1, answer_count: 1, is_answered: false }] }).items[0];
+      eq(it.meta, '1 vote · 1 answer', 'İngilizce yedek metin');
+      eq(metaIn(it, 'en'), '1 vote · 1 answer');
+      eq(metaIn(it, 'tr'), '1 oy · 1 cevap');
+      const z = src('stackoverflow').parse({ items: [{ title: 'Q', link: 'https://so.com/q', tags: [], score: 0, answer_count: 0 }] }).items[0];
+      eq(metaIn(z, 'en'), '0 votes · 0 answers');
+    });
+    test('Crossref: "Akademik yayın", "yazar yok"; yazar adları ve yıl çevrilmez', () => {
+      const it = src('crossref').parse({ message: { items: [{ DOI: '1/2', title: ['P'], published: { 'date-parts': [[2020]] } }] } }).items[0];
+      eq(part(it.snippetKey, 'tr'), 'Akademik yayın');
+      eq(metaIn(it, 'tr'), 'yazar yok · 2020');
+      eq(metaIn(it, 'en'), it.meta);
+      const a = src('crossref').parse({ message: { items: [{ DOI: '1/2', title: ['P'], 'container-title': ['Nature'], author: [{ family: 'Kaya' }] }] } }).items[0];
+      eq(a.snippetKey, undefined, 'dergi adı çevrilmez');
+      eq(metaIn(a, 'tr'), 'Kaya');
+    });
+    test('Wikidata: ID satırı', () => {
+      const it = src('wikidata').parse({ search: [{ id: 'Q1', label: 'L' }] }).items[0];
+      eq(metaIn(it, 'tr'), 'ID: Q1');
+      eq(metaIn(it, 'en'), it.meta);
+    });
+    test('Kaynak düğmesi açıklamaları: 8 kaynağın hepsi iki dilde', () => {
+      window.Sources.SOURCES.forEach((s) => {
+        ok(s.noteKey, s.id + ': noteKey yok');
+        eq(I.translate('en', s.noteKey, s.noteParams), s.note, s.id + ' İngilizce eskisiyle aynı');
+        ok(I.translate('tr', s.noteKey, s.noteParams) !== s.note, s.id + ' Türkçeye çevrilmemiş');
+      });
+      eq(I.translate('tr', src('wiki-tr').noteKey, src('wiki-tr').noteParams), "Wikipedia (TR) tam metin arama API'si");
     });
 
     // ---------------- Çalıştır ve göster ----------------
