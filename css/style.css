@@ -462,6 +462,11 @@ mark { background: transparent; color: var(--text); font-weight: 700; }
 /* Results page (wide screens): the status pill keeps clear of the top-right menu,
    which is now wider because of the language switch (was 270px). */
 .is-results .sys-status { margin-right: 360px; }
+/* Below 1440px the pill is hidden on the results page (it was hidden below 1280px),
+   so the search box keeps its original width. The same information is in Search Insights. */
+@media (max-width: 1439.98px) {
+  .is-results .sys-status { display: none; }
+}
 
 /* Small phones: tighten the top menu so the switch and both links fit on one line */
 @media (max-width: 480px) {
