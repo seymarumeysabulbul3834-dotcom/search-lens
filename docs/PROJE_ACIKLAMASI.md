@@ -160,6 +160,7 @@ search-lens/
 ├── js/menu.js        ~110 satır  Açılır menüler (⋯, "More ▾", "Filter"): aç / kapat, Esc, dışarı tıklama, ↑ ↓
 ├── js/app.js         ~915 satır  Akışı yöneten ana dosya + ekrana çizim
 ├── tests/index.html              Tarayıcıda çalışan otomatik testler (146 test)
+├── tests/dokunma-testi.py        Telefon dokunma testi: düğmelere parmakla dokunur gibi dener (110 kontrol)
 ├── README.md                     GitHub'daki tanıtım sayfası
 ├── LICENSE                       MIT lisansı: başkaları kodu kullanabilir, adını korumak şartıyla
 ├── screenshot.png                README'de görünen ekran görüntüsü

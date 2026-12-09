@@ -87,6 +87,8 @@ Her aşama ancak bunlar yapıldıktan sonra kapanır:
 
 **2a ve 2b, v1.1 olarak yayınlandı:** elle kontrol edildi, `main` dalına birleştirildi, `v1.1` sürüm etiketi verildi. 146 otomatik testin tamamı geçiyor. Aşama 2'nin aşağıdaki maddeleri sürüyor.
 
+**v1.1 düzeltmesi: telefonda dokunma.** Gerçek telefonda "⋯" ve "Perde arkası" düğmeleri dokunuşa cevap vermiyordu. Düğmeler en az 44×44 piksel yapıldı; düğmenin içindeki simgenin dokunuşu almasının önüne geçildi; üst menü en üst katmana alındı; kaydırmayı yavaşlatan bulanık başlık arka planı düz renk yapıldı. Kalıcı dokunma testi eklendi: `tests/dokunma-testi.py` (110 kontrol).
+
 ### Sıradakiler
 - ⬜ Paylaşılabilir link (`?q=...`); tarayıcının geri tuşu çalışır
 - ⬜ Sonuçların geldikçe gösterilmesi (en yavaş kaynak beklenmeden)

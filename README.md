@@ -49,6 +49,7 @@ search-lens/
 ├── js/sources.js     → Definitions of the 8 sources
 ├── js/app.js         → Main logic: send requests, measure, render
 ├── tests/index.html  → Automated tests (open in a browser)
+├── tests/dokunma-testi.py → Touch test for phones (Python + Chrome)
 ├── docs/             → Turkish guides (project explanation, GitHub guide, checklist, roadmap)
 └── LICENSE           → MIT
 ```
@@ -69,6 +70,8 @@ Texts live in `js/lang/en.js` and `js/lang/tr.js`. To change a text, edit it the
 Open `tests/index.html` in a browser (double-click). No installation or internet connection is needed. It checks the query analysis, the relevance score, deduplication, reading the 8 sources' responses, and the language system.
 
 Current status: **146 / 146 tests pass.**
+
+Touch test for phones: `python tests/dokunma-testi.py` (needs Python 3 and Google Chrome). It opens the page as a phone (320, 360 and 390 px, touch emulation), taps "⋯", "Behind the scenes", "Filter", "More ▾" and a score with real touch events, and checks that each one opens, is at least 44 × 44 px, and is not covered by another layer. Current status: **110 / 110 checks pass.**
 
 ## Sources (free, no API key required)
 

@@ -51,7 +51,6 @@
   --visited: #6A4E6E;
   --text-snippet: #454545;
   --placeholder: #707070;
-  --header-bg: rgba(250, 249, 246, 0.95);
   --seg-err-2: #F4C9C5;
   --tip-bg: #2E2E2E; --tip-text: #F2F0EC; --tip-muted: #C9C5BF; --tip-err: #F4B4AE;
   --term-bg: #2E2E2E;
@@ -88,7 +87,7 @@
   --bad:  #EE9A92; --bad-bg:  #3A2321;
   --on-plum: #22211F; --plum-hover: #E0BDCB; --plum-tint: #352A2F; --rose-tint: #2E2A2B;
   --visited: #C9A6C4; --text-snippet: #CFCBC5; --placeholder: #96928C;
-  --header-bg: rgba(29, 28, 26, 0.94); --seg-err-2: #5A2A27;
+  --seg-err-2: #5A2A27;
   --tip-bg: #E4E1DC; --tip-text: #2E2E2E; --tip-muted: #6B6B6B; --tip-err: #B3261E;
   --term-bg: #161513;
   --shadow-1: none;
@@ -178,7 +177,7 @@ code { font-family: var(--mono); font-size: 0.88em; background: var(--surface-2)
 .chip {
   display: inline-flex; align-items: center; gap: 7px; min-height: 36px; padding: 0 14px;
   border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--text-2);
-  font-size: 0.86rem; transition: all 200ms var(--ease);
+  font-size: 0.86rem; transition: color 200ms var(--ease), background-color 200ms var(--ease), border-color 200ms var(--ease);
 }
 .chip:hover { border-color: var(--blush); color: var(--text); background: var(--surface-2); }
 .chip.on { border-color: var(--plum); color: var(--plum); background: var(--plum-tint); font-weight: 500; }
@@ -226,7 +225,7 @@ select:hover { border-color: var(--border-strong); }
 /* ---------- RESULTS STATE: top bar ---------- */
 .is-results .search-header {
   position: sticky; top: 0; z-index: 20; display: grid; grid-template-columns: auto minmax(0, 720px) 1fr; align-items: start; gap: 8px 28px;
-  padding: 18px 24px 10px; background: var(--header-bg); backdrop-filter: blur(6px); border-bottom: 1px solid var(--border);
+  padding: 18px 24px 10px; background: var(--bg); border-bottom: 1px solid var(--border);
 }
 .is-results .brand { margin-top: 8px; }
 .is-results .brand-icon { width: 36px; height: 36px; }
@@ -985,3 +984,41 @@ body.drawer-open { overflow: hidden; }
 .footer-links > span:last-child { opacity: 1; }
 .footer .link-btn { flex: none; font-size: inherit; color: var(--text-2); }
 .footer .link-btn:hover { color: var(--text); }
+
+/* =========================================================================
+   v1.1 fix: phones and touch screens
+   -------------------------------------------------------------------------
+   - The icon or text inside a button never takes the tap: the button itself
+     does (document.elementFromPoint at its centre returns the button).
+   - Top buttons are at least 44 × 44 px on phones and touch screens, and the
+     top menu sits above the sticky header, so no layer can cover them.
+   - The sticky header has a solid background without blur (the blur was
+     repainted on every scroll and made phones stutter). It looks the same.
+   - touch-action: manipulation → no double-tap-to-zoom wait after a tap.
+   ========================================================================= */
+button *, summary *, .menu-item *, .nav-link * { pointer-events: none; }
+button, summary, a, select, label { touch-action: manipulation; }
+.topnav { position: relative; z-index: 30; }
+.is-results .topnav { z-index: 30; }
+
+/* Small score: the visible pill stays small, the tap area is 44 px high */
+.score { position: relative; z-index: 1; } /* its larger tap area stays above the snippet below it */
+.score::before { content: ""; position: absolute; inset: -10px -5px; } /* 24 px inner box + 2 x 10 = 44 px */
+
+@media (max-width: 720px), (pointer: coarse) {
+  .topnav .nav-link, .topnav .more-btn, .is-results .topnav .behind-btn { min-width: 44px; height: 44px; min-height: 44px; }
+  .topnav .more-btn, .topnav .nav-link:not(.behind-btn) { width: 44px; }
+  .settings summary.gear { width: 44px; height: 44px; min-height: 44px; }
+  .tab, .more-tab { min-height: 44px; }
+  .filter-btn { min-height: 44px; }
+  .menu-item { min-height: 44px; }
+  .lang-btn { min-width: 44px; height: 38px; }
+}
+@media (max-width: 720px) {
+  .is-results .topnav { padding: 4px 6px 0; gap: 2px; }
+  .is-results .topnav .behind-btn { width: 44px; }
+}
+@media (max-width: 480px) {
+  .topnav { padding: 6px 6px 0; gap: 2px; }
+  .filter-btn { width: 44px; }
+}

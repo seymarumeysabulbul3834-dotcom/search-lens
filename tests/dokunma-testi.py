@@ -1,0 +1,263 @@
+# -*- coding: utf-8 -*-
+"""
+dokunma-testi.py — SearchLens touch test (phones)
+==================================================
+Opens index.html in Chrome as a phone (DevTools protocol: mobile: true +
+touch emulation) and TAPS the buttons with real touch events
+(Input.dispatchTouchEvent), not with clicks.
+
+For each button it checks that:
+  1. document.elementFromPoint at the centre of the button is the button itself
+     (no other layer covers it, and its icon does not take the tap),
+  2. the top buttons are at least 44 x 44 px,
+  3. a tap opens what it should open.
+
+Buttons: "⋯" (home and results), "Behind the scenes", "Filter", "More ▾",
+the score of the first result. Widths 320, 360 and 390 px, Turkish + light
+theme and English + dark theme.
+
+The page does NOT go to the internet: the sources get fixed sample answers,
+so the result is the same every time.
+
+Run (Windows, Python 3, Google Chrome installed):
+    python tests/dokunma-testi.py
+Exit code 0 = all passed. Another Chrome path: set the CHROME variable.
+"""
+import base64, itertools, json, os, pathlib, shutil, socket, struct, subprocess, sys, tempfile, time, urllib.request
+
+CHROME = os.environ.get('CHROME', r'C:\Program Files\Google\Chrome\Application\chrome.exe')
+PAGE = (pathlib.Path(__file__).resolve().parent.parent / 'index.html').as_uri()
+
+
+def free_port():
+    with socket.socket() as so:
+        so.bind(('127.0.0.1', 0))
+        return so.getsockname()[1]
+
+
+PORT = free_port()
+
+# Sample answers for the 8 sources (same shapes as the real APIs) + language / theme from the URL hash
+MOCK = r"""
+(() => {
+  const P = new URLSearchParams(location.hash.slice(1));
+  try { localStorage.clear(); localStorage.setItem('al.lang', P.get('lang') || 'en'); localStorage.setItem('al.theme', P.get('theme') || 'light'); } catch (e) {}
+  const q = 'Turing machine';
+  const T = [q, q + ' (disambiguation)', 'History of ' + q, 'Universal ' + q, 'Alan Turing', 'Halting problem', 'Lambda calculus', 'Automata theory'];
+  const body = (host) => {
+    switch (host) {
+      case 'tr.wikipedia.org': case 'en.wikipedia.org':
+        return { query: { searchinfo: { totalhits: 2345 }, search: T.map((t, i) => ({ title: t, snippet: 'The ' + q + ' is a model of computation ' + i, wordcount: 9000 - i * 700, timestamp: '2026-12-01T10:00:00Z' })) } };
+      case 'www.wikidata.org':
+        return { search: T.slice(0, 6).map((t, i) => ({ id: 'Q' + (100 + i), label: t, description: 'concept related to ' + q, concepturi: 'https://www.wikidata.org/wiki/Q' + (100 + i) })) };
+      case 'hn.algolia.com':
+        return { nbHits: 812, hits: T.slice(0, 6).map((t, i) => ({ objectID: String(i), title: t, url: 'https://blog.example.org/' + i, points: 100 + i, num_comments: 4 + i, created_at: '2024-02-01T00:00:00Z' })) };
+      case 'openlibrary.org':
+        return { numFound: 57, docs: T.slice(0, 5).map((t, i) => ({ key: '/works/OL' + i + 'W', title: t, author_name: ['Ada Lovelace'], first_publish_year: 1950 + i, edition_count: 3 + i })) };
+      case 'api.github.com':
+        return { total_count: 1234, items: T.slice(0, 7).map((t, i) => ({ full_name: 'user' + i + '/repo' + i, html_url: 'https://github.com/user' + i + '/repo' + i, description: 'Simulator for ' + q, stargazers_count: 99 + i, language: 'Go' })) };
+      case 'api.stackexchange.com':
+        return { items: T.slice(0, 4).map((t, i) => ({ title: 'How do I build a ' + t + '?', link: 'https://stackoverflow.com/q/' + i, tags: ['turing-machines'], score: 10 + i, answer_count: 2 + i, is_answered: true })) };
+      case 'api.crossref.org':
+        return { message: { 'total-results': 9876, items: T.slice(0, 3).map((t, i) => ({ DOI: '10.1000/' + i, title: [t], URL: 'https://doi.org/10.1000/' + i, author: [{ family: 'Turing' }], published: { 'date-parts': [[1990 + i]] }, 'container-title': ['Journal of Computation'] })) } };
+    }
+    return {};
+  };
+  window.fetch = (url, opts) => new Promise((resolve, reject) => {
+    const d = body(new URL(url).hostname);
+    const tm = setTimeout(() => resolve(new Response(JSON.stringify(d), { status: 200, headers: { 'content-type': 'application/json' } })), 120);
+    if (opts && opts.signal) opts.signal.addEventListener('abort', () => { clearTimeout(tm); reject(new DOMException('Aborted', 'AbortError')); });
+  });
+})();
+"""
+
+
+class Chrome:
+    """A very small DevTools-protocol client (WebSocket by hand, no extra libraries)."""
+
+    def __init__(self):
+        self.prof = tempfile.mkdtemp(prefix='searchlens-touch-')
+        self.p = subprocess.Popen([CHROME, '--headless=new', '--disable-gpu', '--hide-scrollbars', '--force-prefers-reduced-motion',
+                                   f'--remote-debugging-port={PORT}', '--remote-allow-origins=*', f'--user-data-dir={self.prof}', 'about:blank'],
+                                  stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        for _ in range(100):
+            try:
+                pages = json.load(urllib.request.urlopen(f'http://127.0.0.1:{PORT}/json/list'))
+                break
+            except Exception:
+                time.sleep(0.1)
+        else:
+            raise RuntimeError('Chrome did not start: ' + CHROME)
+        ws = [x for x in pages if x['type'] == 'page'][0]['webSocketDebuggerUrl']
+        self.s = socket.create_connection(('127.0.0.1', PORT), timeout=30)  # never hang forever
+        self.buf = b''
+        self.ids = itertools.count(1)
+        self.s.send((f'GET {ws.split(str(PORT), 1)[1]} HTTP/1.1\r\nHost: 127.0.0.1:{PORT}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n'
+                     'Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n\r\n').encode())
+        while b'\r\n\r\n' not in self.buf:
+            self.buf += self.s.recv(4096)
+        self.buf = self.buf.split(b'\r\n\r\n', 1)[1]
+
+    def _send(self, obj):
+        d = json.dumps(obj).encode()
+        m = os.urandom(4)
+        if len(d) < 126:
+            hdr = bytes([0x81, 0x80 | len(d)])
+        elif len(d) < 65536:
+            hdr = bytes([0x81, 0x80 | 126]) + struct.pack('>H', len(d))
+        else:
+            hdr = bytes([0x81, 0x80 | 127]) + struct.pack('>Q', len(d))
+        self.s.send(hdr + m + bytes(b ^ m[i % 4] for i, b in enumerate(d)))
+
+    def _need(self, n):
+        while len(self.buf) < n:
+            self.buf += self.s.recv(1 << 20)
+
+    def _recv(self):
+        self._need(2)
+        n, off = self.buf[1] & 0x7f, 2
+        if n == 126:
+            self._need(4); n = struct.unpack('>H', self.buf[2:4])[0]; off = 4
+        elif n == 127:
+            self._need(10); n = struct.unpack('>Q', self.buf[2:10])[0]; off = 10
+        self._need(off + n)
+        data, self.buf = self.buf[off:off + n], self.buf[off + n:]
+        return json.loads(data)
+
+    def call(self, method, **params):
+        i = next(self.ids)
+        self._send({'id': i, 'method': method, 'params': params})
+        while True:
+            r = self._recv()
+            if r.get('id') == i:
+                if 'error' in r:
+                    raise RuntimeError(method + ': ' + json.dumps(r['error']))
+                return r.get('result', {})
+
+    def js(self, expr):
+        r = self.call('Runtime.evaluate', expression=expr, returnByValue=True, awaitPromise=True)
+        if 'exceptionDetails' in r:
+            raise RuntimeError('JS: ' + json.dumps(r['exceptionDetails'])[:300])
+        return r['result'].get('value')
+
+    def tap(self, x, y):
+        pt = [{'x': x, 'y': y, 'radiusX': 3, 'radiusY': 3, 'force': 1, 'id': 1}]
+        self.call('Input.dispatchTouchEvent', type='touchStart', touchPoints=pt)
+        time.sleep(0.05)
+        self.call('Input.dispatchTouchEvent', type='touchEnd', touchPoints=[])
+        time.sleep(0.35)
+
+    def key(self, name, code):
+        extra = {'text': '\r'} if name == 'Enter' else {}  # Enter needs text to submit the form
+        self.call('Input.dispatchKeyEvent', type='keyDown', key=name, code=name, windowsVirtualKeyCode=code, **extra)
+        self.call('Input.dispatchKeyEvent', type='keyUp', key=name, code=name, windowsVirtualKeyCode=code)
+        time.sleep(0.2)
+
+    def close(self):
+        try:
+            self.s.close()
+            if os.name == 'nt':  # also close Chrome's child processes
+                subprocess.run(['taskkill', '/F', '/T', '/PID', str(self.p.pid)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            else:
+                self.p.terminate()
+            self.p.wait(10)
+        finally:
+            shutil.rmtree(self.prof, ignore_errors=True)
+
+
+# Where a button is and what the topmost element at its centre is
+PROBE = r"""(sel => {
+  const b = document.querySelector(sel);
+  if (!b) return null;
+  const r = b.getBoundingClientRect();
+  const x = r.left + r.width / 2, y = r.top + r.height / 2;
+  const top = document.elementFromPoint(x, y);
+  const name = (e) => e ? (e.id ? '#' + e.id : e.tagName.toLowerCase() + (typeof e.className === 'string' && e.className ? '.' + e.className.split(' ')[0] : '')) : 'nothing';
+  const hit = (yy) => document.elementFromPoint(x, yy) === b;
+  return { x, y, w: r.width, h: r.height, self: top === b, top: name(top), hitAbove: hit(r.top - 8), hitBelow: hit(r.bottom + 8) };
+})"""
+
+results = []
+
+
+def check(name, cond, detail=''):
+    results.append((bool(cond), name, detail))
+    print(('  OK   ' if cond else '  FAIL ') + name + ('' if cond else '  → ' + detail))
+
+
+def probe_and_tap(c, label, sel, opened_js, min_size=44, area44=False):
+    p = c.js(PROBE + f'({json.dumps(sel)})')
+    if not p:
+        check(label + ': on the page', False, sel + ' not found')
+        return
+    check(label + ': elementFromPoint at the centre is the button', p['self'], 'topmost element: ' + p['top'])
+    if min_size:
+        check(label + f': at least {min_size} x {min_size} px', p['w'] >= min_size - 0.5 and p['h'] >= min_size - 0.5, f"{p['w']:.0f} x {p['h']:.0f}")
+    if area44:
+        check(label + ': tap area 44 px high (8 px above and below the pill still hit it)', p['hitAbove'] and p['hitBelow'], f"above {p['hitAbove']}, below {p['hitBelow']}")
+    c.tap(p['x'], p['y'])
+    check(label + ': a tap opens it', c.js(opened_js), 'nothing opened')
+
+
+def run_case(c, w, lang, theme):
+    print(f'\n{w} px · {lang.upper()} · {theme}')
+    c.call('Emulation.setDeviceMetricsOverride', width=w, height=780, deviceScaleFactor=2, mobile=True)
+    c.call('Emulation.setTouchEmulationEnabled', enabled=True, maxTouchPoints=5)
+    c.call('Page.navigate', url=PAGE + f'#lang={lang}&theme={theme}')
+    for _ in range(50):
+        time.sleep(0.2)
+        if c.js("document.readyState === 'complete' && !!window.Menu"):
+            break
+    time.sleep(0.4)
+
+    # Home page: ⋯
+    probe_and_tap(c, 'Home ⋯', '#moreBtn', "!document.getElementById('moreMenu').hidden")
+    # an empty spot below the open panel, near the left edge
+    t = c.js("(() => { const r = document.getElementById('moreMenu').getBoundingClientRect(); return [8, Math.min(r.bottom + 40, innerHeight - 8)]; })()")
+    c.tap(*t)
+    check('Home ⋯: a tap outside closes it', c.js("document.getElementById('moreMenu').hidden"), 'still open')
+
+    # Search like a user: tap the box, type, Enter
+    q = c.js("(() => { const r = document.getElementById('q').getBoundingClientRect(); return [r.left + 60, r.top + r.height / 2]; })()")
+    c.tap(*q)
+    c.call('Input.insertText', text='Turing machine')
+    c.key('Enter', 13)
+    for _ in range(60):
+        if c.js("!!document.querySelector('#sysStatus.done') && document.querySelectorAll('#results .score').length > 0"):
+            break
+        time.sleep(0.2)
+    check('Search finished, results on screen', c.js("document.querySelectorAll('#results .score').length > 0"), 'no results')
+
+    probe_and_tap(c, 'Results ⋯', '#moreBtn', "!document.getElementById('moreMenu').hidden")
+    c.key('Escape', 27)
+    check('Results ⋯: Esc closes it', c.js("document.getElementById('moreMenu').hidden"), 'still open')
+
+    probe_and_tap(c, 'Behind the scenes', '#openDrawer', "document.getElementById('drawer').classList.contains('open')")
+    cl = c.js("(() => { const r = document.getElementById('closeDrawer').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()")
+    c.tap(*cl)
+    check('Behind the scenes: a tap on ✕ closes it', c.js("!document.getElementById('drawer').classList.contains('open')"), 'still open')
+
+    probe_and_tap(c, 'Filter', '#filterBtn', "!document.getElementById('filterPanel').hidden")
+    c.key('Escape', 27)
+    probe_and_tap(c, 'More ▾', '#moreSrcBtn', "!document.getElementById('moreSrc').hidden")
+    c.key('Escape', 27)
+    probe_and_tap(c, 'Score of the first result', '#results .score', "document.querySelector('#results .score').getAttribute('aria-expanded') === 'true' && !document.querySelector('#results .why').hidden",
+                  min_size=0, area44=True)
+
+
+def main():
+    c = Chrome()
+    try:
+        c.call('Page.enable')
+        c.call('Page.addScriptToEvaluateOnNewDocument', source=MOCK)
+        for w, lang, theme in [(320, 'tr', 'light'), (360, 'tr', 'light'), (360, 'en', 'dark'), (390, 'en', 'dark'), (390, 'tr', 'dark')]:
+            run_case(c, w, lang, theme)
+    finally:
+        c.close()
+    failed = [r for r in results if not r[0]]
+    print(f'\n{len(results) - len(failed)}/{len(results)} checks passed')
+    sys.exit(1 if failed else 0)
+
+
+if __name__ == '__main__':
+    main()
