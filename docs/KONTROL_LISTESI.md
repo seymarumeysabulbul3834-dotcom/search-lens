@@ -248,6 +248,8 @@ Not: Adres (`?q=`) en iyi canlı sitede denenir. Dosya olarak açınca (`file://
 | [ ] 17.9 | Sekmeyi yenile (F5), aynı aramayı yap | Önbellek yenilemeden sonra da geçerli (sessionStorage) |
 | [ ] 17.10 | 10 dakika bekle, aynı aramayı yap | Kaynaklar ağdan yeniden sorulur |
 | [ ] 17.11 | Hata veren bir kaynakla aynı aramayı tekrarla | Yalnızca hata veren kaynak ağdan yeniden sorulur, diğerleri önbellekten gelir |
+| [ ] 17.12 | Bütün kaynaklar önbellekten gelince özet satırı | "65 sonuç · önbellekten" (EN: "65 results · from cache"); kaynakların yalnızca bir kısmı önbellekten geliyorsa süre normal yazar |
+| [ ] 17.13 | Telefonda (320–414 px) kaynak sekmeleri | Yazısı kesik ya da yalnızca noktası görünen sekme yok; sığmayan kaynaklar "Diğer ▾" listesinde; telefonu yan çevirince sığan sekme sayısı artar |
 
 ## Sonraki aşamalarda eklenecek maddeler
 

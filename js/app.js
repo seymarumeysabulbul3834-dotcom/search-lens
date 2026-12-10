@@ -603,7 +603,12 @@
   }
   function renderResultStats() {
     const L = state.last;
-    $('#resultStats').textContent = t('results.statsShort', { n: L.unique.length, sec: T.fixed(L.total / 1000, 1) });
+    // v1.2: every source from the cache → "65 results · from cache" (a time of 0.0 s says nothing);
+    // if only some came from the cache, the time is shown as usual
+    const allCached = L.recs.length > 0 && L.recs.every((r) => r.cached);
+    $('#resultStats').textContent = allCached
+      ? t('results.statsCached', { n: L.unique.length })
+      : t('results.statsShort', { n: L.unique.length, sec: T.fixed(L.total / 1000, 1) });
     syncRetry();
   }
 
@@ -888,7 +893,16 @@
     const counts = {};
     L.unique.forEach((x) => (counts[x.sourceId] = (counts[x.sourceId] || 0) + 1));
     const srcTabs = L.recs.filter((r) => counts[r.src.id]).map((r) => ({ id: r.src.id, name: r.src.name, color: r.src.color, n: counts[r.src.id] }));
-    const { shown, more } = window.Menu.splitTop(srcTabs, 3);
+    // v1.2: at most 3 source tabs, and only as many as fit on one line without being cut
+    // (on a phone a tab that does not fit goes into the "More ▾" list)
+    const box = $('#filterChips');
+    let n = Math.min(3, srcTabs.length);
+    drawChips(L, srcTabs, n);
+    while (n > 0 && box.clientWidth > 0 && box.scrollWidth > box.clientWidth + 1) drawChips(L, srcTabs, --n);
+  }
+
+  function drawChips(L, srcTabs, n) {
+    const { shown, more } = window.Menu.splitTop(srcTabs, n);
     const btn = (c, cls) => {
       const on = state.filter === c.id;
       return `<button type="button" class="${cls}${on ? ' on' : ''}" data-filter="${esc(c.id)}" aria-pressed="${on}">` +
@@ -1193,6 +1207,18 @@
   // The full sort that waited for the reader: done when they are back at the top
   window.addEventListener('scroll', () => { if (state.sortPending) maybeSort(); }, { passive: true });
   $('#results').addEventListener('focusout', () => setTimeout(maybeSort, 0));
+  // v1.2: when the screen width changes (e.g. the phone is turned), the source tabs are fitted again
+  // and again when the web fonts arrive (the text gets a little wider then)
+  let fitTimer = null;
+  const refitTabs = () => {
+    clearTimeout(fitTimer);
+    fitTimer = setTimeout(() => { if (state.last && state.mode === 'results') renderFilterChips(); }, 150);
+  };
+  window.addEventListener('resize', refitTabs);
+  try {
+    document.fonts.addEventListener('loadingdone', refitTabs);
+    document.fonts.ready.then(refitTabs);
+  } catch (e) { /* old browser: the resize listener is enough */ }
 
   // Back / forward: go to the search in the address, or to the home page.
   // Nothing new is written to the history here.

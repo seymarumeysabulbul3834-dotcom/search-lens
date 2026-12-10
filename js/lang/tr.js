@@ -111,6 +111,7 @@
     'results.score': 'puan',
     'results.filterBtn': 'Filtrele',
     'results.statsShort': '{n} sonuç · {sec} sn',
+    'results.statsCached': '{n} sonuç · önbellekten',
     'results.sourceRank': 'Kaynaktaki sırası: #{n}',
     'results.scoreTitle': 'İlgililik Puanı (0–100)',
 

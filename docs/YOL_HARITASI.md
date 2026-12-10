@@ -108,6 +108,7 @@ Her aşama ancak bunlar yapıldıktan sonra kapanır:
 - ✅ Geri / ileri tuşu ve aynı aramayı tekrarlamak önbellekten anında gelir; ⋯ menüsünde "Yeniden ara (önbelleksiz)"; "Tekrar dene" ile gelen başarılı cevaplar da önbelleğe girer
 - ✅ Gerçek internette (390 px): ilk sonuç 461 ms, tamamı 1,78 sn; önbellekli tekrar 16 ms ("yapay zeka")
 - ✅ 14 yeni test, toplam 170 test; dokunma testi 110/110; 320–1920 piksel, iki dil, iki tema: taşma, üst üste binme ve kontrast sorunu yok
+- ✅ Yayın öncesi iki küçük düzeltme: bütün kaynaklar önbellekten gelince özet satırı "65 sonuç · önbellekten" yazar (süre 0,0 sn yerine); telefonda kaynak sekmeleri kesilmez, sığmayan sekme "Diğer ▾" listesine geçer (ekran döndürülünce ve yazı tipleri yüklenince yeniden ölçülür)
 
 ### Sıradakiler
 - ⬜ BM25 puanlaması

@@ -109,6 +109,7 @@
     'results.score': 'score',
     'results.filterBtn': 'Filter',
     'results.statsShort': { one: '{n} result · {sec} s', other: '{n} results · {sec} s' },
+    'results.statsCached': { one: '{n} result · from cache', other: '{n} results · from cache' },
     'results.sourceRank': 'Rank in source: #{n}',
     'results.scoreTitle': 'Relevance score (0–100)',
 

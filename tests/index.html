@@ -1377,6 +1377,9 @@
       eq(I.translate('en', 'results.liveWait', { n: 3 }), 'waiting for 3 sources');
       eq(I.translate('tr', 'nav.searchFresh'), 'Yeniden ara (önbelleksiz)');
       eq(I.translate('tr', 'kpi.firstResult'), 'İlk sonuç süresi');
+      eq(I.translate('tr', 'results.statsCached', { n: 65 }), '65 sonuç · önbellekten');
+      eq(I.translate('en', 'results.statsCached', { n: 65 }), '65 results · from cache');
+      eq(I.translate('en', 'results.statsCached', { n: 1 }), '1 result · from cache');
     });
 
     // ---------------- Çalıştır ve göster ----------------
