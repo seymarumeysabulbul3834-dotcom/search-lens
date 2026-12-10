@@ -119,8 +119,16 @@ Her aşama ancak bunlar yapıldıktan sonra kapanır:
 - ✅ Gerçek internette 8 aramayla karşılaştırma: ilk 5 isabeti Klasik 0,925, BM25 0,825 (Claude'un değerlendirmesi). Öneri: varsayılan Klasik kalsın. Ayrıntılar: [PUANLAMA_KARSILASTIRMA.md](PUANLAMA_KARSILASTIRMA.md)
 - ✅ 12 yeni test (BM25) + 7 yeni test (eşleşen ad), toplam 193 test; dokunma testi 110/110; 320–1920 piksel, iki dil, iki tema: taşma ve üst üste binme yok
 
-### Sıradakiler
-- ⬜ Telefona yüklenebilir uygulama (PWA)
+### 2f: Telefona yüklenebilir uygulama (PWA) ✅
+- ✅ `manifest.json`: ad, kısa ad (SearchLens), sayfa rengi (#FAF9F6), `display: standalone`, `start_url` ve `scope` "./" (GitHub Pages'in alt klasöründe çalışır); 192 ve 512 px PNG ikon, 512 px maskable ikon. iPhone / iPad için 180 px `apple-touch-icon` ve `apple-mobile-web-app-*` etiketleri. İkonlar mevcut logodan (`assets/favicon.svg`) üretildi: `assets/icons/`
+- ✅ `sw.js` (service worker): site dosyaları için önce ağ, ağ yoksa kayıtlı kopya; kimse eski sürümde takılı kalmaz. Kaynakların API cevapları ve yazı tipleri service worker'a hiç girmez (uygulamanın kendi önbelleği var). Adresteki `?q=` kayıt anahtarına girmez: her dosyanın tek kopyası tutulur
+- ✅ İnternet yokken arama yapılırsa (ve bütün kaynaklar uygulamanın önbelleğinde değilse) arama başlamaz, altta sade bir mesaj çıkar: "İnternet bağlantısı yok · Bağlantı gelince yeniden ara." (EN: "No internet connection · Search again when you are back online."). Önbellekteki bir arama internetsiz de açılır
+- ✅ Yeni sürüm yayınlanınca (`sw.js` içindeki `VERSION` değişince) altta küçük bir bildirim: "Yeni sürüm hazır · Yenile"; "Yenile" sayfayı bir kez yeniler ve yeni sürüme geçer. Sayfa yeniden görününce ve saatte bir yeni sürüm var mı diye bakılır
+- ✅ `file://` ile açınca service worker kaydedilmez, hata da çıkmaz (`js/pwa.js`)
+- ✅ Gerçek Chrome'da yerel sunucuyla `/search-lens/` alt klasöründen denendi (22 kontrol): kayıt ve kapsam, manifest ve ikonlar, Chrome'un yüklenebilirlik denetimi hatasız, sunucu kapalıyken sayfanın kayıtlı kopyadan açılması, internetsiz mesaj, API cevaplarının service worker önbelleğine girmemesi, "Yeni sürüm hazır · Yenile" akışı
+- ✅ 4 yeni test, toplam 197 test
+
+**Yayın notu:** Her yeni sürümde `sw.js` dosyasındaki `VERSION` değiştirilmeli (ör. tarih). Değişmezse kullanıcılar yine yeni dosyaları alır (önce ağ), yalnızca "Yeni sürüm hazır" bildirimi çıkmaz.
 
 ## Aşama 3: Akıllı arama ⬜
 - ⬜ 👍 / 👎 ile gerçek isabet ölçümü (tahmini isabetle yan yana gösterilir)

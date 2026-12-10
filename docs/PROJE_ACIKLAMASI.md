@@ -163,9 +163,13 @@ search-lens/
 ├── js/retry.js       ~80 satır   "Tekrar dene": hangi kaynaklar yeniden sorulur, cevapları birleştirme (saf mantık)
 ├── js/cache.js       ~105 satır  Önbellek: kaynak + sadeleştirilmiş sorgu başına cevap; 10 dakika, en çok 30 kayıt (saf mantık)
 ├── js/stream.js      ~60 satır   Geldikçe gösterme: yeni sonucun ekranda nereye gireceği, liste zıplamadan (saf mantık)
+├── js/pwa.js         ~65 satır   Telefona yüklenebilir uygulama: service worker kaydı, "Yeni sürüm hazır" bildirimi
 ├── js/app.js         ~1275 satır Akışı yöneten ana dosya + ekrana çizim
-├── tests/index.html              Tarayıcıda çalışan otomatik testler (193 test)
+├── tests/index.html              Tarayıcıda çalışan otomatik testler (197 test)
 ├── tests/dokunma-testi.py        Telefon dokunma testi: düğmelere parmakla dokunur gibi dener (110 kontrol)
+├── manifest.json                 Uygulama bilgisi: ad, renkler, ikonlar (telefona yüklemek için)
+├── sw.js                         Service worker: site dosyalarını internetsiz açılabilsin diye saklar
+├── assets/icons/                 Uygulama ikonları (192, 512, maskable 512, iPhone için 180 px)
 ├── README.md                     GitHub'daki tanıtım sayfası
 ├── LICENSE                       MIT lisansı: başkaları kodu kullanabilir, adını korumak şartıyla
 ├── screenshot.png                README'de görünen ekran görüntüsü
@@ -528,6 +532,14 @@ Ekran daraldıkça düzen kendini ayarlıyor (responsive tasarım):
 
 **Önbellek.** Her kaynağın başarılı cevabı "kaynak + sadeleştirilmiş sorgu" anahtarıyla (ör. `github|turing machine`) 10 dakika saklanır; en çok 30 kayıt tutulur, en eskisi silinir. Bellekte ve `sessionStorage`'da durur (sekme yenilenince kalır, yeni sekme boş başlar; tarayıcı izin vermezse yalnızca bellek). Hata veren kaynak saklanmaz, her seferinde yeniden sorulur. Saklanan şey kaynağın kendi cevabıdır (puanlamadan önceki sonuçlar); puan aynı fonksiyonla yeniden hesaplanır, bu yüzden önbellekten gelen sonuç ağdan gelenle aynı puanı alır. Önbellekten gelen kaynak Kaynaklar sekmesinde gri "önbellek" etiketiyle, Zaman Çizelgesi'nde küçük boş bir işaretle gösterilir; ağ süresi gibi sayılmaz: paralel hızlanmaya, en hızlı / en yavaş kaynağa girmez. ⋯ menüsündeki **Yeniden ara (önbelleksiz)** bütün kaynakları ağdan yeniden sorar. "Tekrar dene" ile gelen başarılı cevaplar da önbelleğe girer.
 
+### Telefona yüklenebilir uygulama, PWA (Aşama 2f)
+**PWA (Progressive Web App)**, bir web sitesinin telefona uygulama gibi yüklenebilmesidir: ana ekranda simgesi olur, tarayıcı çubuğu olmadan tam ekran açılır. Üç parçası var:
+- **`manifest.json`**: Uygulamanın adı, renkleri, ikonları ve nasıl açılacağı (`display: standalone`). `start_url` ve `scope` "./" olduğu için site GitHub Pages'in alt klasöründe (`/search-lens/`) de doğru çalışır. **Maskable** ikon, Android'in ikonu daire veya yuvarlak kare biçiminde kesmesine göre logoyu ortada, kenarlardan uzak tutar.
+- **`sw.js` (service worker)**: Tarayıcının sayfadan ayrı çalıştırdığı küçük bir betik; sitenin kendi dosyalarına giden istekleri arada yakalar. Burada **önce ağ** kuralı var: dosya önce sunucudan istenir (böylece herkes en yeni sürümü alır), kopyası saklanır; internet yoksa saklanan kopya verilir. Kaynakların API'lerine giden istekler hiç yakalanmaz.
+- **`js/pwa.js`**: Service worker'ı kaydeder (yalnızca http / https; `file://` ile açınca hiçbir şey yapmaz). Yeni bir `sw.js` beklemedeyse "Yeni sürüm hazır · Yenile" bildirimini gösterir.
+
+İnternet yokken (`navigator.onLine === false`) arama yapılırsa ve aranan şey uygulamanın önbelleğinde yoksa arama hiç başlamaz; altta "İnternet bağlantısı yok" mesajı çıkar.
+
 ### Sistem günlüğündeki renkler
 - **Açık renk:** genel bilgi (sorgu analizi, birleştirme, sıralama)
 - **Pembe:** istek gönderildi (`GET ... → request sent`)
@@ -627,7 +639,8 @@ Bunları bilmek ve sunumda kendiliğinden söylemek, projeyi anladığını gös
 3. **Hız sınırları.** GitHub dakikada ~10, Stack Exchange günde ~300 isteğe izin veriyor (anahtarsız).
 4. **Ölçümler ağa bağlı.** Aynı arama yurt Wi-Fi'ında ve mobil veride çok farklı süreler verir. Ölçümler sunucunun değil, **senin bağlantının** da performansını yansıtır.
 5. **İlk istek daha yavaş.** İlk aramada DNS ve TLS bağlantısı kuruluyor. Aynı aramayı tekrar yap, genelde daha hızlıdır, çünkü bağlantı yeniden kullanılıyor. Sunumda gösterilebilecek güzel bir deney.
-6. **Wikidata'nın dili bir kurala bağlı.** Arayüz Türkçeyse veya sorguda Türkçe harf (çğıöşü) varsa Wikidata Türkçe sorulur (`language=tr&uselang=tr`), yoksa İngilizce. Türkçe arayüzde İngilizce bir arama yapılırsa Wikidata kavramları Türkçe etiketleriyle döner (ör. "Turing machine" → "Turing makinesi"); bu yüzden o sonuçların puanı düşebilir.
+6. **Wikidata'nın dili bir kurala bağlı.** Arayüz Türkçeyse veya sorguda Türkçe harf (çğıöşü) varsa Wikidata Türkçe sorulur (`language=tr&uselang=tr`), yoksa İngilizce. Türkçe arayüzde İngilizce bir arama yapılırsa Wikidata kavramları Türkçe etiketleriyle döner (ör. "Turing machine" → "Turing makinesi"); bu yüzden o sonuçların puanı düşebilir. Wikidata'nın "eşleşen ad" bilgisi bunu büyük ölçüde düzeltir (33 → 80), ama Türkçe açıklamada İngilizce terimler geçmediği için açıklama puanı gelmez.
+7. **İnternetsiz kullanım sınırlı.** Uygulama telefona yüklenip internetsiz açılabilir, ama arama için internet gerekir; yalnızca son 10 dakikada yapılmış ve uygulamanın önbelleğinde olan aramalar internetsiz gösterilebilir.
 
 ---
 

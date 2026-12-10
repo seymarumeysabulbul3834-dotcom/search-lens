@@ -216,12 +216,17 @@
 
   // ---------- Run and measure a single source ----------
   // opts.cache === false: do not read the cache (a successful answer is still saved)
+  /** Cache key: source (+ its variant, e.g. Wikidata's language: "wikidata@tr"); the simplified query goes next to it */
+  function cacheIdOf(src, raw) {
+    const ctx = { uiLang: T.getLang() };
+    return src.cacheVariant ? `${src.id}@${src.cacheVariant(raw, ctx)}` : src.id;
+  }
+
   async function runSource(src, qa, t0, timeoutMs, onDone, opts = {}) {
     // Phase 2e: the interface language goes along (Wikidata asks in Turkish when it is Turkish)
     const ctx = { uiLang: T.getLang() };
     const url = src.buildUrl(qa.raw, ctx);
-    // Cache key: source (+ its variant, e.g. Wikidata's language: "wikidata@tr") + simplified query
-    const cacheId = src.cacheVariant ? `${src.id}@${src.cacheVariant(qa.raw, ctx)}` : src.id;
+    const cacheId = cacheIdOf(src, qa.raw);
     const rec = { src, url, status: 'pending', start: performance.now() - t0 };
 
     // Phase 2d: a fresh answer in the cache → no request. Marked "cached"; its (tiny)
@@ -336,6 +341,11 @@
     if (!raw || state.busy) return;
     const active = SOURCES.filter((s) => state.enabled.has(s.id));
     if (!active.length) { alertInline('error.noSource'); $('#settings').open = true; return; }
+    // PWA: no internet and not every source is in the cache → a plain message, no search
+    const qaNet = R.analyzeQuery(raw);
+    const allCached = !opts.noCache && active.every((s) => cache.get(cacheIdOf(s, raw), qaNet.normalized));
+    if (window.PWA.offlineBlocked(navigator.onLine, allCached)) { showOffline(); return; }
+    hideOffline();
     if (!opts.fromUrl) window.Share.push(raw);   // Phase 2c: address becomes ?q=... (skipped silently on file://)
 
     state.busy = true;
@@ -529,6 +539,7 @@
     const now = Date.now();
     const targets = L.recs.filter((r) => ids.includes(r.src.id) && window.Retry.isFailed(r));
     if (!targets.length) return;
+    if (window.PWA.offlineBlocked(navigator.onLine, false)) { showOffline(); return; }   // no internet: nothing to retry
     if (targets.some((r) => window.Retry.isRateLimited(r)) && window.Retry.waitSeconds(now, state.retryUntil)) return;
 
     state.busy = true;
@@ -1238,6 +1249,23 @@
   $('#srcBody').addEventListener('click', (e) => {
     const b = e.target.closest('[data-retry]');
     if (b && !b.disabled) retry([b.dataset.retry]);
+  });
+
+  // ---------- PWA: "No internet connection" and "New version ready · Reload" ----------
+  let offlineTimer = null;
+  function showOffline() {
+    log(t('log.offline'), 'err');
+    $('#offlineMsg').hidden = false;
+    clearTimeout(offlineTimer);
+    offlineTimer = setTimeout(hideOffline, 8000);
+  }
+  function hideOffline() { clearTimeout(offlineTimer); $('#offlineMsg').hidden = true; }
+  window.addEventListener('online', hideOffline);
+  window.PWA.register({
+    onUpdate: (apply) => {
+      $('#updateBar').hidden = false;
+      $('#updateBtn').onclick = () => { $('#updateBtn').disabled = true; apply(); };
+    }
   });
 
   let toastTimer = null;

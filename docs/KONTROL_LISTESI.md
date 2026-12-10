@@ -15,7 +15,7 @@ Nasıl kullanılır:
 
 | # | Adım | Beklenen |
 |---|---|---|
-| [ ] 0.1 | `tests/index.html` dosyasına çift tıkla | Üstte yeşil bir kutu: "Tüm testler geçti (193/193)" |
+| [ ] 0.1 | `tests/index.html` dosyasına çift tıkla | Üstte yeşil bir kutu: "Tüm testler geçti (197/197)" |
 | [ ] 0.2 | Kırmızı test var mı bak | Hiç kırmızı (✗) satır yok |
 | [ ] 0.3 | Terminalde `python tests/dokunma-testi.py` çalıştır (Python 3 ve Google Chrome gerekir) | Son satır "110/110 checks passed". Telefon gibi dokunarak ⋯, "Perde arkası", "Filtrele", "Diğer ▾" ve puan düğmelerini dener; her birinin açıldığını, en az 44×44 piksel olduğunu ve üstünü başka bir katmanın örtmediğini kontrol eder |
 
@@ -266,6 +266,21 @@ Not: Adres (`?q=`) en iyi canlı sitede denenir. Dosya olarak açınca (`file://
 | [ ] 18.9 | Puanlamayı yeniden **Klasik** yap | Puanlar ve sıra ilk aramadakiyle birebir aynı |
 | [ ] 18.10 | Türkçe arayüzde `Turing machine` ara, Wikidata'nın "Turing makinesi" sonucuna bak | Başlığın altında küçük gri satır: "eşleşen ad: Turing machine"; puan yaklaşık 80 (eskiden 33). Puana tıklayınca tabloda "Wikidata bu sonucu “Turing machine” adıyla buldu…" notu |
 | [ ] 18.11 | Aynı aramada başka kaynakların sonuçları | Gri "eşleşen ad" satırı yok |
+
+## 19. Telefona yüklenebilir uygulama (PWA), Aşama 2f
+
+Bu maddeler canlı sitede (https) denenir; `index.html`'e çift tıklayarak (`file://`) açınca uygulama yüklenemez, bu normaldir.
+
+| # | Adım | Beklenen |
+|---|---|---|
+| [ ] 19.1 | Android'de Chrome ile siteyi aç → ⋮ menüsü | "Ana ekrana ekle" veya "Uygulamayı yükle" var; yükleyince ana ekranda SearchLens logosu (büyüteç) çıkar |
+| [ ] 19.2 | iPhone'da Safari ile aç → Paylaş → "Ana Ekrana Ekle" | Ad "SearchLens", simge logo; ana ekrandan açınca Safari çubuğu yok |
+| [ ] 19.3 | Yüklenen uygulamayı aç | Tarayıcı çubuğu olmadan tam ekran açılır; arama normal çalışır |
+| [ ] 19.4 | Bir kez açtıktan sonra uçak modunu aç, uygulamayı kapatıp yeniden aç | Sayfa açılır (kayıtlı kopyadan) |
+| [ ] 19.5 | Uçak modundayken yeni bir şey ara | Arama başlamaz; altta "İnternet bağlantısı yok · Bağlantı gelince yeniden ara." (EN: "No internet connection · Search again when you are back online."); adres değişmez |
+| [ ] 19.6 | İnterneti aç | Mesaj kaybolur; arama normal çalışır |
+| [ ] 19.7 | `index.html`'e çift tıklayarak aç, F12 → Console | Service worker ile ilgili kırmızı hata yok |
+| [ ] 19.8 | Yeni bir sürüm yayınlandıktan sonra siteyi aç (veya sekmeye geri dön) | Altta "Yeni sürüm hazır · Yenile"; "Yenile"ye basınca sayfa bir kez yenilenir, bildirim kaybolur |
 
 ## Sonraki aşamalarda eklenecek maddeler
 

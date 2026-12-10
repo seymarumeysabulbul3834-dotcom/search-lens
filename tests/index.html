@@ -72,6 +72,7 @@
   <script src="../js/retry.js"></script>
   <script src="../js/cache.js"></script>
   <script src="../js/stream.js"></script>
+  <script src="../js/pwa.js"></script>
 
   <script>
   (function () {
@@ -1581,6 +1582,44 @@
       eq(I.translate('en', 'results.matchedName'), 'matched name:');
       ok(I.translate('tr', 'score.matchedUsed', { name: 'Turing machine' }).includes('“Turing machine”'), 'tr');
       ok(I.translate('en', 'score.matchedUsed', { name: 'Turing machine' }).includes('“Turing machine”'), 'en');
+    });
+
+    group('22. Telefona yüklenebilir uygulama (pwa.js)',
+      'Service worker yalnızca http / https adresinde kaydedilir; bu test sayfası file:// ile açıldığı için kayıt denenmez ve hata vermez. sw.js ve manifest.json gerçek tarayıcıda (yerel sunucu) denenir.');
+
+    test('canRegister: yalnızca http / https ve service worker olan tarayıcıda', () => {
+      const nav = { serviceWorker: {} };
+      eq(window.PWA.canRegister({ protocol: 'https:' }, nav), true);
+      eq(window.PWA.canRegister({ protocol: 'http:' }, nav), true, 'localhost');
+      eq(window.PWA.canRegister({ protocol: 'file:' }, nav), false, 'file://');
+      eq(window.PWA.canRegister({ protocol: 'https:' }, {}), false, 'eski tarayıcı');
+      eq(window.PWA.canRegister(null, nav), false);
+    });
+    test('file:// ile açınca kayıt yok, hata yok', () => {
+      eq(location.protocol, 'file:', 'bu sayfa file:// ile açık');
+      eq(window.PWA.canRegister(location, navigator), false);
+      const swc = navigator.serviceWorker;
+      let called = false;
+      const orig = swc && swc.register;
+      if (swc) swc.register = () => { called = true; return Promise.resolve({}); };
+      let p;
+      try { p = window.PWA.register({ onUpdate: () => { throw new Error('çağrılmamalı'); } }); }
+      finally { if (swc) swc.register = orig; }
+      ok(p && typeof p.then === 'function', 'bir Promise döner (hata fırlatmaz)');
+      eq(called, false, 'service worker kaydı denenmedi');
+    });
+    test('offlineBlocked: internet yoksa ve önbellek yetmiyorsa arama başlamaz', () => {
+      eq(window.PWA.offlineBlocked(false, false), true, 'internet yok, önbellekte yok');
+      eq(window.PWA.offlineBlocked(false, true), false, 'internet yok ama bütün kaynaklar önbellekte');
+      eq(window.PWA.offlineBlocked(true, false), false, 'internet var');
+      eq(window.PWA.offlineBlocked(undefined, false), false, 'tarayıcı bilmiyor → aramayı dene');
+    });
+    test('Yeni metinler iki dilde', () => {
+      eq(I.translate('tr', 'net.offline'), 'İnternet bağlantısı yok');
+      eq(I.translate('en', 'net.offline'), 'No internet connection');
+      eq([I.translate('tr', 'pwa.ready'), I.translate('tr', 'pwa.reload')], ['Yeni sürüm hazır', 'Yenile']);
+      eq([I.translate('en', 'pwa.ready'), I.translate('en', 'pwa.reload')], ['New version ready', 'Reload']);
+      ['net.offlineHint', 'log.offline'].forEach((k) => ok(EN[k] && TR[k] && EN[k] !== TR[k], k));
     });
 
     // ---------------- Çalıştır ve göster ----------------

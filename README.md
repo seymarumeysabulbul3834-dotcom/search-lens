@@ -22,6 +22,7 @@ SearchLens is a transparent **meta-search engine**. When you type a query and pr
 - **Results as they arrive**: every source's results appear as soon as it answers ("23 results · waiting for 3 sources"); the list does not jump while you read (scrolled down or a result in focus), and the full sort is done when it will not move what you look at. *Time to first result* is in the Overview
 - A short **cache** (10 minutes, at most 30 answers, kept per source): repeating a search or going back is instant. Answers from the cache are marked "cache" in Behind the scenes and are not counted as network time. **Search again (no cache)** is in the **⋯** menu
 - **Retry** for sources that failed: only the sources that gave an error or ran out of time are asked again, and their results are merged into the list (after GitHub's rate limit it waits 60 seconds and shows the seconds left)
+- **Installable on phones** (PWA): "Add to Home screen" gives SearchLens its own icon and a full-screen window. The site's own files are kept for offline opening (network first, so nobody is stuck on an old version); a search without internet shows a plain "No internet connection" notice, and a new release shows "New version ready · Reload"
 - Two **scoring methods** under **Filter → Scoring**: *Classic* (the default) and *BM25*, a standard information-retrieval formula. Switching re-scores the same results without a new search, and the score breakdown explains BM25 term by term. A comparison on real searches is in `docs/PUANLAMA_KARSILASTIRMA.md` (Turkish)
 
 The home page is a clean, centered search page. After a search, the results page is a single, calm column: the source tabs, a one-line summary (Strong / Mixed / Weak results, result count, time, estimated precision) and the results. Everything else (overview, processing pipeline, timeline, source report, system log, history) lives in a **Behind the scenes** drawer that slides in from the right (from the bottom on phones). **Pin panels to the sides** brings back the detailed three-column layout.
@@ -58,6 +59,10 @@ search-lens/
 ├── js/retry.js       → "Retry": which sources to ask again, merging their answers
 ├── js/cache.js       → Cache of the sources' answers (10 minutes, 30 entries, memory + sessionStorage)
 ├── js/stream.js      → Results as they arrive: where a new result goes without moving the list
+├── js/pwa.js         → Installable app: registers the service worker, "New version ready" notice
+├── manifest.json     → App name, colours and icons (for installing on a phone)
+├── sw.js             → Service worker: keeps the site's own files for offline opening (never the API answers)
+├── assets/icons/     → App icons (PNG, made from the logo)
 ├── tests/index.html  → Automated tests (open in a browser)
 ├── tests/dokunma-testi.py → Touch test for phones (Python + Chrome)
 ├── docs/             → Turkish guides (project explanation, GitHub guide, checklist, roadmap)
@@ -79,7 +84,7 @@ Texts live in `js/lang/en.js` and `js/lang/tr.js`. To change a text, edit it the
 
 Open `tests/index.html` in a browser (double-click). No installation or internet connection is needed. It checks the query analysis, the relevance score, deduplication, reading the 8 sources' responses, the language system, the shareable link, the merging of retried sources, the cache and the placing of results as they arrive.
 
-Current status: **193 / 193 tests pass.**
+Current status: **197 / 197 tests pass.**
 
 Touch test for phones: `python tests/dokunma-testi.py` (needs Python 3 and Google Chrome). It opens the page as a phone (320, 360 and 390 px, touch emulation), taps "⋯", "Behind the scenes", "Filter", "More ▾" and a score with real touch events, and checks that each one opens, is at least 44 × 44 px, and is not covered by another layer. Current status: **110 / 110 checks pass.**
 

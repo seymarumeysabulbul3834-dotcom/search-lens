@@ -9,6 +9,13 @@
   <!-- Theme first, before anything is drawn, so a saved dark theme shows without a white flash -->
   <script src="js/theme.js"></script>
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+  <!-- Installable app (PWA): manifest, icons and the iPhone / iPad home-screen settings -->
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="SearchLens" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <!-- Fonts (falls back to system fonts when offline) -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -331,6 +338,11 @@
 
   <!-- Phase 2c: short notice ("Copied") -->
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+  <!-- PWA: a search with no internet, and a new version of the site (stacked, never on top of each other) -->
+  <div class="notices">
+    <div class="notice" id="updateBar" role="status" aria-live="polite" hidden><span data-i18n="pwa.ready">New version ready</span> · <button type="button" class="notice-btn" id="updateBtn" data-i18n="pwa.reload">Reload</button></div>
+    <div class="notice" id="offlineMsg" role="alert" hidden><b data-i18n="net.offline">No internet connection</b> · <span data-i18n="net.offlineHint">Search again when you are back online.</span></div>
+  </div>
 
   <!-- Order matters: dictionaries and the language system first, then helper files, then the app -->
   <script src="js/lang/en.js"></script>
@@ -346,6 +358,7 @@
   <script src="js/retry.js"></script>
   <script src="js/cache.js"></script>
   <script src="js/stream.js"></script>
+  <script src="js/pwa.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

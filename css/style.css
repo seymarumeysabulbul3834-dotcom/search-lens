@@ -1054,4 +1054,23 @@ button, summary, a, select, label { touch-action: manipulation; }
 .sw-cache { background: transparent; border: 1.5px solid var(--text-2); }
 .wf-cache { font-family: var(--sans); font-size: 0.68rem; color: var(--text-2); }
 .why-note { margin: 8px 0 0; line-height: 1.5; }
+
+/* PWA: "No internet connection" and "New version ready · Reload" (same look as the toast).
+   Both live in one column at the bottom, so they never cover each other. */
+.notices {
+  position: fixed; left: 50%; bottom: 24px; z-index: 90; transform: translateX(-50%);
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  width: max-content; max-width: calc(100vw - 32px); pointer-events: none;
+}
+.notice {
+  pointer-events: auto; max-width: 100%; padding: 8px 16px; border-radius: 14px; text-align: center; line-height: 1.45;
+  background: var(--tip-bg); color: var(--tip-text); font-size: 0.86rem; box-shadow: var(--shadow-2);
+}
+.notice[hidden] { display: none; }
+.notice b { font-weight: 600; }
+.notice-btn {
+  background: none; border: 0; padding: 0 2px; min-height: 32px; color: inherit; font: inherit; font-weight: 600;
+  text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
+}
+.notice-btn:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; border-radius: 4px; }
 .r-match { margin: 2px 0 0; font-size: 0.8rem; color: var(--text-2); overflow-wrap: anywhere; }
