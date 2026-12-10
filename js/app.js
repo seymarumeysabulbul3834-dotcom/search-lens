@@ -68,8 +68,17 @@
     retryPending: null,  // Phase 2c: while retrying, the ids of the sources being asked again
     retryUntil: 0,       // Phase 2c: end of the rate-limit wait (Date.now() time), 0 = none
     retryTick: null,     // Phase 2c: once-a-second timer for the seconds left
-    afterBusy: null      // Phase 2c: back / forward pressed during a search: run it when done
+    afterBusy: null,     // Phase 2c: back / forward pressed during a search: run it when done
+    sortPending: false   // Phase 2d: the full sort waits until the reader is back at the top
   };
+
+  // Phase 2d: answers are kept for 10 minutes per source + simplified query (js/cache.js)
+  const cache = window.SourceCache.create({ storage: window.SourceCache.sessionStore() });
+  /** "just now" / "3 min ago": how old a cached answer is */
+  function cacheAge(savedAt) {
+    const m = Math.floor((Date.now() - savedAt) / 60000);
+    return m < 1 ? t('cache.ageNow') : t('cache.ageMin', { n: m });
+  }
 
   // ---------- Page mode ----------
   function setMode(mode) {
@@ -78,6 +87,7 @@
     document.body.classList.toggle('is-results', mode === 'results');
     $('#report').hidden = mode !== 'results';
     $('#copyLink').hidden = mode !== 'results';   // Phase 2c: "Copy link" only with results
+    $('#freshSearch').hidden = mode !== 'results'; // Phase 2d: "Search again (no cache)" only with results
   }
 
   /** Browser tab title for the current page and language */
@@ -176,10 +186,40 @@
     });
   }
 
+  /** Scores the results of one source (the same for an answer from the network or from the cache) */
+  function scoreItems(list, src, qa) {
+    return list.map((it, i, arr) => {
+      const sc = R.scoreResult(it, qa, i, arr.length);
+      return { ...it, sourceId: src.id, sourceName: src.name, color: src.color, rank: i + 1, score: sc.score, breakdown: sc.breakdown };
+    });
+  }
+
   // ---------- Run and measure a single source ----------
-  async function runSource(src, qa, t0, timeoutMs, onDone) {
+  // opts.cache === false: do not read the cache (a successful answer is still saved)
+  async function runSource(src, qa, t0, timeoutMs, onDone, opts = {}) {
     const url = src.buildUrl(qa.raw);
     const rec = { src, url, status: 'pending', start: performance.now() - t0 };
+
+    // Phase 2d: a fresh answer in the cache → no request. Marked "cached"; its (tiny)
+    // time is not a network time and is left out of the network figures.
+    const hit = opts.cache === false ? null : cache.get(src.id, qa.normalized);
+    if (hit) {
+      const v = hit.v;
+      rec.cached = true;
+      rec.cachedAt = hit.t;
+      rec.http = v.http;
+      rec.bytes = v.bytes;
+      rec.items = scoreItems(v.items || [], src, qa);
+      rec.totalHits = v.totalHits;
+      rec.serverMs = v.serverMs ?? null;
+      rec.end = performance.now() - t0;
+      rec.status = 'ok';
+      rec.net = null;
+      log(t('log.cacheHit', { host: src.host, results: t('count.results', { n: rec.items.length }), age: cacheAge(hit.t) }), 'ok');
+      onDone(rec);
+      return rec;
+    }
+
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), timeoutMs);
     log(t('log.requestSent', { host: src.host }), 'req');
@@ -207,14 +247,14 @@
       const parsed = src.parse(data);
       if (data && data.quota_remaining != null) log(t('log.quotaRemaining', { host: src.host, n: data.quota_remaining }), 'dim');
 
-      rec.items = parsed.items.filter((it) => it.title && it.url).map((it, i, arr) => {
-        const sc = R.scoreResult(it, qa, i, arr.length);
-        return { ...it, sourceId: src.id, sourceName: src.name, color: src.color, rank: i + 1, score: sc.score, breakdown: sc.breakdown };
-      });
+      const kept = parsed.items.filter((it) => it.title && it.url);
+      rec.items = scoreItems(kept, src, qa);
       rec.totalHits = parsed.totalHits;
       rec.serverMs = parsed.serverMs ?? null;
       rec.end = performance.now() - t0;
       rec.status = 'ok';
+      // Phase 2d: only successful answers are kept (the source's results before scoring)
+      cache.set(src.id, qa.normalized, { items: kept, totalHits: parsed.totalHits, serverMs: rec.serverMs, http: rec.http, bytes: rec.bytes });
       log(t('log.response', { host: src.host, http: rec.http, size: kb(rec.bytes), results: t('count.results', { n: rec.items.length }), t: ms(rec.end - rec.start) }), 'ok');
     } catch (err) {
       rec.end = performance.now() - t0;
@@ -266,6 +306,7 @@
   // ---------- Main search function ----------
   // opts.fromUrl: the query came from the address (page opened with ?q=, back / forward),
   // so the address is not written again and no new history entry is added.
+  // opts.noCache: ask every source again, without reading the cache (Phase 2d)
   async function search(raw, opts = {}) {
     raw = String(raw || '').trim();
     if (!raw || state.busy) return;
@@ -302,7 +343,11 @@
     setMode('results');
     state.query = raw;
     updateTitle();
-    state.pending = { active, done: {} };
+    // Phase 2d: results are shown as each source answers (see liveUpdate)
+    state.pending = { active, done: {}, qa, firstAt: null, raf: 0 };
+    state.last = null;
+    state.filter = 'all';
+    state.sortPending = false;
     renderPendingRows(active);
     $('#kpis').innerHTML = '';
     $('#pipeline').innerHTML = '';
@@ -310,16 +355,24 @@
     $('#waterfall').innerHTML = `<p class="muted small">${esc(t('timeline.inFlight'))}</p>`;
     $('#results').innerHTML = '';
     resetInsights();
-    $('#resultStats').textContent = t('results.searchingN', { n: active.length });
+    renderLiveStats();
 
     // 2) Parallel requests
     log(t('log.dispatch', { n: active.length, ms: timeoutMs }));
     const netStart = performance.now();
-    const promises = active.map((src) => runSource(src, qa, t0, timeoutMs, updateRow));
+    const onDone = (rec) => {
+      const P = state.pending;
+      if (P && P.firstAt == null && rec.items.length) P.firstAt = performance.now() - t0;   // "Time to first result"
+      updateRow(rec);
+      scheduleLive();
+    };
+    const promises = active.map((src) => runSource(src, qa, t0, timeoutMs, onDone, { cache: !opts.noCache }));
     stage('dispatch', { n: active.length });
     const recs = await Promise.all(promises);
     const netWall = performance.now() - netStart;
     stage('wait');
+    const firstAt = state.pending.firstAt;
+    if (state.pending.raf) cancelAnimationFrame(state.pending.raf);
 
     // 3) Merge and deduplicate
     const all = recs.flatMap((r) => r.items);
@@ -333,19 +386,24 @@
     log(t('log.ranking', { rel: relevant, n: unique.length, th: R.RELEVANT_THRESHOLD }));
     stage('rank', { n: unique.length });
 
-    // 5) Summary
+    // 5) Summary. Phase 2d: answers from the cache used no network, so they are not
+    // counted in the network times (sum of durations, fastest / slowest source).
     const okRecs = recs.filter((r) => r.status === 'ok');
-    const sumDur = recs.reduce((a, r) => a + (r.end - r.start), 0);
-    const fastest = okRecs.slice().sort((a, b) => (a.end - a.start) - (b.end - b.start))[0];
-    const slowest = okRecs.slice().sort((a, b) => (b.end - b.start) - (a.end - a.start))[0];
+    const netOk = okRecs.filter((r) => !r.cached);
+    const sumDur = recs.filter((r) => !r.cached).reduce((a, r) => a + (r.end - r.start), 0);
+    const fastest = netOk.slice().sort((a, b) => (a.end - a.start) - (b.end - b.start))[0];
+    const slowest = netOk.slice().sort((a, b) => (b.end - b.start) - (a.end - a.start))[0];
 
-    state.last = { qa, recs, unique, removed, relevant, netWall, sumDur, fastest, slowest, stages, okCount: okRecs.length, t0 };
-    state.filter = 'all';
+    state.last = { qa, recs, unique, removed, relevant, netWall, sumDur, fastest, slowest, stages, okCount: okRecs.length, t0, firstAt };
     state.pending = null;
     state.retryUntil = window.Retry.cooldownUntil(recs, Date.now(), state.retryUntil);   // Phase 2c: rate limit → 60 s wait
 
-    // 6) Render
-    renderResults();
+    // 6) Render. Phase 2d: the full sort by score only if it does not move what the
+    // reader is looking at; otherwise new results stay where they were put and the
+    // sort waits until the reader is back at the top of the page (maybeSort).
+    const reading = isReading();
+    renderResults(reading ? { live: true } : {});
+    state.sortPending = reading && !sortedOnScreen();
     renderWaterfall(recs);
     renderSourceTable(recs);
     stage('render');
@@ -367,6 +425,65 @@
     setBusyButtons(false);
     syncRetry();
     runAfterBusy();
+  }
+
+  // ---------- Phase 2d: results as they arrive (js/stream.js) ----------
+  /** One redraw per screen frame, however many sources answer in it */
+  function scheduleLive() {
+    const P = state.pending;
+    if (!P || P.raf) return;
+    P.raf = requestAnimationFrame(() => { P.raf = 0; liveUpdate(); });
+  }
+
+  /** Merges what has arrived so far (same steps as the end of the search) and shows it */
+  function liveUpdate() {
+    const P = state.pending;
+    if (!P) return;
+    const recs = P.active.map((s) => P.done[s.id]).filter(Boolean);
+    const c = window.Retry.combine(recs, R);
+    state.last = { qa: P.qa, recs, unique: c.unique, removed: c.removed, relevant: c.relevant, okCount: c.okCount, live: true };
+    renderResults({ live: true });
+    renderLiveStats();
+  }
+
+  /** "23 results · waiting for 3 sources" while searching */
+  function renderLiveStats() {
+    const P = state.pending;
+    if (!P) return;
+    const n = state.last && state.last.live ? state.last.unique.length : 0;
+    const w = window.Stream.waiting(P.active, P.done);
+    $('#resultStats').textContent = t('results.liveN', { n }) + (w ? ' · ' + t('results.liveWait', { n: w }) : '');
+  }
+
+  /**
+   * Is the reader using the list? Scrolled down, focus on a result, or an open
+   * "Why N points?". Then the results they have seen must not move.
+   */
+  function isReading() {
+    const ol = $('#results');
+    return window.scrollY > 8 || ol.contains(document.activeElement) || !!ol.querySelector('.why-open');
+  }
+
+  /** How many results at the top must stay in place: those on screen or above, the focused one, an open one */
+  function protectCount() {
+    if (!isReading()) return 0;
+    let p = 0;
+    Array.prototype.forEach.call($('#results').children, (li, i) => {
+      if (li.getBoundingClientRect().top < window.innerHeight || li.contains(document.activeElement) || li.classList.contains('why-open')) p = i + 1;
+    });
+    return p;
+  }
+
+  /** Is the list on screen in the full order (score, filters)? */
+  function sortedOnScreen() {
+    const want = visibleList().map(keyOf);
+    const have = Array.prototype.map.call($('#results').children, (li) => li.dataset.key).filter(Boolean);
+    return want.length === have.length && want.every((k, i) => k === have[i]);
+  }
+
+  /** The waiting full sort is done once the reader is back at the top (nothing they look at moves) */
+  function maybeSort() {
+    if (state.sortPending && !state.busy && !isReading()) renderResults();
   }
 
   /** Back / forward pressed while a search was running: do it now */
@@ -403,7 +520,7 @@
     const fresh = await Promise.all(targets.map((r) => runSource(r.src, L.qa, t0, timeoutMs, (rec) => {
       state.retryPending.delete(rec.src.id);
       updateRow(rec);
-    })));
+    }, { cache: false })));   // asked again over the network; a successful answer goes into the cache
     const okN = fresh.filter((r) => r.status === 'ok').length;
 
     // Merge again (same steps and the same scores as a normal search)
@@ -598,12 +715,15 @@
     const precTone = prec == null ? '' : prec >= 0.6 ? 'good' : prec >= 0.3 ? 'warn' : 'bad';
     const precLabel = t(precTone === 'good' ? 'tone.high' : precTone === 'warn' ? 'tone.medium' : 'tone.low');
     const allOk = L.okCount === L.recs.length;
+    const cachedN = L.recs.filter((r) => r.cached).length;   // Phase 2d
+    const noNet = cachedN === L.recs.length;                  // every answer from the cache: no network at all
     const cards = [
-      { k: t('kpi.totalTime'), v: ms(L.total), s: t('kpi.totalTimeSub', { net: ms(L.netWall), other: ms(L.total - L.netWall) }) },
+      { k: t('kpi.totalTime'), v: ms(L.total), s: noNet ? t('kpi.noNetwork') : t('kpi.totalTimeSub', { net: ms(L.netWall), other: ms(L.total - L.netWall) }) },
+      { k: t('kpi.firstResult'), v: L.firstAt != null ? ms(L.firstAt) : '—', s: t('kpi.firstResultSub') },
       { k: t('kpi.unique'), v: num(L.unique.length), s: t('kpi.uniqueSub', { n: L.removed }) },
       { k: t('kpi.precision'), v: pct(prec), s: t('kpi.precisionSub', { n: L.relevant, th: R.RELEVANT_THRESHOLD }), tag: toneTag(precTone, precLabel) },
-      { k: t('kpi.sources'), v: `${L.okCount}/${L.recs.length}`, s: t(allOk ? 'kpi.sourcesAll' : 'kpi.sourcesPartial'), tag: toneTag(allOk ? 'good' : 'warn', t(allOk ? 'tone.all' : 'tone.partial')) },
-      { k: t('kpi.speedup'), v: speedup ? `${T.fixed(speedup, 1)}×` : '—', s: t('kpi.speedupSub', { t: ms(L.sumDur) }) },
+      { k: t('kpi.sources'), v: `${L.okCount}/${L.recs.length}`, s: t(allOk ? 'kpi.sourcesAll' : 'kpi.sourcesPartial') + (cachedN ? ' · ' + t('kpi.fromCache', { n: cachedN }) : ''), tag: toneTag(allOk ? 'good' : 'warn', t(allOk ? 'tone.all' : 'tone.partial')) },
+      { k: t('kpi.speedup'), v: speedup ? `${T.fixed(speedup, 1)}×` : '—', s: noNet ? t('kpi.noNetwork') : t('kpi.speedupSub', { t: ms(L.sumDur) }) },
       { k: t('kpi.fastest'), v: L.fastest ? L.fastest.src.name : '—', s: L.fastest ? t('kpi.fastestSub', { t: ms(L.fastest.end - L.fastest.start), name: L.slowest.src.name, t2: ms(L.slowest.end - L.slowest.start) }) : '' }
     ];
     $('#kpis').innerHTML = cards.map((c) => `
@@ -631,6 +751,7 @@
   // ---------- Source report (right column, "Sources" tab) ----------
   function statusBadge(r) {
     if (r.status === 'pending') return `<span class="badge pending"><span class="spin"></span>${esc(t('badge.pending'))}</span>`;
+    if (r.status === 'ok' && r.cached) return `<span class="badge cache" title="${esc(t('tip.cached', { age: cacheAge(r.cachedAt) }))}">${ICON.clock}${esc(t('badge.cache'))}</span>`;
     if (r.status === 'ok') return `<span class="badge ok">${ICON.check}${esc(t('badge.ok'))}</span>`;
     if (r.status === 'timeout') return `<span class="badge err" title="${esc(errText(r.errorInfo))}">${ICON.clock}${esc(t('badge.timeout'))}</span>`;
     return `<span class="badge err" title="${esc(errText(r.errorInfo))}">${ICON.x}${esc(t('badge.error'))}</span>`;
@@ -666,6 +787,7 @@
         <span class="src-time">${ms(dur)}</span>
         ${statusBadge(r)}
       </div>
+      ${r.cached ? `<div class="src-note">${esc(t('src.cachedNote', { age: cacheAge(r.cachedAt) }))}</div>` : ''}
       ${r.errorInfo ? `<div class="err-text">${esc(errText(r.errorInfo))}</div>` : ''}
       ${window.Retry.isFailed(r) && !state.pending ? `<button type="button" class="link-btn quiet retry-row" data-retry="${esc(r.src.id)}">${esc(t('retry.one'))}</button>` : ''}
       <div class="src-grid">
@@ -699,7 +821,9 @@
 
     const rows = recs.map((r, idx) => {
       let segs = '';
-      if (r.status === 'ok') {
+      if (r.cached) {
+        segs += `<span class="seg seg-cache" style="left:${scale(r.start)}%"></span>`;   // Phase 2d: no network request
+      } else if (r.status === 'ok') {
         segs += `<span class="seg seg-wait" style="left:${scale(r.start)}%;width:${scale(r.headersAt - r.start)}%"></span>`;
         segs += `<span class="seg seg-dl" style="left:${scale(r.headersAt)}%;width:${scale(r.bodyAt - r.headersAt)}%"></span>`;
         segs += `<span class="seg seg-proc" style="left:${scale(r.bodyAt)}%;width:${scale(r.end - r.bodyAt)}%"></span>`;
@@ -710,7 +834,7 @@
         <div class="wf-row" data-idx="${idx}" tabindex="0" aria-label="${esc(r.src.name)}: ${ms(r.end - r.start)}">
           <div class="wf-label"><i class="sw" style="background:${r.src.color}"></i>${esc(r.src.name)}</div>
           <div class="wf-track">${segs}</div>
-          <div class="wf-val">${ms(r.end - r.start)}</div>
+          <div class="wf-val">${r.cached ? `<span class="wf-cache">${esc(t('badge.cache'))}</span>` : ms(r.end - r.start)}</div>
         </div>`;
     }).join('');
 
@@ -738,7 +862,10 @@
   function tooltipHtml(r) {
     const lines = [`<b>${esc(r.src.name)}</b> <span class="muted">${esc(r.src.host)}</span>`];
     lines.push(esc(t('tip.started', { t: ms(r.start) })));
-    if (r.status === 'ok') {
+    if (r.cached) {
+      lines.push(esc(t('tip.cached', { age: cacheAge(r.cachedAt) })));
+      lines.push(`<span class="muted">${esc(t('tip.cacheNote'))}</span>`);
+    } else if (r.status === 'ok') {
       lines.push(esc(t('tip.wait', { t: ms(r.headersAt - r.start) })));
       lines.push(esc(t('tip.download', { t: ms(r.bodyAt - r.headersAt), size: kb(r.bytes) })));
       lines.push(esc(t('tip.processing', { t: ms(r.end - r.bodyAt) })));
@@ -792,10 +919,14 @@
     } catch (e) { return url; }
   }
 
-  function renderResults() {
+  // Phase 2d: the key of a result on the screen = the address key of the deduplication
+  const keyOf = (x) => R.normalizeUrl(x.url);
+  let cardSeq = 0;
+
+  /** The results to show, with the source tab, "Relevant only" and the sort applied */
+  function visibleList() {
     const L = state.last;
-    if (!L) return;
-    renderFilterChips();
+    if (!L) return [];
     let list = L.unique.slice();
     if (state.filter !== 'all') list = list.filter((x) => x.sourceId === state.filter);
     if ($('#onlyRelevant').checked) list = list.filter((x) => x.score >= R.RELEVANT_THRESHOLD);
@@ -803,22 +934,80 @@
       const order = SOURCES.map((s) => s.id);
       list.sort((a, b) => order.indexOf(a.sourceId) - order.indexOf(b.sourceId) || a.rank - b.rank);
     }
+    return list;
+  }
+
+  /**
+   * Draws the result list.
+   *   opts.live: while results arrive (and at the end when the reader is busy):
+   *              the cards on screen keep their order; new ones go to their place
+   *              by score, never above what the reader has seen (js/stream.js).
+   *   otherwise: the full order. Cards that stay are moved, not drawn again.
+   */
+  function renderResults(opts = {}) {
+    const L = state.last;
+    if (!L) return;
+    renderFilterChips();
+    let list = visibleList();
+    if (opts.live && $('#sortBy').value === 'score') {
+      const shown = Array.prototype.map.call($('#results').children, (li) => li.dataset.key).filter(Boolean);
+      list = window.Stream.place(shown, list, protectCount(), keyOf);
+    }
+    if (!opts.live) state.sortPending = false;
 
     if (!list.length) {
-      $('#results').innerHTML = `<li class="empty-msg">${esc(t(L.unique.length ? 'results.emptyFilter' : 'results.empty'))}</li>`;
+      // While the first answers are still coming, the list stays empty (no "no results" yet)
+      $('#results').innerHTML = L.live && !L.unique.length ? '' : `<li class="empty-msg">${esc(t(L.unique.length ? 'results.emptyFilter' : 'results.empty'))}</li>`;
       return;
     }
-    // Phase 2b card: "Source · address" / title + small score / snippet (2 lines).
-    // The info line shows on hover, on keyboard focus and when "Why N points?" is open.
-    // The score is the button that opens "Why N points?".
-    $('#results').innerHTML = list.map((x, i) => {
-      const meta = metaText(x);
-      return `
-      <li class="result">
+    renderCards(list);
+  }
+
+  /** Puts the cards in the given order, keeping the cards that are already there (focus, open score) */
+  function renderCards(list) {
+    const ol = $('#results');
+    const old = new Map();
+    Array.prototype.slice.call(ol.children).forEach((li) => { if (li.dataset.key) old.set(li.dataset.key, li); else li.remove(); });
+    let prev = null;
+    list.forEach((x) => {
+      const k = keyOf(x);
+      let li = old.get(k);
+      if (li) {
+        old.delete(k);
+        if (li.dataset.sig !== cardSig(x)) fillCard(li, x);
+      } else {
+        li = document.createElement('li');
+        li.className = 'result';
+        li.dataset.key = k;
+        li.dataset.wid = 'why-' + (++cardSeq);
+        fillCard(li, x);
+      }
+      const at = prev ? prev.nextSibling : ol.firstChild;
+      if (at !== li) ol.insertBefore(li, at);
+      prev = li;
+    });
+    old.forEach((li) => li.remove());
+  }
+
+  /** What a card shows: when this changes, the card is drawn again */
+  const cardSig = (x) => [x.score, x.sourceId, (x.alsoIn || []).join(','), T.getLang()].join('|');
+
+  // Phase 2b card: "Source · address" / title + small score / snippet (2 lines).
+  // The info line shows on hover, on keyboard focus and when "Why N points?" is open.
+  // The score is the button that opens "Why N points?".
+  function fillCard(li, x) {
+    const L = state.last;
+    const open = li.classList.contains('why-open');
+    const ae = document.activeElement;
+    const focus = li.contains(ae) ? (ae.classList.contains('score') ? '.score' : ae.classList.contains('r-title') ? '.r-title' : null) : null;
+    const id = li.dataset.wid;
+    const meta = metaText(x);
+    li.dataset.sig = cardSig(x);
+    li.innerHTML = `
         <div class="r-src"><i class="sw" style="background:${x.color}"></i><span class="r-src-name">${esc(x.sourceName)}</span><span class="r-dot" aria-hidden="true">·</span><span class="r-url">${esc(breadcrumb(x.url))}</span></div>
         <div class="r-head">
           <a class="r-title" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(titleText(x))}</a>
-          <button type="button" class="score ${scoreTone(x.score)}" aria-expanded="false" aria-controls="why-${i}" aria-label="${esc(t('results.why', { n: x.score }))}" title="${esc(t('results.scoreTitle'))}">${x.score}</button>
+          <button type="button" class="score ${scoreTone(x.score)}" aria-expanded="${open}" aria-controls="${id}" aria-label="${esc(t('results.why', { n: x.score }))}" title="${esc(t('results.scoreTitle'))}">${x.score}</button>
         </div>
         ${x.snippet ? `<p class="r-snippet">${highlight(snippetText(x), L.qa)}</p>` : ''}
         <div class="r-meta">
@@ -826,7 +1015,7 @@
           ${meta ? `<span>${esc(meta)}</span>` : ''}
           ${x.alsoIn && x.alsoIn.length ? `<span class="also">${esc(t('results.alsoIn', { list: x.alsoIn.join(', ') }))}</span>` : ''}
         </div>
-        <div class="why" id="why-${i}" hidden>
+        <div class="why" id="${id}"${open ? '' : ' hidden'}>
           <p class="why-title">${esc(t('results.why', { n: x.score }))}</p>
           <table>
             ${x.breakdown.map((b) => `
@@ -837,9 +1026,8 @@
                 <td class="muted small">${esc(b.detailKey ? t(b.detailKey, b.params) : b.detail)}</td>
               </tr>`).join('')}
           </table>
-        </div>
-      </li>`;
-    }).join('');
+        </div>`;
+    if (focus) { const f = li.querySelector(focus); if (f) f.focus({ preventScroll: true }); }
   }
 
   /** Highlights query terms inside text (insensitive to Turkish characters) */
@@ -969,6 +1157,7 @@
     b.setAttribute('aria-expanded', String(open));
     $('#' + b.getAttribute('aria-controls')).hidden = !open;
     b.closest('.result').classList.toggle('why-open', open);
+    if (!open) maybeSort();
   });
   // ---------- Phase 2c: "Retry" and "Copy link" ----------
   $('#retryBtn').addEventListener('click', () => {
@@ -995,6 +1184,15 @@
     $('#moreBtn').focus();
     toast(t(ok ? 'share.copied' : 'share.failed'));
   });
+
+  // Phase 2d: "Search again (no cache)": every source is asked again over the network
+  $('#freshSearch').addEventListener('click', () => {
+    moreMenu.close();
+    if (state.query) search(state.query, { noCache: true });
+  });
+  // The full sort that waited for the reader: done when they are back at the top
+  window.addEventListener('scroll', () => { if (state.sortPending) maybeSort(); }, { passive: true });
+  $('#results').addEventListener('focusout', () => setTimeout(maybeSort, 0));
 
   // Back / forward: go to the search in the address, or to the home page.
   // Nothing new is written to the history here.
@@ -1045,7 +1243,8 @@
       const { active, done } = state.pending;
       renderPendingRows(active);
       Object.values(done).forEach(updateRow);
-      $('#resultStats').textContent = t('results.searchingN', { n: active.length });
+      if (state.last && state.last.live) renderResults({ live: true });   // Phase 2d: the cards that already arrived
+      renderLiveStats();
       const inFlight = $('#waterfall .muted');
       if (inFlight) inFlight.textContent = t('timeline.inFlight');
     } else if (state.last && state.last.total != null) {

@@ -1042,3 +1042,14 @@ button, summary, a, select, label { touch-action: manipulation; }
   max-width: calc(100vw - 32px); padding: 8px 16px; border-radius: 999px;
   background: var(--tip-bg); color: var(--tip-text); font-size: 0.86rem; box-shadow: var(--shadow-2);
 }
+
+/* =========================================================================
+   Phase 2d: answers from the cache (Behind the scenes)
+   ========================================================================= */
+/* "cache" badge: neutral, not green: no network request was made */
+.badge.cache { background: var(--surface-2); color: var(--text-2); border: 1px solid var(--border); }
+.src-note { color: var(--text-2); font-size: 0.76rem; margin-top: 6px; padding-left: 18px; }
+/* Timeline: a small outlined mark instead of a time bar */
+.seg-cache { width: 8px; min-width: 8px; border: 1.5px solid var(--text-2); border-radius: 3px; background: transparent; }
+.sw-cache { background: transparent; border: 1.5px solid var(--text-2); }
+.wf-cache { font-family: var(--sans); font-size: 0.68rem; color: var(--text-2); }

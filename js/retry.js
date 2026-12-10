@@ -66,9 +66,13 @@
     unique.sort((a, b) => b.score - a.score || a.rank - b.rank);
     const relevant = unique.filter((x) => x.score >= R.RELEVANT_THRESHOLD).length;
     const okRecs = recs.filter((r) => r.status === 'ok');
-    const sumDur = recs.reduce((a, r) => a + (r.end - r.start), 0);
-    const fastest = okRecs.slice().sort((a, b) => (a.end - a.start) - (b.end - b.start))[0];
-    const slowest = okRecs.slice().sort((a, b) => (b.end - b.start) - (a.end - a.start))[0];
+    // Phase 2d: answers from the cache did not use the network, so they are left out of
+    // the network times (sum of durations → parallel speed-up, fastest / slowest source)
+    const netRecs = recs.filter((r) => !r.cached);
+    const netOk = okRecs.filter((r) => !r.cached);
+    const sumDur = netRecs.reduce((a, r) => a + (r.end - r.start), 0);
+    const fastest = netOk.slice().sort((a, b) => (a.end - a.start) - (b.end - b.start))[0];
+    const slowest = netOk.slice().sort((a, b) => (b.end - b.start) - (a.end - a.start))[0];
     return { raw: all.length, unique, removed, relevant, sumDur, fastest, slowest, okCount: okRecs.length };
   }
 

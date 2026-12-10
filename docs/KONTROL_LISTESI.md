@@ -15,7 +15,7 @@ Nasıl kullanılır:
 
 | # | Adım | Beklenen |
 |---|---|---|
-| [ ] 0.1 | `tests/index.html` dosyasına çift tıkla | Üstte yeşil bir kutu: "Tüm testler geçti (156/156)" |
+| [ ] 0.1 | `tests/index.html` dosyasına çift tıkla | Üstte yeşil bir kutu: "Tüm testler geçti (170/170)" |
 | [ ] 0.2 | Kırmızı test var mı bak | Hiç kırmızı (✗) satır yok |
 | [ ] 0.3 | Terminalde `python tests/dokunma-testi.py` çalıştır (Python 3 ve Google Chrome gerekir) | Son satır "110/110 checks passed". Telefon gibi dokunarak ⋯, "Perde arkası", "Filtrele", "Diğer ▾" ve puan düğmelerini dener; her birinin açıldığını, en az 44×44 piksel olduğunu ve üstünü başka bir katmanın örtmediğini kontrol eder |
 
@@ -232,6 +232,22 @@ Not: Adres (`?q=`) en iyi canlı sitede denenir. Dosya olarak açınca (`file://
 | [ ] 16.9 | Zaman aşımını 2 sn yap ya da interneti kısa süre kes, ara | Özet satırında küçük, soluk "Tekrar dene (N)"; Perde arkası > Kaynaklar'da hatalı her satırda "Tekrar dene" |
 | [ ] 16.10 | İnternet geri gelince "Tekrar dene (N)" | Yalnızca hatalı kaynaklar sorulur (Sistem günlüğünde yalnızca onların istekleri); sonuçlar listeye eklenir; bağlantı kaybolur; İşlem Hattı'nda "Tekrar deneme" adımı |
 | [ ] 16.11 | Arka arkaya çok arama yap (GitHub hız sınırı) | GitHub satırında hata; "Tekrar dene (1) · 59 sn" pasif ve saniye saniye geri sayar; süre bitince tıklanabilir |
+
+## 17. Geldikçe gösterme ve önbellek, Aşama 2d
+
+| # | Adım | Beklenen |
+|---|---|---|
+| [ ] 17.1 | Yeni bir şey ara (ör. `yapay zeka`) | Sonuçlar tek seferde değil, kaynaklar cevap verdikçe gelir; özet satırında "23 sonuç · 3 kaynak bekleniyor" gibi canlı bir yazı |
+| [ ] 17.2 | Ararken hemen aşağı kaydır ve okumaya başla | Okuduğun sonuçlar yerinden oynamaz; yeni gelenler aşağıya eklenir |
+| [ ] 17.3 | Arama bitince sayfanın en üstüne dön | Liste puan sırasına göre son hâlini alır |
+| [ ] 17.4 | Perde arkası → Genel Bakış | "İlk sonuç süresi" kartı (ör. 300–500 ms) |
+| [ ] 17.5 | Aynı aramayı tekrar yap | Sonuçlar anında gelir; Kaynaklar'da her satırda gri "önbellek" etiketi ve "Önbellekten (az önce alındı); ağ isteği yapılmadı" notu; Zaman Çizelgesi'nde küçük boş işaretler |
+| [ ] 17.6 | Genel Bakış (önbellekli arama) | "Paralel hızlanma" ve "En hızlı kaynak" — ; altında "ağ isteği yok (hepsi önbellekten)" |
+| [ ] 17.7 | Başka bir şey ara, sonra tarayıcının **geri** tuşu | Önceki arama anında, önbellekten gelir |
+| [ ] 17.8 | ⋯ → **Yeniden ara (önbelleksiz)** | Bütün kaynaklar yeniden sorulur; "önbellek" etiketleri kaybolur |
+| [ ] 17.9 | Sekmeyi yenile (F5), aynı aramayı yap | Önbellek yenilemeden sonra da geçerli (sessionStorage) |
+| [ ] 17.10 | 10 dakika bekle, aynı aramayı yap | Kaynaklar ağdan yeniden sorulur |
+| [ ] 17.11 | Hata veren bir kaynakla aynı aramayı tekrarla | Yalnızca hata veren kaynak ağdan yeniden sorulur, diğerleri önbellekten gelir |
 
 ## Sonraki aşamalarda eklenecek maddeler
 

@@ -99,9 +99,17 @@ Her aşama ancak bunlar yapıldıktan sonra kapanır:
 - ✅ Adres okuma / yazma ve birleştirme saf fonksiyonlar: `js/share.js`, `js/retry.js`; 10 yeni test, toplam 156 test. Dokunma testi 110/110
 - ✅ 320–1920 piksel, iki dil, iki tema, hata ve "Tekrar dene" görünürken: taşma, üst üste binme ve kontrast sorunu yok
 
+### 2d: Geldikçe gösterme ve önbellek ✅
+- ✅ Her kaynak cevap verince sonuçları hemen listeye eklenir; en yavaş kaynak beklenmez. Özet satırı canlı: "23 sonuç · 3 kaynak bekleniyor"
+- ✅ Liste zıplamaz: sayfa aşağı kaydırılmışsa, bir sonuca odaklanılmışsa veya bir puan açıksa görülen sonuçlar yerinde kalır; yeniler puan sırasındaki yerine, görülen kısmın altına girer. Tam sıralama arama bitince, yalnızca liste zıplamayacaksa yapılır (okunuyorsa sayfanın en üstüne dönülünce)
+- ✅ Genel Bakış'ta "İlk sonuç süresi"; süre ölçümleri, puanlama ve tekilleştirme aynı; bitince sonuç normal aramayla birebir aynı
+- ✅ Önbellek (`js/cache.js`): kaynak + sadeleştirilmiş sorgu başına, yalnızca başarılı cevaplar; bellekte ve sessionStorage'da, 10 dakika, en çok 30 kayıt; sessionStorage yoksa yalnızca bellek
+- ✅ Önbellekten gelen kaynak Kaynaklar ve Zaman Çizelgesi'nde "önbellek" diye işaretli; ağ süresi gibi sayılmaz, paralel hızlanmaya girmez
+- ✅ Geri / ileri tuşu ve aynı aramayı tekrarlamak önbellekten anında gelir; ⋯ menüsünde "Yeniden ara (önbelleksiz)"; "Tekrar dene" ile gelen başarılı cevaplar da önbelleğe girer
+- ✅ Gerçek internette (390 px): ilk sonuç 461 ms, tamamı 1,78 sn; önbellekli tekrar 16 ms ("yapay zeka")
+- ✅ 14 yeni test, toplam 170 test; dokunma testi 110/110; 320–1920 piksel, iki dil, iki tema: taşma, üst üste binme ve kontrast sorunu yok
+
 ### Sıradakiler
-- ⬜ Sonuçların geldikçe gösterilmesi (en yavaş kaynak beklenmeden)
-- ⬜ Önbellek (aynı arama tekrarlanınca hızlı cevap)
 - ⬜ BM25 puanlaması
 - ⬜ Wikidata'da Türkçe arama
 - ⬜ Telefona yüklenebilir uygulama (PWA)

@@ -69,6 +69,8 @@
   <script src="../js/menu.js"></script>
   <script src="../js/share.js"></script>
   <script src="../js/retry.js"></script>
+  <script src="../js/cache.js"></script>
+  <script src="../js/stream.js"></script>
 
   <script>
   (function () {
@@ -1207,6 +1209,174 @@
       eq(I.translate('tr', 'retry.wait', { n: 1, s: 42 }), 'Tekrar dene (1) · 42 sn');
       eq(I.translate('tr', 'share.copied'), 'Kopyalandı');
       eq(I.translate('tr', 'nav.copyLink'), 'Bağlantıyı kopyala');
+    });
+
+    group('18. Önbellek ve geldikçe gösterme (cache.js, stream.js)',
+      'Önbellek sahte bir saat ve sahte bir depo ile sınanır. Geldikçe gösterme: ekrandaki sonuçların sırası korunur, yeniler puan sırasına göre araya girer; arama bitince sonuç normal aramayla birebir aynıdır.');
+
+    const SC = window.SourceCache, ST = window.Stream;
+    // Sahte sessionStorage (istenirse yazmayı reddeder)
+    function fakeStore(refuse) {
+      const m = new Map();
+      return { m, getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => { if (refuse) throw new Error('QuotaExceeded'); m.set(k, String(v)); }, removeItem: (k) => m.delete(k) };
+    }
+    function clockAt(ms) { const c = { t: ms }; c.now = () => c.t; return c; }
+    const answer = (n) => ({ items: [{ title: 'T' + n, url: 'https://x.org/' + n }], totalHits: n, http: 200, bytes: 100 + n });
+
+    test('Önbellek: kaynak + sadeleştirilmiş sorgu ile saklar ve bulur', () => {
+      const clk = clockAt(1000);
+      const c = SC.create({ storage: null, now: clk.now });
+      eq(SC.key('github', 'turing machine'), 'github|turing machine');
+      eq(c.get('github', 'turing machine'), null, 'boşken yok');
+      c.set('github', 'turing machine', answer(1));
+      eq(c.get('github', 'turing machine'), { v: answer(1), t: 1000 });
+      eq(c.get('wikidata', 'turing machine'), null, 'başka kaynak');
+      eq(c.get('github', 'turing'), null, 'başka sorgu');
+      const q = R.analyzeQuery('  TURİNG   Machine ').normalized;
+      eq(c.get('github', q) && c.get('github', q).v.totalHits, 1, 'büyük harf ve fazla boşluk aynı anahtar');
+    });
+    test('Önbellek: kopyasını saklar (sonradan değişen nesne önbelleği bozmaz)', () => {
+      const c = SC.create({ storage: null, now: clockAt(0).now });
+      const a = answer(2);
+      c.set('s', 'q', a);
+      a.items[0].title = 'DEĞİŞTİ';
+      eq(c.get('s', 'q').v.items[0].title, 'T2');
+    });
+    test('Önbellek: 10 dakika geçerli; süresi dolan kayıt silinir', () => {
+      const clk = clockAt(0);
+      const store = fakeStore();
+      const c = SC.create({ storage: store, now: clk.now });
+      c.set('s', 'q', answer(3));
+      clk.t = 10 * 60 * 1000 - 1;
+      ok(c.get('s', 'q'), '9:59.999 hâlâ geçerli');
+      clk.t = 10 * 60 * 1000;
+      eq(c.get('s', 'q'), null, '10:00 geçersiz');
+      eq(JSON.parse(store.getItem(SC.STORAGE_KEY)).length, 0, 'depodan da silinir');
+      eq(SC.TTL_MS, 600000);
+    });
+    test('Önbellek: en fazla 30 kayıt; en eskisi silinir; aynı anahtar tekrar yazılınca yenilenir', () => {
+      const clk = clockAt(0);
+      const c = SC.create({ storage: null, now: clk.now });
+      for (let i = 0; i < 31; i++) { clk.t = i; c.set('s', 'q' + i, answer(i)); }
+      eq(c.size(), 30);
+      eq(c.get('s', 'q0'), null, 'en eski gitti');
+      ok(c.get('s', 'q1') && c.get('s', 'q30'));
+      clk.t = 100; c.set('s', 'q1', answer(99));
+      eq(c.size(), 30, 'aynı anahtar çift olmaz');
+      clk.t = 101; c.set('s', 'yeni', answer(5));
+      ok(c.get('s', 'q1'), 'yenilenen kayıt en yeni sayılır');
+      eq(c.get('s', 'q2'), null, 'şimdi en eski bu');
+      eq(c.get('s', 'q1').v.totalHits, 99);
+    });
+    test('Önbellek: sessionStorage\'da kalır; sayfa yeniden açılınca okunur; bozuk veri yok sayılır', () => {
+      const clk = clockAt(5000);
+      const store = fakeStore();
+      SC.create({ storage: store, now: clk.now }).set('wikidata', 'kedi', answer(7));
+      clk.t = 6000;
+      const again = SC.create({ storage: store, now: clk.now });
+      eq(again.get('wikidata', 'kedi'), { v: answer(7), t: 5000 });
+      store.setItem(SC.STORAGE_KEY, '{bozuk');
+      eq(SC.create({ storage: store, now: clk.now }).size(), 0, 'bozuk veri → boş önbellek, hata yok');
+      store.setItem(SC.STORAGE_KEY, JSON.stringify([{ k: 1 }, null, { k: 'a|b', t: 5500, v: answer(1) }]));
+      eq(SC.create({ storage: store, now: clk.now }).keys(), ['a|b'], 'yalnızca düzgün kayıtlar');
+    });
+    test('Önbellek: depo yoksa ya da yazmayı reddederse sessizce yalnızca bellek', () => {
+      const c = SC.create({ storage: fakeStore(true), now: clockAt(0).now });
+      eq(c.set('s', 'q', answer(1)), true, 'hata fırlatmaz');
+      ok(c.get('s', 'q'), 'bellekte var');
+      const d = SC.create({ storage: null });
+      d.set('s', 'q', answer(1));
+      ok(d.get('s', 'q'));
+      const ss = SC.sessionStore();
+      ok(ss === null || typeof ss.getItem === 'function', 'sessionStorage ya da null');
+    });
+    test('Önbellekten gelen sonuç ağdan gelenle aynı puanı alır', () => {
+      const qa = R.analyzeQuery('turing machine');
+      const items = [
+        { title: 'Turing machine', url: 'https://en.wikipedia.org/wiki/Turing_machine', snippet: 'A Turing machine is a model of computation', metaParts: [{ key: 'meta.words', params: { n: 9000 } }] },
+        { title: 'Alan Turing', url: 'https://x.org/alan', snippet: '' }
+      ];
+      const c = SC.create({ storage: fakeStore(), now: clockAt(0).now });
+      c.set('wiki', qa.normalized, { items });
+      const back = SC.create({ storage: fakeStore(), now: clockAt(0).now });   // boş: doğrudan JSON gidiş-dönüşü de dene
+      const fromCache = c.get('wiki', qa.normalized).v.items;
+      eq(fromCache, JSON.parse(JSON.stringify(items)), 'aynı veri');
+      const sc = (list) => list.map((it, i, arr) => R.scoreResult(it, qa, i, arr.length));
+      eq(sc(fromCache), sc(items), 'aynı puan ve puan dökümü');
+      eq(back.size(), 0);
+    });
+
+    // Geldikçe gösterme: sonuç nesnesi
+    const it = (url, score, rank) => ({ url, score, rank: rank || 1 });
+    const k = (x) => x.url;
+    test('Geldikçe: okunmuyorsa yeni sonuç puan sırasındaki yerine girer', () => {
+      const shown = ['a', 'c'];
+      const items = [it('a', 90), it('b', 80), it('c', 70), it('d', 60)];
+      eq(ST.place(shown, items, 0, k).map(k), ['a', 'b', 'c', 'd']);
+      eq(ST.place([], items, 0, k).map(k), ['a', 'b', 'c', 'd'], 'ilk çizim tam sıralı');
+    });
+    test('Geldikçe: okunan kısmın üstüne hiçbir şey girmez; yeni sonuç onun altına girer', () => {
+      const shown = ['a', 'b', 'c', 'd'];
+      const items = [it('x', 99), it('a', 90), it('b', 80), it('y', 75), it('c', 70), it('d', 60)];
+      eq(ST.place(shown, items, 2, k).map(k), ['a', 'b', 'x', 'y', 'c', 'd'], 'ilk 2 sonuç yerinde');
+      eq(ST.place(shown, items, 99, k).map(k), ['a', 'b', 'c', 'd', 'x', 'y'], 'hepsi korunuyorsa sona eklenir');
+    });
+    test('Geldikçe: ekrandaki sonuçların sırası, puanı değişse bile korunur', () => {
+      const items = [it('c', 95), it('a', 90), it('b', 80)];   // c başka kaynaktan daha yüksek puanla geldi (tekilleştirme)
+      eq(ST.place(['a', 'b', 'c'], items, 0, k).map(k), ['a', 'b', 'c']);
+      ok(!ST.sameOrder(ST.place(['a', 'b', 'c'], items, 0, k), items, k), 'tam sıralama arama bitince yapılır');
+    });
+    test('Geldikçe: eşit puanda kaynaktaki sıra (normal aramayla aynı kural)', () => {
+      eq(ST.place(['a'], [it('a', 50, 1), it('b', 50, 2)], 0, k).map(k), ['a', 'b']);
+      eq(ST.place(['b'], [it('a', 50, 1), it('b', 50, 2)], 0, k).map(k), ['a', 'b']);
+      eq([it('b', 50, 2), it('a', 50, 1), it('c', 70, 3)].sort(ST.compare).map(k), ['c', 'a', 'b']);
+    });
+    test('Geldikçe: kaynaklar hangi sırayla gelirse gelsin, bitince sonuç normal aramayla birebir aynı', () => {
+      const qa = R.analyzeQuery('turing machine');
+      const mk = (id, list) => rec(id, 'ok', list.map((x, i, arr) => { const s = R.scoreResult(x, qa, i, arr.length); return { ...x, score: s.score, breakdown: s.breakdown }; }));
+      const A = mk('a', [{ title: 'Turing machine', url: 'https://en.wikipedia.org/wiki/Turing_machine', snippet: 'model' }, { title: 'Cats', url: 'https://cats.org' }]);
+      const B = mk('b', [{ title: 'Turing machine simulator', url: 'http://en.wikipedia.org/wiki/Turing_machine/' }, { title: 'Universal Turing machine', url: 'https://u.org' }]);
+      const C = mk('c', [{ title: 'Machine learning', url: 'https://ml.org' }, { title: 'Turing', url: 'https://t.org' }]);
+      const active = [A, B, C];
+      // Normal arama: hepsi gelince, kaynak sırasıyla birleştir
+      const normal = RT.combine(active, R);
+      [[C, A, B], [B, C, A], [A, B, C]].forEach((arrival) => {
+        const done = {};
+        let screen = [];
+        arrival.forEach((r) => {
+          done[r.src.id] = r;
+          const so = active.filter((x) => done[x.src.id]);              // app.js: kaynak sırasıyla birleştirir
+          const live = RT.combine(so, R);
+          screen = ST.place(screen.map(keyOf2), live.unique, 0, keyOf2);
+          eq(ST.waiting(active.map((x) => x.src), done), active.length - so.length);
+        });
+        const final = RT.combine(active.filter((x) => done[x.src.id]), R);
+        eq(final.unique.map((x) => [x.url, x.score, x.alsoIn]), normal.unique.map((x) => [x.url, x.score, x.alsoIn]), 'veri birebir aynı');
+        eq(final.relevant, normal.relevant);
+        eq(ST.place(screen.map(keyOf2), final.unique, 0, keyOf2).length, normal.unique.length, 'ekranda eksik ya da fazla sonuç yok');
+      });
+    });
+    const keyOf2 = (x) => R.normalizeUrl(x.url);
+    test('Önbellekten gelen kaynak ağ sürelerine ve paralel hızlanmaya sayılmaz', () => {
+      const recs = [rec('a', 'ok', [], { start: 0, end: 300 }), rec('b', 'ok', [], { start: 0, end: 0.2, cached: true }), rec('c', 'ok', [], { start: 0, end: 500 })];
+      const c = RT.combine(recs, R);
+      eq(c.sumDur, 800);
+      eq(c.fastest.src.id, 'a', 'en hızlı kaynak önbellekten gelen değil');
+      eq(c.slowest.src.id, 'c');
+      eq(c.okCount, 3, 'önbellekten gelen başarılı sayılır');
+      const all = RT.combine([rec('b', 'ok', [], { cached: true })], R);
+      eq([all.sumDur, all.fastest, all.slowest], [0, undefined, undefined], 'hepsi önbellekten: ağ süresi yok');
+    });
+    test('Yeni metinler iki dilde; canlı özet satırı', () => {
+      ['nav.searchFresh', 'results.liveN', 'results.liveWait', 'cache.ageNow', 'cache.ageMin', 'badge.cache', 'legend.cache', 'tip.cached', 'tip.cacheNote',
+        'src.cachedNote', 'kpi.firstResult', 'kpi.firstResultSub', 'kpi.fromCache', 'kpi.noNetwork', 'log.cacheHit'].forEach((key) => {
+        ok(EN[key] && TR[key] && JSON.stringify(EN[key]) !== JSON.stringify(TR[key]), key);
+      });
+      eq(I.translate('tr', 'results.liveN', { n: 23 }) + ' · ' + I.translate('tr', 'results.liveWait', { n: 3 }), '23 sonuç · 3 kaynak bekleniyor');
+      eq(I.translate('en', 'results.liveN', { n: 1 }) + ' · ' + I.translate('en', 'results.liveWait', { n: 1 }), '1 result · waiting for 1 source');
+      eq(I.translate('en', 'results.liveWait', { n: 3 }), 'waiting for 3 sources');
+      eq(I.translate('tr', 'nav.searchFresh'), 'Yeniden ara (önbelleksiz)');
+      eq(I.translate('tr', 'kpi.firstResult'), 'İlk sonuç süresi');
     });
 
     // ---------------- Çalıştır ve göster ----------------

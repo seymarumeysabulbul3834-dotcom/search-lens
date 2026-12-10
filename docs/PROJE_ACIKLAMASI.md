@@ -160,8 +160,10 @@ search-lens/
 ├── js/menu.js        ~110 satır  Açılır menüler (⋯, "More ▾", "Filter"): aç / kapat, Esc, dışarı tıklama, ↑ ↓
 ├── js/share.js       ~95 satır   Paylaşılabilir link: adresteki ?q= okuma / yazma, bağlantıyı kopyalama
 ├── js/retry.js       ~80 satır   "Tekrar dene": hangi kaynaklar yeniden sorulur, cevapları birleştirme (saf mantık)
-├── js/app.js         ~1075 satır Akışı yöneten ana dosya + ekrana çizim
-├── tests/index.html              Tarayıcıda çalışan otomatik testler (156 test)
+├── js/cache.js       ~105 satır  Önbellek: kaynak + sadeleştirilmiş sorgu başına cevap; 10 dakika, en çok 30 kayıt (saf mantık)
+├── js/stream.js      ~60 satır   Geldikçe gösterme: yeni sonucun ekranda nereye gireceği, liste zıplamadan (saf mantık)
+├── js/app.js         ~1275 satır Akışı yöneten ana dosya + ekrana çizim
+├── tests/index.html              Tarayıcıda çalışan otomatik testler (170 test)
 ├── tests/dokunma-testi.py        Telefon dokunma testi: düğmelere parmakla dokunur gibi dener (110 kontrol)
 ├── README.md                     GitHub'daki tanıtım sayfası
 ├── LICENSE                       MIT lisansı: başkaları kodu kullanabilir, adını korumak şartıyla
@@ -502,6 +504,11 @@ Ekran daraldıkça düzen kendini ayarlıyor (responsive tasarım):
 **Link.** Arama yapılınca adres `index.html?q=turing+machine` olur. Bunu `history.pushState` yapar: sayfa yeniden yüklenmez, yalnızca adres çubuğu ve tarayıcı geçmişi değişir. Türkçe harfler adreste kodlanır (`yazılım` → `yaz%C4%B1l%C4%B1m`). Böyle bir adresle açılan sayfa aramayı kendiliğinden başlatır. Tarayıcının geri / ileri tuşları `popstate` olayını tetikler; o zaman adresteki arama (ya da ana sayfa) gösterilir ve geçmişe yeni kayıt eklenmez. Dil ve tema adresi değiştirmez. Sayfa dosya olarak (`file://`) açıldığında tarayıcı adres yazmayı reddederse hata yakalanır ve bu adım sessizce atlanır.
 
 **Tekrar dene.** Yalnızca hata veren veya zaman aşımına uğrayan kaynaklar yeniden sorulur; cevap vermiş kaynaklara yeni istek gitmez. Yeni cevaplar eski hatalı kayıtların yerine konur (`Retry.mergeRecs`), sonra normal aramadaki adımların aynısı yapılır: birleştirme, tekilleştirme, puana göre sıralama (`Retry.combine`). Puanlar yeniden hesaplanmaz; her sonuç, kendi kaynağı cevap verdiğinde aldığı puanı korur. İşlem Hattı'na "Retry" adımı eklenir; Zaman Çizelgesi'nde yeniden denenen kaynak, gerçekten sorulduğu anda görünür. GitHub "çok fazla istek" (hız sınırı) derse düğme 60 saniye pasif kalır ve kalan süreyi yazar.
+
+### Geldikçe gösterme ve önbellek (Aşama 2d)
+**Geldikçe gösterme.** Her kaynak cevap verince, o ana kadar gelen bütün cevaplar normal aramadaki adımlarla birleştirilir (aynı tekilleştirme, aynı puanlar) ve ekrana konur; en yavaş kaynak beklenmez. Özet satırı canlıdır: "23 sonuç · 3 kaynak bekleniyor". Ekrandaki kartlar yeniden çizilmez, yerinde kalır; yeni sonuç puan sırasındaki yerine girer. Kullanıcı okuyorsa (sayfa aşağı kaydırılmışsa, bir sonuca odaklanılmışsa veya bir "Neden N puan?" açıksa) ekranda ve üstünde olan sonuçların üstüne hiçbir şey girmez (`Stream.place`). Tam sıralama arama bitince yapılır; kullanıcı okuyorsa, sayfanın en üstüne dönene kadar bekler. Bittiğinde sonuçlar normal aramayla birebir aynıdır. Genel Bakış'taki **İlk sonuç süresi**, Enter'dan ilk sonuçların gelmesine kadar geçen süredir.
+
+**Önbellek.** Her kaynağın başarılı cevabı "kaynak + sadeleştirilmiş sorgu" anahtarıyla (ör. `github|turing machine`) 10 dakika saklanır; en çok 30 kayıt tutulur, en eskisi silinir. Bellekte ve `sessionStorage`'da durur (sekme yenilenince kalır, yeni sekme boş başlar; tarayıcı izin vermezse yalnızca bellek). Hata veren kaynak saklanmaz, her seferinde yeniden sorulur. Saklanan şey kaynağın kendi cevabıdır (puanlamadan önceki sonuçlar); puan aynı fonksiyonla yeniden hesaplanır, bu yüzden önbellekten gelen sonuç ağdan gelenle aynı puanı alır. Önbellekten gelen kaynak Kaynaklar sekmesinde gri "önbellek" etiketiyle, Zaman Çizelgesi'nde küçük boş bir işaretle gösterilir; ağ süresi gibi sayılmaz: paralel hızlanmaya, en hızlı / en yavaş kaynağa girmez. ⋯ menüsündeki **Yeniden ara (önbelleksiz)** bütün kaynakları ağdan yeniden sorar. "Tekrar dene" ile gelen başarılı cevaplar da önbelleğe girer.
 
 ### Sistem günlüğündeki renkler
 - **Açık renk:** genel bilgi (sorgu analizi, birleştirme, sıralama)
