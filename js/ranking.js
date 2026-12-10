@@ -149,6 +149,29 @@
     return { score, breakdown };
   }
 
+  /**
+   * Phase 2e: Wikidata tells which name matched the search ("match"). When it
+   * differs from the title (more than letters / accents), it is returned here.
+   */
+  function matchedNameOf(item) {
+    const m = item && item.matchedName;
+    if (!m) return null;
+    return tokenize(m).join(' ') === tokenize(item.title).join(' ') ? null : m;
+  }
+
+  /**
+   * scoreResult, but a result with a different matched name is scored with that
+   * name as its title too, and keeps the higher of the two scores.
+   * Results without a matched name get exactly scoreResult's score.
+   */
+  function scoreWithMatch(item, qa, positionInSource, sourceCount) {
+    const base = scoreResult(item, qa, positionInSource, sourceCount);
+    const m = matchedNameOf(item);
+    if (!m) return base;
+    const alt = scoreResult({ ...item, title: m }, qa, positionInSource, sourceCount);
+    return alt.score > base.score ? { ...alt, matchedUsed: m } : base;
+  }
+
   /** Simplifies a URL so results pointing to the same page can be merged */
   function normalizeUrl(url) {
     try {
@@ -181,7 +204,7 @@
 
   const RELEVANT_THRESHOLD = 50;
 
-  const api = { foldText, tokenize, analyzeQuery, editDistance, termMatch, scoreResult, normalizeUrl, dedupe, RELEVANT_THRESHOLD };
+  const api = { foldText, tokenize, analyzeQuery, editDistance, termMatch, scoreResult, matchedNameOf, scoreWithMatch, normalizeUrl, dedupe, RELEVANT_THRESHOLD };
   global.Ranking = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -191,9 +191,10 @@
   /** Scores the results of one source (the same for an answer from the network or from the cache) */
   function scoreItems(list, src, qa) {
     return list.map((it, i, arr) => {
-      const sc = R.scoreResult(it, qa, i, arr.length);
+      const sc = R.scoreWithMatch(it, qa, i, arr.length);   // = scoreResult unless Wikidata matched another name
       return { ...it, sourceId: src.id, sourceName: src.name, color: src.color, rank: i + 1, score: sc.score, breakdown: sc.breakdown,
-        classicScore: sc.score, classicBreakdown: sc.breakdown };   // Phase 2e: kept for switching back from BM25
+        matchedUsed: sc.matchedUsed, classicScore: sc.score, classicBreakdown: sc.breakdown,   // Phase 2e: kept for switching back from BM25
+        classicMatched: sc.matchedUsed };
     });
   }
 
@@ -207,9 +208,9 @@
     const items = recs.flatMap((r) => r.items || []);
     if (state.method === 'bm25') {
       const res = window.BM25.scoreAll(items, qa, R);
-      items.forEach((it, i) => { it.score = res[i].score; it.raw = res[i].raw; it.breakdown = res[i].breakdown; it.method = 'bm25'; });
+      items.forEach((it, i) => { it.score = res[i].score; it.raw = res[i].raw; it.breakdown = res[i].breakdown; it.matchedUsed = res[i].matchedUsed; it.method = 'bm25'; });
     } else {
-      items.forEach((it) => { it.score = it.classicScore; delete it.raw; it.breakdown = it.classicBreakdown; it.method = 'classic'; });
+      items.forEach((it) => { it.score = it.classicScore; delete it.raw; it.breakdown = it.classicBreakdown; it.matchedUsed = it.classicMatched; it.method = 'classic'; });
     }
   }
 
@@ -1049,6 +1050,7 @@
           <a class="r-title" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(titleText(x))}</a>
           <button type="button" class="score ${scoreTone(x.score)}" aria-expanded="${open}" aria-controls="${id}" aria-label="${esc(t('results.why', { n: x.score }))}" title="${esc(t('results.scoreTitle'))}">${x.score}</button>
         </div>
+        ${R.matchedNameOf(x) ? `<p class="r-match">${esc(t('results.matchedName'))} <span${x.matchedLang ? ` lang="${esc(x.matchedLang)}"` : ''}>${esc(x.matchedName)}</span></p>` : ''}
         ${x.snippet ? `<p class="r-snippet">${highlight(snippetText(x), L.qa)}</p>` : ''}
         <div class="r-meta">
           <span>${esc(t('results.sourceRank', { n: x.rank }))}</span>
@@ -1066,6 +1068,7 @@
                 <td class="muted small">${esc(b.detailKey ? t(b.detailKey, b.numParams ? numParams(b.params) : b.params) : b.detail)}</td>
               </tr>`).join('')}
           </table>
+          ${x.matchedUsed ? `<p class="why-note muted small">${esc(t('score.matchedUsed', { name: x.matchedUsed }))}</p>` : ''}
           ${x.method === 'bm25' ? `<p class="why-note muted small">${esc(t('bm25.note'))}</p>` : ''}
         </div>`;
     if (focus) { const f = li.querySelector(focus); if (f) f.focus({ preventScroll: true }); }

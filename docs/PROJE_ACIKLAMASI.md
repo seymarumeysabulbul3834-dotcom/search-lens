@@ -164,7 +164,7 @@ search-lens/
 ├── js/cache.js       ~105 satır  Önbellek: kaynak + sadeleştirilmiş sorgu başına cevap; 10 dakika, en çok 30 kayıt (saf mantık)
 ├── js/stream.js      ~60 satır   Geldikçe gösterme: yeni sonucun ekranda nereye gireceği, liste zıplamadan (saf mantık)
 ├── js/app.js         ~1275 satır Akışı yöneten ana dosya + ekrana çizim
-├── tests/index.html              Tarayıcıda çalışan otomatik testler (186 test)
+├── tests/index.html              Tarayıcıda çalışan otomatik testler (193 test)
 ├── tests/dokunma-testi.py        Telefon dokunma testi: düğmelere parmakla dokunur gibi dener (110 kontrol)
 ├── README.md                     GitHub'daki tanıtım sayfası
 ├── LICENSE                       MIT lisansı: başkaları kodu kullanabilir, adını korumak şartıyla
@@ -434,6 +434,9 @@ Ekranda her sonucun altında **"Why 86 points?"** yazısına tıklayınca bu tab
 - **Türkçe:** Kelime eşleşmesi klasik puandakiyle aynıdır (`termMatch`). Harf katlama, ek eşleşmesi ve yazım hatası payı korunur. Örneğin "kediler" kelimesi "kedi" terimi için 0,75 kez sayılır.
 - **0–100'e çevirme:** Ortalama uzunlukta bir başlıkta her terim bir kez geçerse 100 puan verilir; üstü 100 sayılır. Böylece "≥ 50 ilgili" eşiği iki yöntemde de anlamlıdır. Eşit puanlılar ham BM25 değerine göre sıralanır.
 - **"Neden N puan?"** tablosu BM25'te terim terim çalışır: başlıkta ve açıklamada kaç kez geçtiği, nadirlik ve uzunluk etkisi.
+
+### Wikidata'nın eşleşen adı (Aşama 2e)
+Wikidata cevabında sonucun **hangi adla bulunduğu** yazar (`match`). Türkçe arayüzde "Turing machine" arayınca başlık "Turing makinesi" gelir ama eşleşen ad "Turing machine"dır. Bu ad başlıktan farklıysa (yalnızca harf/şapka farkı sayılmaz) `ranking.js` → `scoreWithMatch()` sonucu bir de bu adı başlık sayarak puanlar ve **yüksek olanı** alır. `scoreResult()` değişmedi; eşleşen adı olmayan sonuçlar aynen eski puanını alır. BM25'te de başlık alanı, sorgu terimlerini daha çok içeren ad olur. Sonucun altında küçük gri bir satır "eşleşen ad: …" diye gösterilir; "Neden N puan?" tablosunda da bir not çıkar.
 
 Gerçek aramalarda iki yöntemin karşılaştırması ve hangisinin varsayılan olması gerektiğine dair öneri: [PUANLAMA_KARSILASTIRMA.md](PUANLAMA_KARSILASTIRMA.md).
 

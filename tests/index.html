@@ -1517,6 +1517,72 @@
       eq(I.translate('tr', 'scoring.classic'), 'Klasik');
     });
 
+    group('21. Arama kalitesi: Wikidata\'nın eşleşen adı (sources.js, ranking.js)',
+      'Wikidata, sonucu hangi adla bulduğunu "match" alanında söyler. Bu ad başlıktan farklıysa sonuç bir de o adla puanlanır, yüksek olan alınır. Eşleşen adı olmayan sonuçların puanı scoreResult ile birebir aynıdır.');
+
+    // Türkçe arayüzde "Turing machine" araması: Wikidata'nın gerçek cevabının kısaltılmışı
+    const wdTuring = { search: [
+      { id: 'Q163310', label: 'Turing makinesi', description: 'soyut hesaplama makinesi', concepturi: 'http://www.wikidata.org/entity/Q163310',
+        match: { type: 'alias', language: 'en', text: 'Turing machine' } },
+      { id: 'Q99', label: 'Turing machine gallery', description: 'Wikimedia gallery', match: { type: 'label', language: 'en', text: 'Turing machine gallery' } },
+      { id: 'Q7', label: 'yapay zekâ', description: 'zeki davranış', match: { type: 'label', language: 'tr', text: 'yapay zeka' } },
+      { id: 'Q8', label: 'Başka' }
+    ] };
+
+    test('Wikidata cevabı: eşleşen ad başlıktan farklıysa saklanır (adıyla ve diliyle)', () => {
+      const it = src('wikidata').parse(wdTuring).items;
+      eq(it[0].title, 'Turing makinesi', 'başlık değişmez');
+      eq([it[0].matchedName, it[0].matchedLang], ['Turing machine', 'en']);
+      eq(it[1].matchedName, undefined, 'başlıkla aynı → saklanmaz');
+      eq(it[3].matchedName, undefined, 'match alanı yok');
+    });
+    test('matchedNameOf: yalnızca harf / şapka farkı sayılmaz', () => {
+      const it = src('wikidata').parse(wdTuring).items;
+      eq(R.matchedNameOf(it[0]), 'Turing machine');
+      eq(R.matchedNameOf(it[2]), null, '"yapay zeka" = "yapay zekâ"');
+      eq(R.matchedNameOf({ title: 'Apple' }), null, 'başka kaynak');
+      eq(R.matchedNameOf({ title: 'Apple', matchedName: 'APPLE' }), null, 'büyük / küçük harf');
+    });
+    test('"Turing machine" (Türkçe arayüz): eşleşen adla yeniden yüksek puan', () => {
+      const it = src('wikidata').parse(wdTuring).items[0];
+      const qa = R.analyzeQuery('Turing machine');
+      const base = R.scoreResult(it, qa, 0, 10);
+      const sc = R.scoreWithMatch(it, qa, 0, 10);
+      ok(base.score < 50, 'yalnızca başlıkla düşük: ' + base.score);
+      ok(sc.score >= 75, 'eşleşen adla: ' + sc.score);   // Türkçe açıklamada terim yok: 45 + 15 + 10 + 10 = 80
+      eq(sc.matchedUsed, 'Turing machine');
+      eq(sc.score, R.scoreResult({ ...it, title: 'Turing machine' }, qa, 0, 10).score, 'eşleşen ad başlık gibi puanlanır');
+    });
+    test('Başlık daha iyiyse başlığın puanı kalır', () => {
+      const it = { title: 'Turing machine', snippet: '', matchedName: 'Turing makinesi' };
+      const qa = R.analyzeQuery('Turing machine');
+      const sc = R.scoreWithMatch(it, qa, 0, 10);
+      eq(sc, R.scoreResult(it, qa, 0, 10));
+      eq(sc.matchedUsed, undefined);
+    });
+    test('Eşleşen adı olmayan sonuçlarda puan scoreResult ile birebir aynı (klasik puan değişmedi)', () => {
+      const qa = R.analyzeQuery('The history of Turing machines');
+      [{ title: 'Universal Turing machine', snippet: 'A Turing machine is a model' }, { title: 'Alan Turing', snippet: '' },
+       { title: 'yapay zekâ', snippet: 'x', matchedName: 'yapay zeka' }].forEach((it, i) =>
+        eq(R.scoreWithMatch(it, qa, i, 5), R.scoreResult(it, qa, i, 5), it.title));
+    });
+    test('BM25 de eşleşen adı başlık alanı olarak kullanır', () => {
+      const items = src('wikidata').parse(wdTuring).items.concat(filler(6));
+      const qa = R.analyzeQuery('Turing machine');
+      const withM = BM.scoreAll(items, qa, R)[0];
+      const without = BM.scoreAll(items.map(({ matchedName, ...x }) => x), qa, R)[0];
+      ok(withM.score > without.score, without.score + ' → ' + withM.score);
+      ok(withM.score >= 85, 'BM25: ' + withM.score);
+      eq(withM.matchedUsed, 'Turing machine');
+      eq(BM.scoreAll(items, qa, R)[1].matchedUsed, undefined, 'eşleşen adı başlıkla aynı olan');
+    });
+    test('Yeni metinler iki dilde: "eşleşen ad" satırı ve puan açıklaması', () => {
+      eq(I.translate('tr', 'results.matchedName'), 'eşleşen ad:');
+      eq(I.translate('en', 'results.matchedName'), 'matched name:');
+      ok(I.translate('tr', 'score.matchedUsed', { name: 'Turing machine' }).includes('“Turing machine”'), 'tr');
+      ok(I.translate('en', 'score.matchedUsed', { name: 'Turing machine' }).includes('“Turing machine”'), 'en');
+    });
+
     // ---------------- Çalıştır ve göster ----------------
     let pass = 0, fail = 0;
     const box = document.getElementById('groups');

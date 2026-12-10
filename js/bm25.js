@@ -62,7 +62,17 @@
    */
   function scoreAll(items, qa, R) {
     const terms = Array.from(new Set(qa.terms || []));
-    const docs = (items || []).map((it) => ({ t: R.tokenize(it.title), s: R.tokenize(it.snippet) }));
+    // Title field: the title, or the matched name (Wikidata) when that carries more query terms
+    const docs = (items || []).map((it) => {
+      const d = { t: R.tokenize(it.title), s: R.tokenize(it.snippet), m: null };
+      const m = R.matchedNameOf ? R.matchedNameOf(it) : null;
+      if (m) {
+        const mt = R.tokenize(m);
+        const hits = (ws) => terms.reduce((a, term) => a + freq(term, ws, R), 0);
+        if (hits(mt) > hits(d.t)) { d.t = mt; d.m = m; }
+      }
+      return d;
+    });
     const N = docs.length;
     if (!N) return [];
     const avgT = docs.reduce((a, d) => a + d.t.length, 0) / N || 1;
@@ -92,7 +102,7 @@
         };
       });
       const score = ref ? Math.round(Math.min(100, (100 * raw) / ref)) : 0;
-      return { score, raw, breakdown };
+      return d.m ? { score, raw, breakdown, matchedUsed: d.m } : { score, raw, breakdown };
     });
   }
 

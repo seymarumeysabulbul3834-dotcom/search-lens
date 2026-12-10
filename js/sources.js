@@ -107,7 +107,11 @@
           url: r.concepturi || `https://www.wikidata.org/wiki/${r.id}`,
           snippet: cleanText(r.description || ''),
           meta: `ID: ${r.id}`,
-          metaParts: [{ key: 'meta.id', params: { id: r.id } }]
+          metaParts: [{ key: 'meta.id', params: { id: r.id } }],
+          // The name that actually matched the search (e.g. the English label
+          // "Turing machine" while the title is the Turkish "Turing makinesi")
+          ...(r.match && r.match.text && r.match.text !== (r.label || r.id)
+            ? { matchedName: cleanText(r.match.text), matchedLang: r.match.language || '' } : {})
         }))
       })
     },
