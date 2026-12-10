@@ -111,7 +111,7 @@ End-to-end tests in `tests/e2e/` (Python 3 and Google Chrome, no internet: sampl
 
 Run one: `python tests/e2e/onizleme.py`. Current status: **171 / 171 checks pass** (40 + 34 + 12 + 22 + 15 + 22 + 26).
 
-**Everything with one command:** `python tests/hepsini-calistir.py` runs the unit tests, the touch test, the layout test and every end-to-end test one after another and prints one summary (about 12 minutes; `--hizli` skips the layout test, about 3 minutes). Exit code 0 = everything passed.
+**Everything with one command:** `python tests/hepsini-calistir.py` runs the unit tests, the touch test, the layout test and every end-to-end test one after another and prints one summary (about 15 minutes; `--hizli` skips the layout test, about 3 minutes). Exit code 0 = everything passed.
 
 ## Sources (free, no API key required)
 

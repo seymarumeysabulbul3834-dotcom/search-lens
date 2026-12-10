@@ -43,7 +43,7 @@ def script(path, *args):
     text = out.stdout.decode('utf-8', 'replace') + out.stderr.decode('utf-8', 'replace')
     last = [l.strip() for l in text.splitlines() if re.search(r'\d+/\d+ (checks|screens) passed', l)]
     fails = [l.strip() for l in text.splitlines() if 'FAIL' in l or 'Traceback' in l or 'Error' in l][:15]
-    summary = last[-1].replace(' passed', '') if last else 'no summary line'
+    summary = last[-1].split(' · ')[0].replace(' passed', '') if last else 'no summary line'
     return out.returncode == 0 and bool(last), summary, fails
 
 

@@ -17,7 +17,7 @@
 
 // Change this on every release: the browser then sees a new service worker and the
 // page shows "New version ready · Reload".
-const VERSION = '2026-12-10';
+const VERSION = '2026-12-10-v1.4';
 const CACHE = 'searchlens-site-' + VERSION;
 
 // Saved when installed, so the first offline visit works too
