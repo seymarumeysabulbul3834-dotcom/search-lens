@@ -112,9 +112,11 @@ Her aşama ancak bunlar yapıldıktan sonra kapanır:
 
 **2c ve 2d, v1.2 olarak yayınlandı:** `main` dalına fast-forward ile birleştirildi, `v1.2` sürüm etiketi verildi ("SearchLens v1.2: paylaşılabilir link, tekrar dene, geldikçe gösterme, önbellek"). 170 otomatik test ve dokunma testi (110 kontrol) `main` üzerinde de geçiyor. Aşama 2'nin aşağıdaki maddeleri sürüyor.
 
+### 2e: Arama kalitesi ⏳
+- ✅ Wikidata'da Türkçe arama: arayüz Türkçeyse veya sorguda Türkçe harf (çğıöşü) varsa Wikidata `language=tr&uselang=tr` ile sorulur, yoksa İngilizce. Önbellekte Türkçe ve İngilizce cevaplar ayrı durur (`wikidata@tr`, `wikidata@en`). Diğer 7 kaynak değişmedi. Gerçek internette: "yapay zeka" ve "kuantum bilgisayar" için Türkçe kavramlar ilk sıraya geldi (ör. "kuantum bilgisayarı", 26 → 94 puan); Türkçe arayüzde İngilizce "Turing machine" aranınca ana kavram "Turing makinesi" etiketiyle geldiği için puanı 90'dan 33'e düştü (bilinen yan etki)
+- ⬜ BM25 puanlaması (seçenek olarak)
+
 ### Sıradakiler
-- ⬜ BM25 puanlaması
-- ⬜ Wikidata'da Türkçe arama
 - ⬜ Telefona yüklenebilir uygulama (PWA)
 
 ## Aşama 3: Akıllı arama ⬜

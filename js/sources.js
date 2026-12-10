@@ -7,7 +7,9 @@
      host      : server the request goes to
      color     : its colour in charts
      note      : short description
-     buildUrl  : (query) → request URL
+     buildUrl  : (query, ctx) → request URL   (ctx = { uiLang }; only Wikidata uses it)
+     cacheVariant (optional): (query, ctx) → a word added to the cache key
+                 (Wikidata: the language it was asked in, so "tr" and "en" answers are kept apart)
      parse     : (JSON response) → { items: [...], totalHits, serverMs }
 
    All of them are free, need no API key and can be called straight from
@@ -32,6 +34,17 @@
   }
 
   const enc = encodeURIComponent;
+
+  /**
+   * Phase 2e: the language Wikidata is asked in.
+   *   Turkish interface, or a Turkish letter in the query (ç ğ ı ö ş ü, also capital) → 'tr'
+   *   otherwise → 'en'
+   * In Turkish, Wikidata searches Turkish labels and aliases first and writes the
+   * descriptions in Turkish; without a Turkish label it falls back to other languages.
+   */
+  function wikidataLang(query, uiLang) {
+    return uiLang === 'tr' || /[çğıöşüÇĞİÖŞÜ]/.test(String(query || '')) ? 'tr' : 'en';
+  }
   const fmtNum = (n) => (typeof n === 'number' ? n.toLocaleString('en-US') : n);
   /** English fallback text with correct singular/plural: plural(1, 'answer') → "1 answer" */
   const plural = (n, word) => `${fmtNum(n)} ${word}${n === 1 ? '' : 's'}`;
@@ -81,9 +94,12 @@
     {
       id: 'wikidata', name: 'Wikidata', host: 'www.wikidata.org', color: '#00927F',
       note: 'Knowledge base of concepts/entities (wbsearchentities)', noteKey: 'source.wikidataNote',
-      buildUrl: (q) =>
-        `https://www.wikidata.org/w/api.php?action=wbsearchentities&search=${enc(q)}` +
-        `&language=en&uselang=en&limit=10&format=json&origin=*`,
+      buildUrl: (q, ctx) => {
+        const lang = wikidataLang(q, ctx && ctx.uiLang);
+        return `https://www.wikidata.org/w/api.php?action=wbsearchentities&search=${enc(q)}` +
+          `&language=${lang}&uselang=${lang}&limit=10&format=json&origin=*`;
+      },
+      cacheVariant: (q, ctx) => wikidataLang(q, ctx && ctx.uiLang),
       parse: (d) => ({
         totalHits: null,
         items: (d?.search || []).map((r) => ({
@@ -205,7 +221,7 @@
     }
   ];
 
-  const api = { SOURCES, cleanText };
+  const api = { SOURCES, cleanText, wikidataLang };
   global.Sources = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

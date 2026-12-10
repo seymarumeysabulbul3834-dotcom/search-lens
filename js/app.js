@@ -197,12 +197,16 @@
   // ---------- Run and measure a single source ----------
   // opts.cache === false: do not read the cache (a successful answer is still saved)
   async function runSource(src, qa, t0, timeoutMs, onDone, opts = {}) {
-    const url = src.buildUrl(qa.raw);
+    // Phase 2e: the interface language goes along (Wikidata asks in Turkish when it is Turkish)
+    const ctx = { uiLang: T.getLang() };
+    const url = src.buildUrl(qa.raw, ctx);
+    // Cache key: source (+ its variant, e.g. Wikidata's language: "wikidata@tr") + simplified query
+    const cacheId = src.cacheVariant ? `${src.id}@${src.cacheVariant(qa.raw, ctx)}` : src.id;
     const rec = { src, url, status: 'pending', start: performance.now() - t0 };
 
     // Phase 2d: a fresh answer in the cache → no request. Marked "cached"; its (tiny)
     // time is not a network time and is left out of the network figures.
-    const hit = opts.cache === false ? null : cache.get(src.id, qa.normalized);
+    const hit = opts.cache === false ? null : cache.get(cacheId, qa.normalized);
     if (hit) {
       const v = hit.v;
       rec.cached = true;
@@ -254,7 +258,7 @@
       rec.end = performance.now() - t0;
       rec.status = 'ok';
       // Phase 2d: only successful answers are kept (the source's results before scoring)
-      cache.set(src.id, qa.normalized, { items: kept, totalHits: parsed.totalHits, serverMs: rec.serverMs, http: rec.http, bytes: rec.bytes });
+      cache.set(cacheId, qa.normalized, { items: kept, totalHits: parsed.totalHits, serverMs: rec.serverMs, http: rec.http, bytes: rec.bytes });
       log(t('log.response', { host: src.host, http: rec.http, size: kb(rec.bytes), results: t('count.results', { n: rec.items.length }), t: ms(rec.end - rec.start) }), 'ok');
     } catch (err) {
       rec.end = performance.now() - t0;

@@ -15,7 +15,7 @@ Nasıl kullanılır:
 
 | # | Adım | Beklenen |
 |---|---|---|
-| [ ] 0.1 | `tests/index.html` dosyasına çift tıkla | Üstte yeşil bir kutu: "Tüm testler geçti (170/170)" |
+| [ ] 0.1 | `tests/index.html` dosyasına çift tıkla | Üstte yeşil bir kutu: "Tüm testler geçti (174/174)" |
 | [ ] 0.2 | Kırmızı test var mı bak | Hiç kırmızı (✗) satır yok |
 | [ ] 0.3 | Terminalde `python tests/dokunma-testi.py` çalıştır (Python 3 ve Google Chrome gerekir) | Son satır "110/110 checks passed". Telefon gibi dokunarak ⋯, "Perde arkası", "Filtrele", "Diğer ▾" ve puan düğmelerini dener; her birinin açıldığını, en az 44×44 piksel olduğunu ve üstünü başka bir katmanın örtmediğini kontrol eder |
 
@@ -250,6 +250,15 @@ Not: Adres (`?q=`) en iyi canlı sitede denenir. Dosya olarak açınca (`file://
 | [ ] 17.11 | Hata veren bir kaynakla aynı aramayı tekrarla | Yalnızca hata veren kaynak ağdan yeniden sorulur, diğerleri önbellekten gelir |
 | [ ] 17.12 | Bütün kaynaklar önbellekten gelince özet satırı | "65 sonuç · önbellekten" (EN: "65 results · from cache"); kaynakların yalnızca bir kısmı önbellekten geliyorsa süre normal yazar |
 | [ ] 17.13 | Telefonda (320–414 px) kaynak sekmeleri | Yazısı kesik ya da yalnızca noktası görünen sekme yok; sığmayan kaynaklar "Diğer ▾" listesinde; telefonu yan çevirince sığan sekme sayısı artar |
+
+## 18. Arama kalitesi, Aşama 2e
+
+| # | Adım | Beklenen |
+|---|---|---|
+| [ ] 18.1 | Türkçe arayüzde `kuantum bilgisayar` ara | Wikidata sonucu Türkçe: "kuantum bilgisayarı — kuantum mekaniğini kullanan bilgisayar donanım teknolojisi" |
+| [ ] 18.2 | İngilizce arayüzde `kuantum bilgisayar` ara | Wikidata İngilizce sorulur ("quantum computer"); Sistem günlüğünde adres `language=en` |
+| [ ] 18.3 | İngilizce arayüzde `işlemsel yükselteç` ara | Türkçe harf olduğu için Wikidata Türkçe sorulur (`language=tr`) |
+| [ ] 18.4 | Aynı aramayı önce Türkçe, sonra İngilizce arayüzde yap | Wikidata ikinci seferde önbellekten gelmez (dil farklı); diğer 7 kaynak önbellekten gelir |
 
 ## Sonraki aşamalarda eklenecek maddeler
 

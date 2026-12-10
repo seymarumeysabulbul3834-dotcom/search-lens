@@ -1382,6 +1382,49 @@
       eq(I.translate('en', 'results.statsCached', { n: 1 }), '1 result · from cache');
     });
 
+    group('19. Arama kalitesi: Wikidata\'da Türkçe arama (sources.js)',
+      'Arayüz Türkçeyse veya sorguda Türkçe harf varsa Wikidata Türkçe sorulur; diğer 7 kaynağın adresi değişmez. Önbellekte Türkçe ve İngilizce cevaplar ayrı durur.');
+
+    test('Wikidata dili: Türkçe arayüz ya da Türkçe harf → tr, yoksa en', () => {
+      const L = window.Sources.wikidataLang;
+      eq(L('Turing machine', 'en'), 'en');
+      eq(L('Turing machine', 'tr'), 'tr', 'Türkçe arayüz');
+      eq(L('ikili arama ağacı', 'en'), 'tr', 'ğ ve ı');
+      eq(L('İŞLEMSEL YÜKSELTEÇ', 'en'), 'tr', 'büyük harf');
+      ['ç', 'ğ', 'ı', 'ö', 'ş', 'ü', 'Ç', 'Ğ', 'İ', 'Ö', 'Ş', 'Ü'].forEach((c) => eq(L('a' + c, 'en'), 'tr', c));
+      eq(L('kuantum bilgisayar', 'en'), 'en', 'Türkçe harf yok, arayüz İngilizce');
+      eq(L('kuantum bilgisayar'), 'en', 'dil verilmezse');
+      eq(L('', undefined), 'en');
+    });
+    test('Wikidata adresi: language ve uselang birlikte değişir', () => {
+      const w = src('wikidata');
+      const tr = w.buildUrl('yapay zeka', { uiLang: 'tr' });
+      ok(tr.includes('&language=tr&uselang=tr&') && tr.includes('search=yapay%20zeka'), tr);
+      const en = w.buildUrl('Turing machine', { uiLang: 'en' });
+      ok(en.includes('&language=en&uselang=en&'), en);
+      eq(w.buildUrl('Turing machine'), en, 'bağlam yoksa eskisi gibi İngilizce');
+      ok(w.buildUrl('işlemsel yükselteç', { uiLang: 'en' }).includes('&language=tr&uselang=tr&'), 'Türkçe harf');
+    });
+    test('Diğer 7 kaynağın adresi arayüz dilinden etkilenmez', () => {
+      SOURCES.filter((s) => s.id !== 'wikidata').forEach((s) => {
+        ['yapay zeka', 'işlemsel yükselteç', 'Turing machine'].forEach((q) => {
+          eq(s.buildUrl(q, { uiLang: 'tr' }), s.buildUrl(q), `${s.id} · ${q}`);
+          eq(s.buildUrl(q, { uiLang: 'en' }), s.buildUrl(q), `${s.id} · ${q}`);
+        });
+        eq(s.cacheVariant, undefined, `${s.id}: önbellek anahtarı değişmez`);
+      });
+    });
+    test('Önbellek: Wikidata\'nın Türkçe ve İngilizce cevapları ayrı saklanır', () => {
+      const w = src('wikidata');
+      eq(w.cacheVariant('yapay zeka', { uiLang: 'tr' }), 'tr');
+      eq(w.cacheVariant('yapay zeka', { uiLang: 'en' }), 'en');
+      const c = SC.create({ storage: null, now: clockAt(0).now });
+      c.set('wikidata@tr', 'yapay zeka', answer(1));
+      eq(c.get('wikidata@en', 'yapay zeka'), null, 'İngilizce cevap ayrı');
+      c.set('wikidata@en', 'yapay zeka', answer(2));
+      eq([c.get('wikidata@tr', 'yapay zeka').v.totalHits, c.get('wikidata@en', 'yapay zeka').v.totalHits], [1, 2]);
+    });
+
     // ---------------- Çalıştır ve göster ----------------
     let pass = 0, fail = 0;
     const box = document.getElementById('groups');

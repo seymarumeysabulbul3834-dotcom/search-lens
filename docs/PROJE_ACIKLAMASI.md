@@ -163,7 +163,7 @@ search-lens/
 ├── js/cache.js       ~105 satır  Önbellek: kaynak + sadeleştirilmiş sorgu başına cevap; 10 dakika, en çok 30 kayıt (saf mantık)
 ├── js/stream.js      ~60 satır   Geldikçe gösterme: yeni sonucun ekranda nereye gireceği, liste zıplamadan (saf mantık)
 ├── js/app.js         ~1275 satır Akışı yöneten ana dosya + ekrana çizim
-├── tests/index.html              Tarayıcıda çalışan otomatik testler (170 test)
+├── tests/index.html              Tarayıcıda çalışan otomatik testler (174 test)
 ├── tests/dokunma-testi.py        Telefon dokunma testi: düğmelere parmakla dokunur gibi dener (110 kontrol)
 ├── README.md                     GitHub'daki tanıtım sayfası
 ├── LICENSE                       MIT lisansı: başkaları kodu kullanabilir, adını korumak şartıyla
@@ -609,7 +609,7 @@ Bunları bilmek ve sunumda kendiliğinden söylemek, projeyi anladığını gös
 3. **Hız sınırları.** GitHub dakikada ~10, Stack Exchange günde ~300 isteğe izin veriyor (anahtarsız).
 4. **Ölçümler ağa bağlı.** Aynı arama yurt Wi-Fi'ında ve mobil veride çok farklı süreler verir. Ölçümler sunucunun değil, **senin bağlantının** da performansını yansıtır.
 5. **İlk istek daha yavaş.** İlk aramada DNS ve TLS bağlantısı kuruluyor. Aynı aramayı tekrar yap, genelde daha hızlıdır, çünkü bağlantı yeniden kullanılıyor. Sunumda gösterilebilecek güzel bir deney.
-6. **Wikidata İngilizce etiketlerle arıyor.** Türkçe sorgularda daha az sonuç dönebilir.
+6. **Wikidata'nın dili bir kurala bağlı.** Arayüz Türkçeyse veya sorguda Türkçe harf (çğıöşü) varsa Wikidata Türkçe sorulur (`language=tr&uselang=tr`), yoksa İngilizce. Türkçe arayüzde İngilizce bir arama yapılırsa Wikidata kavramları Türkçe etiketleriyle döner (ör. "Turing machine" → "Turing makinesi"); bu yüzden o sonuçların puanı düşebilir.
 
 ---
 
