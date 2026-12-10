@@ -181,8 +181,18 @@ Her aşama ancak bunlar yapıldıktan sonra kapanır:
 
 **3a, 3b, 3b-2 ve 3c, v1.4 olarak yayınlandı; Aşama 3 kapandı:** `main` dalına fast-forward ile birleştirildi, `v1.4` sürüm etiketi verildi ("SearchLens v1.4: gerçek isabet, Bunu mu kastettin?, önizleme"). `main` üzerinde `tests/hepsini-calistir.py`: 10/10 test dosyası geçti (239 birim testi, dokunma testi 275 kontrol, düzen testi 840 ekran, uçtan uca 171 kontrol). Service worker sürümü: `2026-12-10-v1.4` (v1.3'teki telefonlarda "Yeni sürüm hazır" çıkar). Elle kontrol açık madde olarak kaldı.
 
-## Aşama 4: Ölçüm laboratuvarı ⬜
-- ⬜ Aynı aramayı 5 kez çalıştırıp ortalama ve standart sapma
+## Aşama 4: Ölçüm laboratuvarı ⏳
+
+### 4a: Tekrarlı ölçüm ✅
+- ✅ Perde arkası → Kaynaklar'da "Ölçüm" bölümü ("Ayrıntılar"dan da bağlantı): "5 kez ölç" yalnız ekranda bitmiş bir arama varken açık; ölçerken "Tur 3/5" ve "Durdur"; aynı anda tek ölçüm
+- ✅ Her tur 8 kaynak paralel, kaynakların kendi istek ve okuma fonksiyonlarıyla; önbellek hiç kullanılmaz (okunmaz, yazılmaz; tarayıcının HTTP önbelleği de atlanır); süre `performance.now()` ile kaynak başına; turlar arası 2 sn
+- ✅ 429 ve "rate limit" diyen 403 "sınır aşıldı" olarak ayrı sayılır, hata verenlerle birlikte hız hesabına girmez. Ekrandaki sonuçlar, puanlar, 👍 / 👎 ve adres değişmez. Durdurulunca biten turlar "(durduruldu, 3/5 tur)" notuyla gösterilir
+- ✅ `js/stats.js` (saf): ortalama, örneklem std sapması (n − 1), medyan, en küçük, en büyük; boşsa "—", tek değerde std sapma "—"
+- ✅ `js/measure.js`: tablo (Ortalama, Std sapma, Başarı; Medyan / En hızlı / En yavaş "Daha fazla" ile satır altında), en hızlı ortalama kalın + ★; 320 piksel telefonda taşma yok, iki temada kontrast ≥ 4,5. Ham veri CSV için sessionStorage'da (`al.measure`: query, lang, scoring, startedAt, rounds)
+- ✅ Gerçek internette ("Turing machine", 13,4 sn): GitHub 176 ms ★, Stack Overflow 263, Wikidata 436, Hacker News 442, Wikipedia (TR) 480, Wikipedia (EN) 569, Crossref 637 (std 439,5: en tutarsız), Open Library 941; hepsi 5/5
+- ✅ 10 yeni test, toplam 249 test; yeni uçtan uca test `tests/e2e/olcum.py` (35 kontrol); düzen testine ölçüm tablosu eklendi (21 durum, 882 ekran)
+
+### Sıradakiler
 - ⬜ İki aramayı yan yana karşılaştırma
 - ⬜ Sonuçları CSV olarak indirme
 

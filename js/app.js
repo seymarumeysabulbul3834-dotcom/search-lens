@@ -385,6 +385,7 @@
     state.sense = sense;
     state.senses = [];
     const searchId = ++state.searchId;
+    stopMeasure();               // Phase 4a: a new search ends a measurement of the old one
     closePanel();                 // Phase 3c: previews belong to the previous search
     state.inlineOpen = new Set();
     state.pvLog = [];
@@ -689,6 +690,7 @@
 
   function setBusyButtons(busy) {
     ['#searchBtn', '#searchIconBtn', '#surpriseBtn'].forEach((s) => ($(s).disabled = busy));
+    syncMeasure();   // Phase 4a: "Measure 5×" only while a finished search is on the screen
   }
 
   function alertInline(key) {
@@ -914,6 +916,7 @@
       ? esc(t('judge.insLine', { est: pct(est), real: pct(js.precision.value), n: js.precision.n })) + ' · ' +
         esc(t('judge.insAgree', { c: pct(js.classic.agree), b: pct(js.bm25.agree) }))
       : `<span class="muted">${esc(t('judge.hint'))}</span>`);
+    facts.push(`<button type="button" class="link-btn" data-measure-link>${esc(t('measure.link'))}</button>`);   // Phase 4a
 
     body.innerHTML = `
       <ul class="ins-facts">${facts.map((f) => `<li>${f}</li>`).join('')}</ul>
@@ -1675,6 +1678,79 @@
   }
 
   // ---------- Search box helpers ----------
+  // ---------- Phase 4a: measurement lab (js/measure.js + js/stats.js) ----------
+  // "Measure 5×" asks the sources of the search on the screen again, 5 rounds, without
+  // the cache. Nothing of the search changes: state.last, the results, 👍 / 👎 and the
+  // address are not touched; only the table in Sources and two log lines are new.
+  const M = window.Measure;
+  const meas = { running: false, ctrl: null, round: 0, more: false };
+  const measStore = (() => { try { return window.sessionStorage; } catch (e) { return null; } })();
+  const srcName = (id) => (SOURCES.find((s) => s.id === id) || { name: id }).name;
+
+  function syncMeasure() {
+    const ready = !!(state.last && state.last.total != null);
+    $('#measureBtn').disabled = !ready || state.busy || meas.running;
+    $('#measureStop').hidden = !meas.running;
+    $('#measureProgress').textContent = meas.running ? t('measure.round', { n: meas.round, total: M.ROUNDS }) : ready ? '' : t('measure.noSearch');
+    if (!meas.running && document.activeElement === $('#measureStop')) $('#measureBtn').focus();
+  }
+
+  function renderMeasure() {
+    syncMeasure();
+    const data = measStore && M.load(measStore);
+    const out = $('#measureOut');
+    if (!data) { out.innerHTML = ''; return; }
+    if (!data.rounds.length) { out.innerHTML = `<p class="m-meta">${esc(t('measure.none'))}</p>`; return; }
+    out.innerHTML = M.tableHtml(data, { t, esc, num, fixed: T.fixed, clock: T.clock, name: srcName, more: meas.more });
+  }
+
+  async function startMeasure() {
+    const L = state.last;
+    if (!L || L.total == null || state.busy || meas.running) return;
+    const jobs = L.recs.map((r) => ({ src: r.src, raw: (r.qa || L.qa).raw }));   // 3b: a narrowed search asks each source its own query
+    const data = { query: L.qa.raw, lang: T.getLang(), scoring: state.method, startedAt: new Date().toISOString(), rounds: [] };
+    meas.running = true;
+    meas.round = 0;
+    meas.ctrl = new AbortController();
+    log(t('log.measureStart', { q: data.query, n: jobs.length, rounds: M.ROUNDS }), 'req');
+    syncMeasure();
+    let res = { rounds: [], done: 0, stopped: true };
+    try {
+      res = await M.run({
+        jobs, rounds: M.ROUNDS, gapMs: M.GAP_MS, timeoutMs: Number($('#timeout').value), ctx: { uiLang: T.getLang() },
+        fetch: (u, o) => window.fetch(u, o), now: () => performance.now(), sleep: M.sleep, signal: meas.ctrl.signal,
+        onRound: (i) => { meas.round = i; syncMeasure(); }
+      });
+    } finally {
+      data.rounds = res.rounds;
+      meas.running = false;
+      meas.ctrl = null;
+      if (measStore) M.save(measStore, data);
+      log(t(res.stopped ? 'log.measureStopped' : 'log.measureEnd', { n: res.done, total: M.ROUNDS }), res.stopped ? 'dim' : 'ok');
+      renderMeasure();
+    }
+  }
+  const stopMeasure = () => { if (meas.ctrl) meas.ctrl.abort(); };
+
+  $('#measureBtn').addEventListener('click', startMeasure);
+  $('#measureStop').addEventListener('click', stopMeasure);
+  $('#measureOut').addEventListener('click', (e) => {
+    if (!e.target.closest('#measureMore')) return;
+    meas.more = !meas.more;
+    renderMeasure();
+    $('#measureMore').focus();
+  });
+  // The link in "Details" opens Behind the scenes → Sources at the measurement
+  $('#insBody').addEventListener('click', (e) => {
+    if (!e.target.closest('[data-measure-link]')) return;
+    drawer.open('sources');
+    setTimeout(() => {   // after the drawer's 250 ms slide-in (it cannot take focus before)
+      $('#measure').scrollIntoView({ block: 'nearest' });
+      const b = $('#measureBtn');
+      if (!b.disabled) b.focus();
+    }, 300);
+  });
+
   function syncClear() { $('#clearQ').hidden = !$('#q').value; }
 
   // opts.fromUrl: came from the back / forward button, so the address is not written again
@@ -1898,6 +1974,7 @@
       renderSenses();
       renderPanel();
     }
+    renderMeasure();              // Phase 4a
     log(t('lang.changed', { name: T.NAMES[lang] }), 'dim');
   });
 
@@ -1906,6 +1983,7 @@
   renderExamples();
   renderHistory();
   renderJudge();
+  renderMeasure();
   setMode('home');
   updateTitle();
   log(t('log.started', { n: SOURCES.length, p: navigator.userAgent.split(') ')[0].split(' (')[1] || t('common.unknown') }));

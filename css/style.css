@@ -1179,3 +1179,31 @@ button, summary, a, select, label { touch-action: manipulation; }
 .pv-reqs li { display: flex; justify-content: space-between; gap: 10px; padding: 2px 0; min-width: 0; }
 .pv-req-name { display: flex; align-items: center; gap: 6px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pv-req-val { flex: none; font-family: var(--mono); color: var(--text-2); }
+
+/* =========================================================================
+   Phase 4a: measurement lab (Behind the scenes → Sources, js/measure.js)
+   Four columns that fit even a 320 px phone; Median / Fastest / Slowest
+   open under each row with "More". The fastest mean: bold + ★ (no colour).
+   ========================================================================= */
+.measure { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border); min-width: 0; }
+.measure-title { margin: 0 0 4px; font-size: 0.95rem; font-weight: 600; }
+.measure-intro { margin: 0 0 10px; font-size: 0.78rem; line-height: 1.5; color: var(--text-2); }
+.measure-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.measure-progress { font-family: var(--mono); font-size: 0.8rem; color: var(--text-2); }
+.m-meta { margin: 14px 0 6px; font-size: 0.78rem; color: var(--text-2); overflow-wrap: anywhere; }
+.m-table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+.m-table th, .m-table td { padding: 7px 4px; border-top: 1px solid var(--border); text-align: left; vertical-align: top; }
+.m-table thead th { border-top: 0; font-size: 0.72rem; font-weight: 500; color: var(--text-2); }
+.m-table tbody th { font-weight: 400; overflow-wrap: anywhere; }
+.m-table .m-num { text-align: right; font-family: var(--mono); white-space: nowrap; }
+.m-table thead .m-num { font-family: var(--sans); white-space: normal; }
+.m-ok small { display: block; font-family: var(--sans); font-size: 0.7rem; color: var(--text-2); white-space: normal; }
+.m-fast b { font-weight: 700; }
+.m-star { color: var(--text); }
+.m-more td { border-top: 0; padding-top: 0; font-size: 0.74rem; color: var(--text-2); }
+.m-more b { font-family: var(--mono); font-weight: 500; color: var(--text); white-space: nowrap; }
+.m-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; margin-top: 4px; font-size: 0.76rem; color: var(--text-2); }
+.m-note { margin: 6px 0 0; font-size: 0.76rem; line-height: 1.5; color: var(--text-2); }
+@media (max-width: 720px), (pointer: coarse) {
+  .m-toggle { min-height: 44px; }
+}

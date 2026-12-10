@@ -76,6 +76,8 @@
   <script src="../js/judge.js"></script>
   <script src="../js/senses.js"></script>
   <script src="../js/preview.js"></script>
+  <script src="../js/stats.js"></script>
+  <script src="../js/measure.js"></script>
 
   <script>
   (function () {
@@ -2003,6 +2005,92 @@
         .forEach((k) => ok(EN[k] && TR[k] && EN[k] !== TR[k], k));
       eq(I.translate('tr', 'preview.open'), 'Önizle');
       eq(I.translate('en', 'preview.score', { n: 87, method: 'BM25' }), 'Score 87 (BM25)');
+    });
+
+    // =====================================================================
+    group('27. Ölçüm laboratuvarı: istatistik ve tablo (stats.js, measure.js)',
+      'Aynı arama 5 kez: kaynak başına ortalama, örneklem std sapması (n − 1), medyan, en hızlı, en yavaş. Sınır aşılan ve hata veren istekler hız hesabına girmez.');
+
+    const STS = window.Stats, MS = window.Measure;
+    test('Bilinen dizi: ortalama, std sapma (n − 1), medyan, en küçük, en büyük', () => {
+      const xs = [2, 4, 4, 4, 5, 5, 7, 9];
+      eq(STS.mean(xs), 5);
+      near(STS.sd(xs), Math.sqrt(32 / 7), 'örneklem std sapması: Σ(x − 5)² = 32, n − 1 = 7');
+      eq(STS.median(xs), 4.5, 'çift sayıda değer: ortadaki ikisinin ortalaması');
+      eq(STS.median([300, 100, 200]), 200, 'tek sayıda değer, sırasız');
+      eq([STS.min(xs), STS.max(xs)], [2, 9]);
+      eq(STS.summary([100, 200, 300, 400, 500]).mean, 300);
+      near(STS.summary([100, 200, 300, 400, 500]).sd, 158.11388300841898, 'ms değerleri', 1e-9);
+    });
+    test('Boş dizi → hepsi boş (ekranda "—")', () => {
+      eq(STS.summary([]), { n: 0, mean: null, sd: null, median: null, min: null, max: null });
+      eq(STS.mean(undefined), null);
+    });
+    test('Tek değer → std sapma boş; diğerleri o değer', () => {
+      eq(STS.summary([412]), { n: 1, mean: 412, sd: null, median: 412, min: 412, max: 412 });
+      eq(STS.sd([5, 5]), 0, 'iki aynı değer: sapma 0');
+    });
+    test('Sayı olmayan değerler yok sayılır', () => {
+      eq(STS.summary([10, null, NaN, 'x', 30, Infinity]).mean, 20);
+      eq(STS.summary([null]).n, 0);
+    });
+    test('Ondalık yuvarlama: 2.345 → 2.35, 1.005 → 1.01 (kayan nokta sürprizi yok)', () => {
+      eq(STS.round(2.345, 2), 2.35);
+      eq(STS.round(1.005, 2), 1.01);
+      eq(STS.round(158.11388, 1), 158.1);
+      eq(STS.round(-0.04, 1), 0, '−0 yerine 0');
+      eq(STS.round(1e-7, 2), 0);
+      eq(STS.round(null, 1), null);
+      eq(I.fixed(STS.round(158.11388, 1), 1, 'tr'), '158,1');
+    });
+    test('Sınır aşıldı: 429 veya "rate limit" diyen 403; diğer hatalar değil', () => {
+      ok(MS.isRateLimit(429, ''));
+      ok(MS.isRateLimit(403, '{"message":"API rate limit exceeded"}'));
+      ok(MS.isRateLimit(403, '', '0'), 'kalan kota 0');
+      ok(!MS.isRateLimit(403, 'Forbidden', '12'));
+      ok(!MS.isRateLimit(500, 'rate limit'));
+      ok(!MS.isRateLimit(200, ''));
+    });
+    const mRounds = [];
+    [[100, 'ok'], [200, 'ok'], [300, 'ok'], [400, 'ok'], [500, 'ok']].forEach(([v, st], i) => mRounds.push({ round: i + 1, source: 'github', ms: v, ok: true, count: 7, status: st }));
+    [[50, 'ok'], [30, 'limit'], [70, 'ok'], [90, 'error'], [60, 'ok']].forEach(([v, st], i) => mRounds.push({ round: i + 1, source: 'hn', ms: v, ok: st === 'ok', count: st === 'ok' ? 6 : 0, status: st }));
+    test('Özet: kaynak başına; sınır ve hata hıza girmez; en hızlı ortalama', () => {
+      const s = MS.summarize(mRounds);
+      eq(s.rows.map((r) => r.id), ['github', 'hn']);
+      eq(s.rows[0].stats.mean, 300);
+      eq([s.rows[1].stats.mean, s.rows[1].ok, s.rows[1].total, s.rows[1].limit, s.rows[1].errors], [60, 3, 5, 1, 1], 'hn: 50, 70, 60');
+      eq(s.fastestId, 'hn');
+      eq(s.done, 5);
+      eq(MS.summarize([]).fastestId, null);
+    });
+    const mFmt = (lang, more) => ({ t: (k, p) => I.translate(lang, k, p), esc: (x) => String(x), num: (n) => I.num(n, lang), fixed: (v, d) => I.fixed(v, d, lang),
+      clock: () => '14:02', name: (id) => ({ github: 'GitHub', hn: 'Hacker News' })[id], more });
+    test('Tablo: sütunlar, en hızlı kalın + ★, başarı "3/5", Türkçe ondalık virgül', () => {
+      const h = MS.tableHtml({ query: 'turing', startedAt: '2026-12-10T11:02:00Z', rounds: mRounds }, mFmt('tr', false));
+      ok(h.includes('Ortalama (ms)') && h.includes('Std sapma') && h.includes('Başarı'), 'başlıklar');
+      ok(h.includes('<b>Hacker News</b> <span class="m-star" aria-hidden="true">★</span>'), 'en hızlı: kalın + ★');
+      ok(h.includes('158,1') && h.includes('>300<'), 'GitHub 300 ms, std 158,1');
+      ok(h.includes('3/5<small>1 sınır aşıldı · 1 hata</small>'), 'hn başarı');
+      ok(h.includes('“turing” · 5 tur · 14:02'), 'üst satır');
+      ok(h.includes('class="m-more" hidden') && h.includes('Daha fazla'), 'Medyan / En hızlı / En yavaş "Daha fazla" ile');
+      ok(h.includes('İlk tur genelde daha yavaştır'), 'açıklama');
+    });
+    test('Durdurulan ölçüm: "(durduruldu, 3/5 tur)"; tek tur → std sapma "—"', () => {
+      const three = mRounds.filter((r) => r.round <= 3);
+      ok(MS.tableHtml({ query: 'turing', startedAt: 0, rounds: three }, mFmt('tr', true)).includes('(durduruldu, 3/5 tur)'));
+      const one = MS.tableHtml({ query: 'x', rounds: mRounds.filter((r) => r.round === 1) }, mFmt('en', true));
+      ok(one.includes('(stopped, 1/5 rounds)') && one.includes('<td class="m-num m-sd">—</td>') && one.includes('Median <b>100</b>'), one);
+    });
+    test('Yeni metinler iki dilde', () => {
+      ['measure.title', 'measure.intro', 'measure.run', 'measure.stop', 'measure.round', 'measure.noSearch', 'measure.meta', 'measure.metaStopped', 'measure.none',
+       'measure.caption', 'measure.col.source', 'measure.col.mean', 'measure.col.sd', 'measure.col.success', 'measure.col.median', 'measure.col.min', 'measure.col.max',
+       'measure.more', 'measure.less', 'measure.fastest', 'measure.fastestLegend', 'measure.limitN', 'measure.errorN', 'measure.note', 'measure.link',
+       'log.measureStart', 'log.measureEnd', 'log.measureStopped']
+        .forEach((k) => ok(EN[k] && TR[k] && JSON.stringify(EN[k]) !== JSON.stringify(TR[k]), k));
+      eq(I.translate('tr', 'measure.run'), '5 kez ölç');
+      eq(I.translate('en', 'measure.run'), 'Measure 5×');
+      eq(I.translate('en', 'measure.round', { n: 3, total: 5 }), 'Round 3/5');
+      eq(I.translate('tr', 'measure.note'), 'Std sapma küçükse kaynak tutarlıdır. İlk tur genelde daha yavaştır çünkü bağlantı ilk kez kurulur.');
     });
 
     // ---------------- Çalıştır ve göster ----------------

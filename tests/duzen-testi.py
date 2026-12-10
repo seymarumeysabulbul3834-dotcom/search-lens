@@ -6,7 +6,7 @@ Opens index.html in Chrome at 21 screen widths (320 → 1920 px), in Turkish + d
 theme and English + light theme, in every state of the page (home, results, open
 score, BM25, drawer tabs, the "Evaluation" tab with 👍 / 👎 marks, pinned
 panels, menus, settings, failed source, "no internet" and "new version"
-notices). In each one it checks that:
+notices, the preview, and the measurement table of Phase 4a with all its rows open). In each one it checks that:
 
   1. nothing sticks out sideways (no horizontal scroll, no element past the edge),
   2. the top-menu buttons do not overlap the logo, the search box or the status,
@@ -56,6 +56,7 @@ STATES = {
     'sense':    'mode=results&senses=1&pick=1',
     'sensesrc': 'mode=results&senses=1&drawer=1&tab=sources',
     'preview':  'mode=results&pv=1',
+    'measure':  'mode=results&drawer=1&tab=sources&measure=1',
 }
 
 # Runs in every frame before the page's own scripts: sample answers + the measurement
@@ -112,6 +113,14 @@ SCRIPT = r"""
     localStorage.setItem('al.history', JSON.stringify(P.get('hist') ? [{ time: '10:01:02', q, total: 812, unique: 79, precision: 0.68, ok: '8/8' }, { time: '09:55:10', q: 'yapay zekâ', total: 640, unique: 65, precision: 0.65, ok: '8/8' }] : []));
     localStorage.setItem('al.judgments', '{}');
     sessionStorage.clear();
+    if (P.get('measure')) {   // Phase 4a: a finished measurement (8 sources × 5 rounds, one limit, one error, large values)
+      const ids = ['wiki-tr', 'wiki-en', 'wikidata', 'hn', 'openlibrary', 'github', 'stackoverflow', 'crossref'], rounds = [];
+      for (let r = 1; r <= 5; r++) ids.forEach((id, i) => {
+        const status = id === 'github' && r === 2 ? 'limit' : id === 'crossref' && r === 4 ? 'error' : 'ok';
+        rounds.push({ round: r, source: id, ms: 180 + i * 1530.37 + r * 211.9, ok: status === 'ok', count: status === 'ok' ? 10 : 0, status });
+      });
+      sessionStorage.setItem('al.measure', JSON.stringify({ query: q + ' ' + 'Supercalifragilisticexpialidocious', lang: P.get('lang'), scoring: 'classic', startedAt: '2026-12-10T11:02:03Z', rounds }));
+    }
   } catch (e) {}
   addEventListener('DOMContentLoaded', () => {
     // Measure the final look, not the middle of a colour / position change
@@ -185,7 +194,9 @@ SCRIPT = r"""
       pvPanel: (() => { const p = $('#preview'); return !!p && !p.hidden && getComputedStyle(p).display !== 'none'; })(),
       pvInline: !!document.querySelector('#results .pv-inline:not([hidden]) .pv-wiki'),
       pvOverlap: (() => { const p = $('#preview'), m = $('#main'); return !!p && !p.hidden && getComputedStyle(p).display !== 'none' && hit(p.getBoundingClientRect(), m.getBoundingClientRect()); })(),
-      panelWide: matchMedia(window.Preview.PANEL_MEDIA).matches };
+      panelWide: matchMedia(window.Preview.PANEL_MEDIA).matches,
+      mRows: document.querySelectorAll('#measureOut tr.m-row').length, mMore: document.querySelectorAll('#measureOut tr.m-more:not([hidden])').length,
+      mFits: (() => { const t = $('#measureOut table'), b = $('#drawerBody'); if (!t || !b) return null; const r = t.getBoundingClientRect(), br = b.getBoundingClientRect(); return r.width > 0 && r.left >= br.left - 1 && r.right <= br.right + 1; })() };
     parent.postMessage(out, '*');
   }
   addEventListener('load', () => {
@@ -200,6 +211,7 @@ SCRIPT = r"""
       if (P.get('details')) $('#insToggle').click();
       if (P.get('menu')) $('#' + P.get('menu')).click();
       if (P.get('update')) $('#updateBar').hidden = false;
+      if (P.get('measure') && $('#measureMore')) $('#measureMore').click();   // Phase 4a: Median / Fastest / Slowest open too
       if (P.get('pv')) {             // Phase 3c: the panel (wide screen: keyboard on the first result) or the button inside it
         // (a frame without focus gets no focus events, so the wide screen uses the mouse: rests on the first result)
         if (matchMedia(window.Preview.PANEL_MEDIA).matches) $('#results .r-snippet').dispatchEvent(new MouseEvent('mouseover', { bubbles: true })); else $('#results .pv-btn').click();
@@ -254,7 +266,8 @@ def problems(r):
         if r['w'] < 1360 and not r.get('pvInline'): out.append('the preview inside the result is missing')
         if r.get('pvOverlap'): out.append('the preview panel covers the results')
     if r['k'] not in ('senses', 'sense', 'sensesrc') and (r.get('senses') or r.get('senseOn')): out.append('meaning line shown where it should not be')
-    if r['k'] in ('drawer', 'overview', 'timeline', 'judge') and not (dr.get('open') and dr.get('fits')): out.append(f'drawer does not fit: {dr}')
+    if r['k'] == 'measure' and not (r.get('mRows') == 8 and r.get('mMore') == 8 and r.get('mFits')): out.append(f"measurement table: rows {r.get('mRows')}, open {r.get('mMore')}, fits {r.get('mFits')}")
+    if r['k'] in ('drawer', 'overview', 'timeline', 'judge', 'measure') and not (dr.get('open') and dr.get('fits')): out.append(f'drawer does not fit: {dr}')
     if r['k'] == 'pin' and r['w'] > 1080 and not (dr.get('pinned') and dr['left'] >= 0 and dr['right'] <= r['w']): out.append(f'pinned panel off screen: {dr}')
     if r['k'] == 'notices' and r['notices'] != [True, True]: out.append(f"notices not shown: {r['notices']}")
     out += ['low contrast ' + b for b in r['contrast']['bad']]

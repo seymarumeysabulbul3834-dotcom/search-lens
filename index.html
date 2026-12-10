@@ -259,6 +259,17 @@
           </section>
           <section class="ptab-body" id="tab-sources" role="tabpanel" aria-labelledby="t-sources" hidden>
             <ul class="src-list" id="srcBody"></ul>
+            <!-- Phase 4a: measurement lab — the same search 5 times, speed per source (js/measure.js) -->
+            <div class="measure" id="measure" role="group" aria-labelledby="measureTitle">
+              <h3 class="measure-title" id="measureTitle" data-i18n="measure.title">Measurement</h3>
+              <p class="measure-intro" data-i18n="measure.intro">Runs this search 5 times and measures how fast each source is.</p>
+              <div class="measure-bar">
+                <button type="button" class="btn" id="measureBtn" data-i18n="measure.run" disabled>Measure 5×</button>
+                <button type="button" class="btn" id="measureStop" data-i18n="measure.stop" hidden>Stop</button>
+                <span class="measure-progress" id="measureProgress" role="status" aria-live="polite"></span>
+              </div>
+              <div class="measure-out" id="measureOut"></div>
+            </div>
           </section>
           <section class="ptab-body" id="tab-log" role="tabpanel" aria-labelledby="t-log" hidden>
             <div class="term-head">
@@ -379,6 +390,8 @@
   <script src="js/judge.js"></script>
   <script src="js/senses.js"></script>
   <script src="js/preview.js"></script>
+  <script src="js/stats.js"></script>
+  <script src="js/measure.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

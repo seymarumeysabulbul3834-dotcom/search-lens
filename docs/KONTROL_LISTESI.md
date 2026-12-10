@@ -15,12 +15,12 @@ Nasıl kullanılır:
 
 | # | Adım | Beklenen |
 |---|---|---|
-| [ ] 0.1 | `tests/index.html` dosyasına çift tıkla | Üstte yeşil bir kutu: "Tüm testler geçti (239/239)" |
+| [ ] 0.1 | `tests/index.html` dosyasına çift tıkla | Üstte yeşil bir kutu: "Tüm testler geçti (249/249)" |
 | [ ] 0.2 | Kırmızı test var mı bak | Hiç kırmızı (✗) satır yok |
 | [ ] 0.3 | Terminalde `python tests/dokunma-testi.py` çalıştır (Python 3 ve Google Chrome gerekir) | Son satır "275/275 checks passed". Telefon gibi dokunarak ⋯, "Perde arkası", "Filtrele", "Diğer ▾", puan, 👍 / 👎 ve "Bunu mu kastettin?" satırını (bir anlam, ana sayfa kartı, geri / ileri, ✕, anlamlı paylaşılan link) ve "Önizle" düğmesini dener; her birinin açıldığını, en az 44×44 piksel olduğunu (veya 44 piksellik dokunma alanı olduğunu) ve üstünü başka bir katmanın örtmediğini kontrol eder |
-| [ ] 0.4 | Terminalde `python tests/duzen-testi.py` çalıştır (Python 3 ve Google Chrome gerekir, internet gerekmez; yaklaşık 8 dakika) | Son satır "840/840 screens passed". Sayfayı 320–1920 piksel arası 21 genişlikte, Türkçe + koyu ve İngilizce + açık temada, 20 durumda (ana sayfa, sonuçlar, puan açıklaması, BM25, çekmece sekmeleri, işaretli Değerlendirme sekmesi, sabit paneller, menüler, ayarlar, hata veren kaynak, bildirimler, "Bunu mu kastettin?" satırı, ana sayfa kartıyla seçili anlam, Kaynaklar'daki ek istek, önizleme paneli / sonucun içindeki önizleme) açar; yana taşma, üst üste binme ve yazı kontrastını (en az 4,5:1) kontrol eder |
-| [ ] 0.5 | Terminalde `python tests/e2e/onizleme.py` gibi bir uçtan uca testi çalıştır (Python 3 ve Google Chrome gerekir, internet gerekmez) | Son satır "26/26 checks passed". `tests/e2e/` içinde 7 dosya var (link ve tekrar dene, geldikçe gösterme ve önbellek, BM25, sekmeler ve özet satırı, 👍 / 👎, PWA, önizleme); her biri sayfayı kullanıcı gibi kullanır, toplam 171 kontrol |
-| [ ] 0.6 | Terminalde `python tests/hepsini-calistir.py` çalıştır (yaklaşık 15 dakika; `--hizli` ile düzen testi atlanır, yaklaşık 3 dakika) | Birim, dokunma, düzen ve bütün uçtan uca testler sırayla çalışır; en sonda tek özet tablo ve "10/10 test dosyası geçti" |
+| [ ] 0.4 | Terminalde `python tests/duzen-testi.py` çalıştır (Python 3 ve Google Chrome gerekir, internet gerekmez; yaklaşık 8 dakika) | Son satır "882/882 screens passed". Sayfayı 320–1920 piksel arası 21 genişlikte, Türkçe + koyu ve İngilizce + açık temada, 21 durumda (ana sayfa, sonuçlar, puan açıklaması, BM25, çekmece sekmeleri, işaretli Değerlendirme sekmesi, sabit paneller, menüler, ayarlar, hata veren kaynak, bildirimler, "Bunu mu kastettin?" satırı, ana sayfa kartıyla seçili anlam, Kaynaklar'daki ek istek, önizleme paneli / sonucun içindeki önizleme, bütün satırları açık ölçüm tablosu) açar; yana taşma, üst üste binme ve yazı kontrastını (en az 4,5:1) kontrol eder |
+| [ ] 0.5 | Terminalde `python tests/e2e/onizleme.py` gibi bir uçtan uca testi çalıştır (Python 3 ve Google Chrome gerekir, internet gerekmez) | Son satır "26/26 checks passed". `tests/e2e/` içinde 8 dosya var (link ve tekrar dene, geldikçe gösterme ve önbellek, BM25, sekmeler ve özet satırı, 👍 / 👎, PWA, önizleme, ölçüm); her biri sayfayı kullanıcı gibi kullanır, toplam 206 kontrol |
+| [ ] 0.6 | Terminalde `python tests/hepsini-calistir.py` çalıştır (yaklaşık 15 dakika; `--hizli` ile düzen testi atlanır, yaklaşık 3 dakika) | Birim, dokunma, düzen ve bütün uçtan uca testler sırayla çalışır; en sonda tek özet tablo ve "11/11 test dosyası geçti" |
 
 Kırmızı satır varsa: o satırın adı hangi davranışın değiştiğini söyler. Bilerek yapılmış bir değişiklik mi, yoksa yanlışlıkla bozulan bir şey mi, karar ver.
 
@@ -342,6 +342,25 @@ Bu maddeler canlı sitede (https) denenir; `index.html`'e çift tıklayarak (`fi
 | [ ] 23.8 | Telefonda veya dar pencerede bir sonucun altındaki "Önizle"ye dokun | Önizleme sonucun içinde açılır; düğme "Önizlemeyi gizle" olur; tekrar dokununca kapanır; yana taşma yok |
 | [ ] 23.9 | Dili İngilizce yap | Düğme "Preview", panel başlıkları İngilizce |
 | [ ] 23.10 | İnterneti kesip önbellekte olmayan bir Wikipedia sonucunu önizle | Hata mesajı yok; sonucun açıklaması gösterilir |
+
+## 24. Ölçüm laboratuvarı, Aşama 4a
+
+Telefonda (gerçek telefon veya 320–430 piksel), internet açıkken.
+
+| # | Adım | Beklenen |
+|---|---|---|
+| [ ] 24.1 | `Turing machine` ara | Sonuçlar gelir |
+| [ ] 24.2 | Sonuç satırındaki "Ayrıntılar"ı aç, en alttaki **Kaynak hızlarını 5 kez ölç** bağlantısına dokun | Perde arkası → Kaynaklar açılır, aşağıda "Ölçüm" bölümü ve "5 kez ölç" düğmesi görünür |
+| [ ] 24.3 | **5 kez ölç**'e dokun | Yanında "Tur 1/5", "Tur 2/5"… yazar; "Durdur" düğmesi çıkar; "5 kez ölç" soluklaşır (ikinci ölçüm başlatılamaz). Turlar arası yaklaşık 2 saniye beklenir |
+| [ ] 24.4 | Bitmesini bekle (yaklaşık 15 saniye) | Tablo: Kaynak, Ortalama (ms), Std sapma, Başarı (ör. 5/5); en hızlı ortalamalı kaynak kalın ve ★ ile; altında "Std sapma küçükse kaynak tutarlıdır. İlk tur genelde daha yavaştır çünkü bağlantı ilk kez kurulur." |
+| [ ] 24.5 | Yana kaydırmayı dene | Sayfa ve tablo yana kaymaz, hiçbir sütun kesilmez |
+| [ ] 24.6 | **Daha fazla**'ya dokun | Her satırın altında "Medyan … · En hızlı … · En yavaş …" açılır; düğme "Daha az" olur |
+| [ ] 24.7 | Çekmeceyi kapat, sonuçlara bak | Sonuç listesi, puanlar, 👍 / 👎 işaretlerin ve adres çubuğu ölçümden önceki gibi |
+| [ ] 24.8 | Yeniden **5 kez ölç**, "Tur 3/5"te **Durdur** | Ölçüm hemen durur; tablo biten turlarla gösterilir, üstte "(durduruldu, 2/5 tur)" gibi bir not |
+| [ ] 24.9 | Sistem Günlüğü | "Ölçüm başladı: …, 8 kaynak × 5 tur (önbellek kullanılmaz, sonuçlar değişmez)" ve "Ölçüm bitti" / "Ölçüm durduruldu" satırları |
+| [ ] 24.10 | Dili İngilizce yap | "Measurement", "Measure 5×", "Mean (ms)", "Std dev", "Success", "(stopped, 2/5 rounds)" |
+| [ ] 24.11 | Koyu temaya geç | Tablo okunaklı, yazılar soluk değil |
+| [ ] 24.12 | GitHub sınırı: arka arkaya birkaç ölçüm yap (saatte 10 aramalık sınır) | Sınır aşılınca GitHub satırında "4/5" ve altında "1 sınır aşıldı"; ortalama yalnız başarılı turlardan |
 
 ## Sonraki aşamalarda eklenecek maddeler
 

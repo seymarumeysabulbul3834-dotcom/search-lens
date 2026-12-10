@@ -63,6 +63,8 @@ search-lens/
 ├── js/judge.js       → 👍 / 👎: real precision and how well each scoring method guessed
 ├── js/senses.js      → "Did you mean?": the meanings of a search with several meanings (Wikidata; how well known = number of Wikipedias)
 ├── js/preview.js     → Preview: the 400 ms hover rule, Wikipedia page summaries (first paragraph + small image)
+├── js/stats.js       → Statistics for the measurement lab: mean, sample std dev, median, min, max
+├── js/measure.js     → Measurement lab: the same search 5 times without the cache, speed per source
 ├── js/pwa.js         → Installable app: registers the service worker, "New version ready" notice
 ├── manifest.json     → App name, colours and icons (for installing on a phone)
 ├── sw.js             → Service worker: keeps the site's own files for offline opening (never the API answers)
@@ -91,11 +93,11 @@ Texts live in `js/lang/en.js` and `js/lang/tr.js`. To change a text, edit it the
 
 Open `tests/index.html` in a browser (double-click). No installation or internet connection is needed. It checks the query analysis, the relevance score, deduplication, reading the 8 sources' responses, the language system, the shareable link, the merging of retried sources, the cache and the placing of results as they arrive.
 
-Current status: **239 / 239 tests pass.**
+Current status: **249 / 249 tests pass.**
 
 Touch test for phones: `python tests/dokunma-testi.py` (needs Python 3 and Google Chrome). It opens the page as a phone (320, 360 and 390 px, touch emulation), taps "⋯", "Behind the scenes", "Filter", "More ▾", a score, 👍 / 👎 and the "Did you mean?" line (a meaning, its main page card, back / forward, ✕, a shared link with a meaning) and the "Preview" button with real touch events, and checks that each one opens, is at least 44 × 44 px (or has a 44 px tap area), and is not covered by another layer. Current status: **275 / 275 checks pass.**
 
-Layout test: `python tests/duzen-testi.py` (Python 3 and Google Chrome, no internet). It opens the page at 21 widths from 320 to 1920 px, in Turkish + dark and English + light, in 20 states (home, results, open score, BM25, the drawer's tabs, the Evaluation tab with marks, pinned panels, menus, settings, a failed source, the notices, the "Did you mean?" line, a chosen meaning with its main page card, the extra request in Sources, and the preview: the side panel on wide screens, inside the result on narrow ones) and checks that nothing sticks out sideways, the top buttons do not overlap the logo or the search box, the drawer fits, and every text has at least 4.5:1 contrast. Current status: **840 / 840 screens pass** (takes about 8 minutes).
+Layout test: `python tests/duzen-testi.py` (Python 3 and Google Chrome, no internet). It opens the page at 21 widths from 320 to 1920 px, in Turkish + dark and English + light, in 21 states (home, results, open score, BM25, the drawer's tabs, the Evaluation tab with marks, pinned panels, menus, settings, a failed source, the notices, the "Did you mean?" line, a chosen meaning with its main page card, the extra request in Sources, and the preview: the side panel on wide screens, inside the result on narrow ones, and the measurement table with all its rows open) and checks that nothing sticks out sideways, the top buttons do not overlap the logo or the search box, the drawer fits, and every text has at least 4.5:1 contrast. Current status: **882 / 882 screens pass** (takes about 8 minutes).
 
 End-to-end tests in `tests/e2e/` (Python 3 and Google Chrome, no internet: sample answers and a local web server; Chrome is also kept from reaching any other host). Each one drives the real page like a user:
 
@@ -108,8 +110,9 @@ End-to-end tests in `tests/e2e/` (Python 3 and Google Chrome, no internet: sampl
 | `isabet.py` | 👍 / 👎, real precision, the Evaluation tab, clearing the marks |
 | `pwa.py` | the installable app from a `/search-lens/` sub-folder: service worker, manifest, icons, offline message, "New version ready" |
 | `onizleme.py` | the preview with real mouse / keyboard events: 400 ms, no flicker, Esc, Behind the scenes, cache, errors |
+| `olcum.py` | the measurement lab: exactly 40 requests (cache skipped), mean and std dev with fixed delays, 429 counted as "limit reached" and left out, Stop keeps the finished rounds, nothing of the search changes, TR and EN |
 
-Run one: `python tests/e2e/onizleme.py`. Current status: **171 / 171 checks pass** (40 + 34 + 12 + 22 + 15 + 22 + 26).
+Run one: `python tests/e2e/onizleme.py`. Current status: **206 / 206 checks pass** (40 + 34 + 12 + 22 + 15 + 22 + 26 + 35).
 
 **Everything with one command:** `python tests/hepsini-calistir.py` runs the unit tests, the touch test, the layout test and every end-to-end test one after another and prints one summary (about 15 minutes; `--hizli` skips the layout test, about 3 minutes). Exit code 0 = everything passed.
 
