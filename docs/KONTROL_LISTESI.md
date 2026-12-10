@@ -360,7 +360,7 @@ Telefonda (gerçek telefon veya 320–430 piksel), internet açıkken.
 | [ ] 24.9 | Sistem Günlüğü | "Ölçüm başladı: …, 8 kaynak × 5 tur (önbellek kullanılmaz, sonuçlar değişmez)" ve "Ölçüm bitti" / "Ölçüm durduruldu" satırları |
 | [ ] 24.10 | Dili İngilizce yap | "Measurement", "Measure 5×", "Mean (ms)", "Std dev", "Success", "(stopped, 2/5 rounds)" |
 | [ ] 24.11 | Koyu temaya geç | Tablo okunaklı, yazılar soluk değil |
-| [ ] 24.12 | GitHub sınırı: arka arkaya birkaç ölçüm yap (saatte 10 aramalık sınır) | Sınır aşılınca GitHub satırında "4/5" ve altında "1 sınır aşıldı"; ortalama yalnız başarılı turlardan |
+| [ ] 24.12 | GitHub sınırı (girişsiz arama: dakikada 10): **1 dakika içinde 2 ölçüm yap** (5 + 5 ölçüm isteği + arama > 10) | Sınır aşılınca GitHub satırında "4/5" ve altında "1 sınır aşıldı"; ortalama yalnız başarılı turlardan |
 
 ## Sonraki aşamalarda eklenecek maddeler
 
