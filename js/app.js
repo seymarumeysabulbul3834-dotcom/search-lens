@@ -69,7 +69,9 @@
     retryUntil: 0,       // Phase 2c: end of the rate-limit wait (Date.now() time), 0 = none
     retryTick: null,     // Phase 2c: once-a-second timer for the seconds left
     afterBusy: null,     // Phase 2c: back / forward pressed during a search: run it when done
-    sortPending: false   // Phase 2d: the full sort waits until the reader is back at the top
+    sortPending: false,  // Phase 2d: the full sort waits until the reader is back at the top
+    // Phase 2e: scoring method, 'classic' (default) or 'bm25'; remembered
+    method: store.get('al.scoring', 'classic') === 'bm25' ? 'bm25' : 'classic'
   };
 
   // Phase 2d: answers are kept for 10 minutes per source + simplified query (js/cache.js)
@@ -190,8 +192,25 @@
   function scoreItems(list, src, qa) {
     return list.map((it, i, arr) => {
       const sc = R.scoreResult(it, qa, i, arr.length);
-      return { ...it, sourceId: src.id, sourceName: src.name, color: src.color, rank: i + 1, score: sc.score, breakdown: sc.breakdown };
+      return { ...it, sourceId: src.id, sourceName: src.name, color: src.color, rank: i + 1, score: sc.score, breakdown: sc.breakdown,
+        classicScore: sc.score, classicBreakdown: sc.breakdown };   // Phase 2e: kept for switching back from BM25
     });
+  }
+
+  /**
+   * Phase 2e: puts the chosen method's score on every result.
+   *   classic → the score each result got when its source answered (unchanged)
+   *   bm25    → BM25 over all the results of this search (js/bm25.js)
+   * Deduplication and sorting then use this score as always.
+   */
+  function applyScoring(recs, qa) {
+    const items = recs.flatMap((r) => r.items || []);
+    if (state.method === 'bm25') {
+      const res = window.BM25.scoreAll(items, qa, R);
+      items.forEach((it, i) => { it.score = res[i].score; it.raw = res[i].raw; it.breakdown = res[i].breakdown; it.method = 'bm25'; });
+    } else {
+      items.forEach((it) => { it.score = it.classicScore; delete it.raw; it.breakdown = it.classicBreakdown; it.method = 'classic'; });
+    }
   }
 
   // ---------- Run and measure a single source ----------
@@ -378,14 +397,15 @@
     const firstAt = state.pending.firstAt;
     if (state.pending.raf) cancelAnimationFrame(state.pending.raf);
 
-    // 3) Merge and deduplicate
+    // 3) Merge and deduplicate (Phase 2e: with the chosen scoring method)
+    applyScoring(recs, qa);
     const all = recs.flatMap((r) => r.items);
     const { items: unique, removed } = R.dedupe(all);
     log(t('log.merge', { raw: all.length, unique: unique.length, removed }));
     stage('merge', { raw: all.length, unique: unique.length });
 
     // 4) Ranking
-    unique.sort((a, b) => b.score - a.score || a.rank - b.rank);
+    unique.sort(window.Stream.compare);   // score, then (BM25 only) the raw BM25 value, then the source's own rank
     const relevant = unique.filter((x) => x.score >= R.RELEVANT_THRESHOLD).length;
     log(t('log.ranking', { rel: relevant, n: unique.length, th: R.RELEVANT_THRESHOLD }));
     stage('rank', { n: unique.length });
@@ -444,6 +464,7 @@
     const P = state.pending;
     if (!P) return;
     const recs = P.active.map((s) => P.done[s.id]).filter(Boolean);
+    applyScoring(recs, P.qa);
     const c = window.Retry.combine(recs, R);
     state.last = { qa: P.qa, recs, unique: c.unique, removed: c.removed, relevant: c.relevant, okCount: c.okCount, live: true };
     renderResults({ live: true });
@@ -529,6 +550,7 @@
 
     // Merge again (same steps and the same scores as a normal search)
     const recs = window.Retry.mergeRecs(L.recs, fresh);
+    applyScoring(recs, L.qa);
     const c = window.Retry.combine(recs, R);
     log(t('log.merge', { raw: c.raw, unique: c.unique.length, removed: c.removed }));
     log(t('log.ranking', { rel: c.relevant, n: c.unique.length, th: R.RELEVANT_THRESHOLD }));
@@ -923,7 +945,7 @@
 
   /** The small dot on "Filter" shows that the sort or "Relevant only" is not the default */
   function syncFilterDot() {
-    $('#filterDot').hidden = $('#sortBy').value === 'score' && !$('#onlyRelevant').checked;
+    $('#filterDot').hidden = $('#sortBy').value === 'score' && !$('#onlyRelevant').checked && state.method === 'classic';
   }
 
   function scoreTone(s) { return s >= 70 ? 'good' : s >= R.RELEVANT_THRESHOLD ? 'mid' : 'low'; }
@@ -1008,7 +1030,7 @@
   }
 
   /** What a card shows: when this changes, the card is drawn again */
-  const cardSig = (x) => [x.score, x.sourceId, (x.alsoIn || []).join(','), T.getLang()].join('|');
+  const cardSig = (x) => [x.score, x.method, x.sourceId, (x.alsoIn || []).join(','), T.getLang()].join('|');
 
   // Phase 2b card: "Source · address" / title + small score / snippet (2 lines).
   // The info line shows on hover, on keyboard focus and when "Why N points?" is open.
@@ -1034,18 +1056,26 @@
           ${x.alsoIn && x.alsoIn.length ? `<span class="also">${esc(t('results.alsoIn', { list: x.alsoIn.join(', ') }))}</span>` : ''}
         </div>
         <div class="why" id="${id}"${open ? '' : ' hidden'}>
-          <p class="why-title">${esc(t('results.why', { n: x.score }))}</p>
+          <p class="why-title">${esc(t('results.why', { n: x.score }))}${x.method === 'bm25' ? ' · BM25' : ''}</p>
           <table>
             ${x.breakdown.map((b) => `
               <tr>
-                <td>${esc(b.key ? t(b.key) : b.label)}</td>
-                <td class="bar-cell"><span class="mini-bar"><span style="width:${(b.value / b.max) * 100}%"></span></span></td>
-                <td class="num">${T.fixed(b.value, 1)} / ${b.max}</td>
-                <td class="muted small">${esc(b.detailKey ? t(b.detailKey, b.params) : b.detail)}</td>
+                <td>${esc(b.key ? t(b.key) : b.termKey ? t(b.termKey, { term: b.label }) : b.label)}</td>
+                <td class="bar-cell"><span class="mini-bar"><span style="width:${b.max ? Math.min(100, (b.value / b.max) * 100) : 0}%"></span></span></td>
+                <td class="num">${T.fixed(b.value, 1)} / ${Number.isInteger(b.max) ? b.max : T.fixed(b.max, 1)}</td>
+                <td class="muted small">${esc(b.detailKey ? t(b.detailKey, b.numParams ? numParams(b.params) : b.params) : b.detail)}</td>
               </tr>`).join('')}
           </table>
+          ${x.method === 'bm25' ? `<p class="why-note muted small">${esc(t('bm25.note'))}</p>` : ''}
         </div>`;
     if (focus) { const f = li.querySelector(focus); if (f) f.focus({ preventScroll: true }); }
+  }
+
+  /** Numbers in a breakdown text, in the language's format: 1.85 / 1,85 (whole numbers stay whole) */
+  function numParams(p) {
+    const out = {};
+    Object.entries(p || {}).forEach(([k, v]) => { out[k] = typeof v === 'number' ? (Number.isInteger(v) ? T.num(v) : T.fixed(v, 2)) : v; });
+    return out;
   }
 
   /** Highlights query terms inside text (insensitive to Turkish characters) */
@@ -1150,6 +1180,27 @@
   $('#timeout').addEventListener('change', updateSettingsSummary);
   $('#sortBy').addEventListener('change', () => { syncFilterDot(); renderResults(); });
   $('#onlyRelevant').addEventListener('change', () => { syncFilterDot(); renderResults(); });
+
+  // Phase 2e: scoring method (Classic / BM25). The results of the last search get the new
+  // scores and order at once, without searching again.
+  $('#scoring').value = state.method;
+  $('#scoring').addEventListener('change', () => {
+    state.method = $('#scoring').value === 'bm25' ? 'bm25' : 'classic';
+    store.set('al.scoring', state.method);
+    syncFilterDot();
+    log(t('log.scoring', { name: t('scoring.' + state.method) }), 'dim');
+    const L = state.last;
+    if (!L || L.live || state.busy) return;   // a running search uses the new method for what is still to come
+    applyScoring(L.recs, L.qa);
+    const c = window.Retry.combine(L.recs, R);
+    Object.assign(L, { unique: c.unique, removed: c.removed, relevant: c.relevant });
+    $('#tooltip').hidden = true;
+    renderResults();
+    renderSourceTable(L.recs);
+    renderKpis();
+    renderResultStats();
+    renderInsights();
+  });
 
   // ---------- Phase 2b: drop-down panels (js/menu.js) ----------
   const moreMenu = window.Menu.create({ button: $('#moreBtn'), panel: $('#moreMenu') });           // ⋯

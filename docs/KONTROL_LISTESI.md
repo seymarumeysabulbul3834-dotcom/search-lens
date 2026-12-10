@@ -15,7 +15,7 @@ Nasıl kullanılır:
 
 | # | Adım | Beklenen |
 |---|---|---|
-| [ ] 0.1 | `tests/index.html` dosyasına çift tıkla | Üstte yeşil bir kutu: "Tüm testler geçti (174/174)" |
+| [ ] 0.1 | `tests/index.html` dosyasına çift tıkla | Üstte yeşil bir kutu: "Tüm testler geçti (186/186)" |
 | [ ] 0.2 | Kırmızı test var mı bak | Hiç kırmızı (✗) satır yok |
 | [ ] 0.3 | Terminalde `python tests/dokunma-testi.py` çalıştır (Python 3 ve Google Chrome gerekir) | Son satır "110/110 checks passed". Telefon gibi dokunarak ⋯, "Perde arkası", "Filtrele", "Diğer ▾" ve puan düğmelerini dener; her birinin açıldığını, en az 44×44 piksel olduğunu ve üstünü başka bir katmanın örtmediğini kontrol eder |
 
@@ -259,6 +259,11 @@ Not: Adres (`?q=`) en iyi canlı sitede denenir. Dosya olarak açınca (`file://
 | [ ] 18.2 | İngilizce arayüzde `kuantum bilgisayar` ara | Wikidata İngilizce sorulur ("quantum computer"); Sistem günlüğünde adres `language=en` |
 | [ ] 18.3 | İngilizce arayüzde `işlemsel yükselteç` ara | Türkçe harf olduğu için Wikidata Türkçe sorulur (`language=tr`) |
 | [ ] 18.4 | Aynı aramayı önce Türkçe, sonra İngilizce arayüzde yap | Wikidata ikinci seferde önbellekten gelmez (dil farklı); diğer 7 kaynak önbellekten gelir |
+| [ ] 18.5 | Bir arama yap, **Filtrele** menüsünü aç | "Puanlama" seçimi var, "Klasik" seçili |
+| [ ] 18.6 | Puanlamayı **BM25** yap | Yeni arama yapılmaz (Sistem günlüğünde yeni istek yok); puanlar ve sıra hemen değişir; Filtrele düğmesinde nokta görünür |
+| [ ] 18.7 | BM25'teyken bir sonucun puanına tıkla | "Neden N puan? · BM25" tablosu: her terim için bir satır (başlıkta / açıklamada kaç kez, nadirlik, uzunluk etkisi) ve altta kısa bir açıklama; dil değişince tablo da değişir |
+| [ ] 18.8 | Sayfayı yenile | BM25 seçimi hatırlanır |
+| [ ] 18.9 | Puanlamayı yeniden **Klasik** yap | Puanlar ve sıra ilk aramadakiyle birebir aynı |
 
 ## Sonraki aşamalarda eklenecek maddeler
 

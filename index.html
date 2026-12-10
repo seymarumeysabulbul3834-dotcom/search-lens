@@ -170,6 +170,12 @@
             <option value="score" data-i18n="results.sortScore">Sort: relevance</option>
             <option value="source" data-i18n="results.sortSource">Sort: source</option>
           </select>
+          <!-- Phase 2e: scoring method; the results get the new scores without searching again -->
+          <label for="scoring" class="menu-label" data-i18n="scoring.label">Scoring</label>
+          <select id="scoring">
+            <option value="classic" data-i18n="scoring.classic">Classic</option>
+            <option value="bm25" data-i18n="scoring.bm25">BM25</option>
+          </select>
           <label class="check"><input type="checkbox" id="onlyRelevant" /> <span data-i18n="results.onlyRelevant" data-i18n-params='{"n":50}'>Relevant only (≥ 50)</span></label>
         </div>
       </div>
@@ -331,6 +337,7 @@
   <script src="js/lang/tr.js"></script>
   <script src="js/i18n.js"></script>
   <script src="js/ranking.js"></script>
+  <script src="js/bm25.js"></script>
   <script src="js/sources.js"></script>
   <script src="js/insights.js"></script>
   <script src="js/drawer.js"></script>

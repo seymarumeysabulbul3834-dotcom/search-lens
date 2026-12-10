@@ -63,7 +63,7 @@
   function combine(recs, R) {
     const all = recs.flatMap((r) => r.items || []);
     const { items: unique, removed } = R.dedupe(all);
-    unique.sort((a, b) => b.score - a.score || a.rank - b.rank);
+    unique.sort((a, b) => b.score - a.score || (b.raw || 0) - (a.raw || 0) || a.rank - b.rank);   // same order as Stream.compare
     const relevant = unique.filter((x) => x.score >= R.RELEVANT_THRESHOLD).length;
     const okRecs = recs.filter((r) => r.status === 'ok');
     // Phase 2d: answers from the cache did not use the network, so they are left out of

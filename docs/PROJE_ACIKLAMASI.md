@@ -155,6 +155,7 @@ search-lens/
 ├── js/theme.js       ~110 satır  Açık / koyu tema (sayfa çizilmeden önce, <head> içinde yüklenir)
 ├── js/insights.js    ~100 satır  Arama İçgörüleri: biten bir aramanın özeti (yalnızca okur)
 ├── js/ranking.js     ~190 satır  Sorgu analizi, puanlama, tekilleştirme (saf mantık)
+├── js/bm25.js        ~110 satır  İkinci puanlama seçeneği: BM25 (saf mantık; varsayılan değil)
 ├── js/sources.js     ~210 satır  8 kaynağın tanımları
 ├── js/drawer.js      ~200 satır  "Perde arkası" çekmecesi: aç / kapat, sekmeler, klavye, panelleri sabitleme
 ├── js/menu.js        ~110 satır  Açılır menüler (⋯, "More ▾", "Filter"): aç / kapat, Esc, dışarı tıklama, ↑ ↓
@@ -163,7 +164,7 @@ search-lens/
 ├── js/cache.js       ~105 satır  Önbellek: kaynak + sadeleştirilmiş sorgu başına cevap; 10 dakika, en çok 30 kayıt (saf mantık)
 ├── js/stream.js      ~60 satır   Geldikçe gösterme: yeni sonucun ekranda nereye gireceği, liste zıplamadan (saf mantık)
 ├── js/app.js         ~1275 satır Akışı yöneten ana dosya + ekrana çizim
-├── tests/index.html              Tarayıcıda çalışan otomatik testler (174 test)
+├── tests/index.html              Tarayıcıda çalışan otomatik testler (186 test)
 ├── tests/dokunma-testi.py        Telefon dokunma testi: düğmelere parmakla dokunur gibi dener (110 kontrol)
 ├── README.md                     GitHub'daki tanıtım sayfası
 ├── LICENSE                       MIT lisansı: başkaları kodu kullanabilir, adını korumak şartıyla
@@ -422,6 +423,20 @@ Ekranda her sonucun altında **"Why 86 points?"** yazısına tıklayınca bu tab
 
 **Estimated precision (tahmini isabet)** = puanı ≥ 50 olan sonuçların oranı. Bilgi erişimi (information retrieval) alanında **precision**, "bulunan sonuçların ne kadarı gerçekten ilgili?" sorusunun cevabıdır. Gerçek precision için her sonucu bir insanın "ilgili/ilgisiz" diye etiketlemesi gerekir. Biz metin eşleşmesiyle **tahmin** ediyoruz. Sunumda bunu açıkça söylemek seni güçlü gösterir.
 
+### İkinci seçenek: BM25 (Aşama 2e)
+`js/bm25.js`. **Filtrele → Puanlama** menüsünden "Klasik" yerine "BM25" seçilebilir. Varsayılan Klasik'tir; seçim tarayıcıda hatırlanır (`al.scoring`). Seçimi değiştirmek yeni arama yapmaz, aynı sonuçları yeniden puanlar.
+
+- **Derlem:** O aramada gelen bütün sonuçlar (başlık + açıklama).
+- **Nadirlik (idf):** Bir terim az sonuçta geçiyorsa daha değerlidir: `idf = ln(1 + (N − n + 0,5) / (n + 0,5))`. N sonuç sayısı, n terimin geçtiği sonuç sayısıdır.
+- **Doyma (k1 = 1,2):** Terimin 2. ve 3. kez geçmesi puanı artırır ama giderek daha az: `tf·(k1+1) / (tf+k1)`.
+- **Uzunluk etkisi (b = 0,75):** Ortalamadan uzun bir metinde aynı terim daha az değerlidir.
+- **BM25F:** Başlıkta geçmek açıklamada geçmekten 3 kat değerlidir.
+- **Türkçe:** Kelime eşleşmesi klasik puandakiyle aynıdır (`termMatch`). Harf katlama, ek eşleşmesi ve yazım hatası payı korunur. Örneğin "kediler" kelimesi "kedi" terimi için 0,75 kez sayılır.
+- **0–100'e çevirme:** Ortalama uzunlukta bir başlıkta her terim bir kez geçerse 100 puan verilir; üstü 100 sayılır. Böylece "≥ 50 ilgili" eşiği iki yöntemde de anlamlıdır. Eşit puanlılar ham BM25 değerine göre sıralanır.
+- **"Neden N puan?"** tablosu BM25'te terim terim çalışır: başlıkta ve açıklamada kaç kez geçtiği, nadirlik ve uzunluk etkisi.
+
+Gerçek aramalarda iki yöntemin karşılaştırması ve hangisinin varsayılan olması gerektiğine dair öneri: [PUANLAMA_KARSILASTIRMA.md](PUANLAMA_KARSILASTIRMA.md).
+
 ---
 
 ## 8. Tekilleştirme
@@ -621,7 +636,7 @@ Kolaydan zora:
 - [ ] Kaynak başına sonuç sayısını (10) ekrandan ayarlanabilir yapmak
 - [ ] Aynı sorguyu 5 kez çalıştırıp **ortalama ve standart sapma** göstermek (bilimsel ölçüm)
 - [ ] Kullanıcının sonuçlara 👍/👎 vermesi ve **gerçek precision** hesabı
-- [ ] Puanlamayı TF-IDF veya BM25 gibi bilinen bilgi erişimi algoritmalarıyla değiştirmek
+- [x] BM25 gibi bilinen bir bilgi erişimi algoritmasını puanlama seçeneği olarak eklemek (Aşama 2e; bkz. bölüm 7 sonu)
 - [ ] Geçmiş aramaların sürelerini zaman içinde gösteren bir çizgi grafik
 
 ---

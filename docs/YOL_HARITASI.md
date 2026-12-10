@@ -112,9 +112,11 @@ Her aşama ancak bunlar yapıldıktan sonra kapanır:
 
 **2c ve 2d, v1.2 olarak yayınlandı:** `main` dalına fast-forward ile birleştirildi, `v1.2` sürüm etiketi verildi ("SearchLens v1.2: paylaşılabilir link, tekrar dene, geldikçe gösterme, önbellek"). 170 otomatik test ve dokunma testi (110 kontrol) `main` üzerinde de geçiyor. Aşama 2'nin aşağıdaki maddeleri sürüyor.
 
-### 2e: Arama kalitesi ⏳
+### 2e: Arama kalitesi ✅
 - ✅ Wikidata'da Türkçe arama: arayüz Türkçeyse veya sorguda Türkçe harf (çğıöşü) varsa Wikidata `language=tr&uselang=tr` ile sorulur, yoksa İngilizce. Önbellekte Türkçe ve İngilizce cevaplar ayrı durur (`wikidata@tr`, `wikidata@en`). Diğer 7 kaynak değişmedi. Gerçek internette: "yapay zeka" ve "kuantum bilgisayar" için Türkçe kavramlar ilk sıraya geldi (ör. "kuantum bilgisayarı", 26 → 94 puan); Türkçe arayüzde İngilizce "Turing machine" aranınca ana kavram "Turing makinesi" etiketiyle geldiği için puanı 90'dan 33'e düştü (bilinen yan etki)
-- ⬜ BM25 puanlaması (seçenek olarak)
+- ✅ BM25 puanlaması, seçenek olarak (`js/bm25.js`): Filtrele → Puanlama: Klasik / BM25. Seçim hatırlanır; değiştirince yeni arama yapılmadan puanlar ve sıra güncellenir. Varsayılan Klasik; klasik puan ve testleri hiç değişmedi. Derlem o aramanın bütün sonuçları (başlık + açıklama); k1 = 1,2, b = 0,75; başlık açıklamadan 3 kat değerli (BM25F); Türkçe harf katlama ve ek eşleşmesi korunur. Puan 0–100'e çevrilir (ortalama uzunlukta bir başlıkta her terim bir kez geçerse 100), eşit puanlılar ham BM25 değerine göre sıralanır. "Neden N puan?" tablosu terim terim başlıkta / açıklamada kaç kez geçtiğini, nadirliği (idf) ve uzunluk etkisini gösterir
+- ✅ Gerçek internette 8 aramayla karşılaştırma: ilk 5 isabeti Klasik 0,925, BM25 0,825 (Claude'un değerlendirmesi). Öneri: varsayılan Klasik kalsın. Ayrıntılar: [PUANLAMA_KARSILASTIRMA.md](PUANLAMA_KARSILASTIRMA.md)
+- ✅ 12 yeni test, toplam 186 test; dokunma testi 110/110; 320–1920 piksel, iki dil, iki tema: taşma ve üst üste binme yok
 
 ### Sıradakiler
 - ⬜ Telefona yüklenebilir uygulama (PWA)

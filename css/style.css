@@ -1053,3 +1053,4 @@ button, summary, a, select, label { touch-action: manipulation; }
 .seg-cache { width: 8px; min-width: 8px; border: 1.5px solid var(--text-2); border-radius: 3px; background: transparent; }
 .sw-cache { background: transparent; border: 1.5px solid var(--text-2); }
 .wf-cache { font-family: var(--sans); font-size: 0.68rem; color: var(--text-2); }
+.why-note { margin: 8px 0 0; line-height: 1.5; }

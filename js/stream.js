@@ -19,8 +19,12 @@
 (function (global) {
   'use strict';
 
-  /** Same order as the normal search: higher score first, then the source's own rank */
-  const compare = (a, b) => b.score - a.score || a.rank - b.rank;
+  /**
+   * Same order as the normal search: higher score first, then the source's own rank.
+   * Phase 2e: with BM25, results with the same score (e.g. several at 100) are ordered by
+   * their raw BM25 value first. Classic results have no raw value, so their order is as before.
+   */
+  const compare = (a, b) => b.score - a.score || (b.raw || 0) - (a.raw || 0) || a.rank - b.rank;
 
   /**
    * place(prevKeys, items, protect, keyOf) → items in screen order

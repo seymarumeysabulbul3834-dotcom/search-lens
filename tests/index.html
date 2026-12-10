@@ -62,6 +62,7 @@
   <script src="../js/lang/tr.js"></script>
   <script src="../js/i18n.js"></script>
   <script src="../js/ranking.js"></script>
+  <script src="../js/bm25.js"></script>
   <script src="../js/sources.js"></script>
   <script src="../js/insights.js"></script>
   <script src="../js/theme.js"></script>
@@ -1423,6 +1424,97 @@
       eq(c.get('wikidata@en', 'yapay zeka'), null, 'İngilizce cevap ayrı');
       c.set('wikidata@en', 'yapay zeka', answer(2));
       eq([c.get('wikidata@tr', 'yapay zeka').v.totalHits, c.get('wikidata@en', 'yapay zeka').v.totalHits], [1, 2]);
+    });
+
+    group('20. Arama kalitesi: BM25 puanlaması (bm25.js)',
+      'BM25 bir seçenektir; varsayılan klasik puandır ve klasik puanın referans testleri (grup 4 ve 5) aynen duruyor. Derlem = o aramada gelen bütün sonuçlar.');
+
+    const BM = window.BM25;
+    const bm = (query, docs) => BM.scoreAll(docs.map((d) => (typeof d === 'string' ? { title: d, snippet: '' } : d)), R.analyzeQuery(query), R);
+    const filler = (n) => Array.from({ length: n }, (_, i) => ({ title: 'Other topic ' + i, snippet: 'nothing related here' }));
+
+    test('Ayarlar: k1 = 1.2, b = 0.75, başlık ağırlığı 3, açıklama 1', () => {
+      eq([BM.K1, BM.B, BM.W_TITLE, BM.W_SNIPPET], [1.2, 0.75, 3, 1]);
+    });
+    test('Nadirlik (idf): az sonuçta geçen terim daha değerli; her zaman 0\'dan büyük', () => {
+      near(BM.idf(10, 1), Math.log(1 + 9.5 / 1.5), 'formül', 1e-12);
+      ok(BM.idf(10, 1) > BM.idf(10, 5) && BM.idf(10, 5) > BM.idf(10, 10), 'nadir > yaygın');
+      ok(BM.idf(10, 10) > 0, 'herkeste geçen terim bile 0\'dan büyük');
+      // İki terimli sorgu: nadir terimi içeren sonuç, yaygın terimi içerenden yüksek puan alır
+      const docs = ['quantum', 'computer', 'computer', 'computer', 'computer', 'computer'];
+      const r = bm('quantum computer', docs);
+      ok(r[0].score > r[1].score, `nadir terim ${r[0].score} > yaygın terim ${r[1].score}`);
+    });
+    test('Tekrar doygunluğu: 1 tekrar = 1; fazlası azalarak artar, 2,2\'yi geçmez', () => {
+      near(BM.sat(1), 1, '1 tekrar', 1e-12);
+      eq(BM.sat(0), 0);
+      ok(BM.sat(2) > BM.sat(1) && BM.sat(2) - BM.sat(1) > BM.sat(3) - BM.sat(2), 'her tekrar daha az ekler');
+      ok(BM.sat(1000) < BM.K1 + 1, 'üst sınır k1 + 1');
+      const r = bm('kernel', [{ title: 'kernel', snippet: '' }, { title: 'kernel', snippet: 'kernel kernel kernel kernel' }, ...filler(4)]);
+      ok(r[1].raw > r[0].raw && r[1].raw < 2 * r[0].raw, '4 tekrar daha fazla ama 2 katından az ekler');
+    });
+    test('Uzunluk etkisi: aynı eşleşme, kısa başlıkta uzun başlıktan daha çok puan', () => {
+      ok(BM.lengthFactor(2, 4) > 1 && BM.lengthFactor(8, 4) < 1 && Math.abs(BM.lengthFactor(4, 4) - 1) < 1e-12, 'ortalama = 1');
+      const r = bm('linux', ['Linux', 'Linux is a family of open source operating systems based on a kernel', 'Cats', 'Dogs']);
+      ok(r[0].raw > r[1].raw, `kısa ${r[0].raw.toFixed(3)} > uzun ${r[1].raw.toFixed(3)}`);
+      ok(r[0].breakdown[0].params.len > 1 && r[1].breakdown[0].params.len < 1, 'açıklamada uzunluk etkisi');
+    });
+    test('Başlıkta geçmek açıklamada geçmekten değerli (BM25F)', () => {
+      const r = bm('tree', [{ title: 'tree', snippet: 'a b' }, { title: 'a b', snippet: 'tree' }, ...filler(3)]);
+      ok(r[0].score > r[1].score, `${r[0].score} > ${r[1].score}`);
+    });
+    test('0–100 aralığı: hiç eşleşme 0; ortalama başlıkta her terim bir kez = 100; tam sayı', () => {
+      const r = bm('binary search tree', ['binary search tree', 'search tree binary', 'nothing', 'binary', ...filler(4).map((d) => d.title)]);
+      r.forEach((x) => ok(Number.isInteger(x.score) && x.score >= 0 && x.score <= 100, String(x.score)));
+      eq(r[2].score, 0, 'hiç eşleşme yok');
+      ok(r[0].score >= 95 && r[1].score >= 95, `bütün terimler başlıkta: ${r[0].score}, ${r[1].score}`);
+      ok(r[3].score > 0 && r[3].score < 50, `3 terimden yalnızca biri: ${r[3].score} (< 50, ilgisiz sayılır)`);
+      eq(BM.scoreAll([{ title: 'x', snippet: '' }], { terms: [] }, R).map((x) => x.score), [0], 'terim yoksa 0');
+      eq(BM.scoreAll([], R.analyzeQuery('x'), R), []);
+    });
+    test('"İlgili ≥ 50" eşiği anlamlı: terimlerin yarısından fazlası başlıktaysa geçer', () => {
+      // Eşit nadirlikte iki terim: biri başlıkta → ~50; ikisi de → 100; hiçbiri → 0
+      const r = bm('alpha beta', ['alpha beta', 'alpha zzz', 'beta zzz', 'zzz yyy']);
+      ok(r[0].score >= 95, 'iki terim: ' + r[0].score);
+      ok(Math.abs(r[1].score - 50) <= 5 && Math.abs(r[2].score - 50) <= 5, `bir terim: ${r[1].score}, ${r[2].score}`);
+      eq(r[3].score, 0);
+    });
+    test('Türkçe harf sadeleştirme ve ek almış kelime eşleşmesi korunur', () => {
+      eq(BM.freq('kedi', R.tokenize('KEDİ kediler kedicik köpek'), R), 1 + 0.75 + 0.75, 'tam 1, ekli 0,75');
+      const r = bm('ikili arama ağacı', ['İkili Arama Ağacı', 'ikili arama agaci', 'Ağaçlar', 'Başka konu']);
+      eq(r[0].score, r[1].score, 'Türkçe harfler sadeleştirilir');
+      ok(r[0].score >= 85, 'üç terim de başlıkta (başlık ortalamadan uzun): ' + r[0].score);
+    });
+    test('"Neden N puan?": terim terim kaç kez geçtiği, nadirliği ve uzunluk etkisi', () => {
+      const r = bm('yapay zeka', [{ title: 'Yapay zekâ', snippet: 'yapay zeka ve makine' }, 'Zeka oyunları', 'Başka', 'Diğer']);
+      const b0 = r[0].breakdown;
+      eq(b0.map((b) => b.label), ['yapay', 'zeka']);
+      eq([b0[0].params.title, b0[0].params.snippet], [1, 1]);
+      ok(b0[0].params.idf > b0[1].params.idf, 'yapay daha nadir');
+      ok(b0.every((b) => b.detailKey === 'bm25.detail' && b.termKey === 'bm25.term' && b.numParams));
+      near(b0.reduce((a, b) => a + b.max, 0), 100, 'terimlerin payları toplamı 100', 1e-9);
+      eq(I.translate('tr', 'bm25.detail', { title: '1', snippet: '0,75', idf: '1,85', len: '1,10' }), 'başlıkta 1×, açıklamada 0,75× · nadirlik (idf) 1,85 · uzunluk etkisi ×1,10');
+      eq(I.translate('en', 'bm25.term', { term: 'yapay' }), 'Term “yapay”');
+    });
+    test('Eşit puanda (ör. birkaç sonuç 100) ham BM25 değeri sıralar; klasikte sıra eskisi gibi', () => {
+      const a = { score: 100, raw: 5, rank: 3 }, b = { score: 100, raw: 7, rank: 9 }, c = { score: 90, raw: 9, rank: 1 };
+      eq([a, b, c].sort(ST.compare).map((x) => x.raw), [7, 5, 9], 'BM25: önce puan, sonra ham değer');
+      const ca = { score: 80, rank: 2 }, cb = { score: 80, rank: 1 };
+      eq([ca, cb].sort(ST.compare).map((x) => x.rank), [1, 2], 'klasik: eşit puanda kaynaktaki sıra');
+      const recs = [rec('s', 'ok', [{ url: 'https://a.org', score: 100, raw: 5 }, { url: 'https://b.org', score: 100, raw: 7 }])];
+      eq(RT.combine(recs, R).unique.map((x) => x.url), ['https://b.org', 'https://a.org'], 'birleştirme aynı kuralı kullanır');
+    });
+    test('BM25 sonuçları değiştirmez; klasik puan aynen kalır', () => {
+      const docs = [{ title: 'Turing machine', snippet: 'A Turing machine is a model' }, { title: 'Alan Turing', snippet: '' }];
+      const copy = JSON.parse(JSON.stringify(docs));
+      bm('turing machine', docs);
+      eq(docs, copy, 'girdi değişmedi');
+      eq(score('turing machine', 'Turing machine', 'A Turing machine is a model', 0, 2).score, 100, 'klasik puan aynı');
+    });
+    test('Yeni metinler iki dilde', () => {
+      ['scoring.label', 'scoring.classic', 'log.scoring', 'bm25.term', 'bm25.detail', 'bm25.note'].forEach((k) => ok(EN[k] && TR[k] && JSON.stringify(EN[k]) !== JSON.stringify(TR[k]), k));
+      ok(EN['scoring.bm25'] && TR['scoring.bm25'], 'scoring.bm25');
+      eq(I.translate('tr', 'scoring.classic'), 'Klasik');
     });
 
     // ---------------- Çalıştır ve göster ----------------
