@@ -16,7 +16,8 @@ Buttons: "⋯" (home and results), "Behind the scenes", "Filter", "More ▾",
 the score of the first result, and 👍 / 👎 of the second result (Phase 3a:
 always visible on a phone, 44 px tap area, a second tap takes the mark away,
 the scores do not change), and the "Did you mean?" line (Phase 3b: a
-meaning, the back and forward buttons, ✕; 44 px tap area). Widths 320, 360 and 390 px, Turkish + light
+meaning, the back and forward buttons, ✕; 44 px tap area), and the "Preview"
+button (Phase 3c: opens and closes inside the result). Widths 320, 360 and 390 px, Turkish + light
 theme and English + dark theme.
 
 The page does NOT go to the internet: the sources get fixed sample answers,
@@ -50,6 +51,10 @@ MOCK = r"""
   const body = (host, url) => {
     switch (host) {
       case 'tr.wikipedia.org': case 'en.wikipedia.org':
+        if (url.pathname.includes('/api/rest_v1/page/summary/'))   // Phase 3c: the preview's page summary
+          return { title: decodeURIComponent(url.pathname.split('/').pop()).replace(/_/g, ' '), description: 'model of computation',
+            extract: 'A Turing machine is a mathematical model of computation describing an abstract machine that manipulates symbols on a strip of tape according to a table of rules.',
+            thumbnail: { source: 'https://example.invalid/turing.png', width: 320, height: 240 } };
         return { query: { searchinfo: { totalhits: 2345 }, search: T.map((t, i) => ({ title: t, snippet: 'The ' + q + ' is a model of computation ' + i, wordcount: 9000 - i * 700, timestamp: '2026-12-01T10:00:00Z' })) } };
       case 'www.wikidata.org':
         if (url.searchParams.get('action') === 'wbgetentities')   // Phase 3b-2: the extra request (how well known, Wikipedia pages)
@@ -273,6 +278,22 @@ def run_case(c, w, lang, theme):
     check('👍: a second tap takes the mark away', c.js(f"!({pressed(up)})"), 'still marked')
     probe_and_tap(c, '👎 of the second result', down, f"{pressed(down)} && !({pressed(up)})", min_size=0, area44=True)
     check('👍 / 👎: the scores and their order did not change', c.js(scores) == before, 'scores changed')
+
+    # Phase 3c: "Preview" under a result (phones): opens inside the result, a second tap closes it
+    pv = '#results .result:nth-child(1) .pv-btn'
+    c.js(f"document.querySelector({json.dumps(pv)}).scrollIntoView({{ block: 'center' }})")
+    time.sleep(0.3)
+    check('"Preview" button visible on a phone', c.js(f"getComputedStyle(document.querySelector({json.dumps(pv)})).display") != 'none', 'hidden')
+    probe_and_tap(c, '"Preview" of the first result', pv, "!document.querySelector('#results .result:nth-child(1) .pv-inline').hidden", min_size=0, area44=True)
+    wait(c, "!!document.querySelector('#results .result:nth-child(1) .pv-inline .pv-wiki')")
+    check('Preview: the Wikipedia first paragraph inside the result, no panel on a phone',
+          c.js("document.querySelector('#results .result:nth-child(1) .pv-inline .pv-text').textContent.startsWith('A Turing machine is a mathematical model') && document.getElementById('preview').hidden"), 'missing')
+    check('Preview: no sideways scroll', c.js("document.documentElement.scrollWidth <= document.documentElement.clientWidth"), 'scrolls')
+    check('Preview: the scores did not change', c.js(scores) == before, 'scores changed')
+    p = c.js(PROBE + f'({json.dumps(pv)})')
+    c.tap(p['x'], p['y'])
+    check('Preview: a second tap closes it', c.js("document.querySelector('#results .result:nth-child(1) .pv-inline').hidden"), 'still open')
+    check('Preview: its request is in Behind the scenes apart from the 8 sources', c.js("!!document.getElementById('row-preview') && document.querySelectorAll('#srcBody .src-item').length === 9 && document.getElementById('kpis').textContent.includes('8/8')"), 'missing')
 
     # Phase 3b: a search with several meanings → "Did you mean? planet · chemical element · Roman god"
     c.js("document.getElementById('q').value = 'mercury'; document.getElementById('searchForm').requestSubmit()")

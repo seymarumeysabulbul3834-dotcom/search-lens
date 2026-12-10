@@ -165,11 +165,12 @@ search-lens/
 ├── js/stream.js      ~60 satır   Geldikçe gösterme: yeni sonucun ekranda nereye gireceği, liste zıplamadan (saf mantık)
 ├── js/judge.js       ~160 satır  👍 / 👎: gerçek isabet ve puanlamanın kullanıcıyla uyumu (saf mantık)
 ├── js/senses.js      ~240 satır  "Bunu mu kastettin?": çok anlamlı aramaların anlamları, bilinirlikleri, sayfaları (saf mantık)
+├── js/preview.js     ~100 satır  Önizleme: 400 ms bekleme kuralı, Wikipedia sayfa özetini okuma (saf mantık)
 ├── js/pwa.js         ~65 satır   Telefona yüklenebilir uygulama: service worker kaydı, "Yeni sürüm hazır" bildirimi
-├── js/app.js         ~1275 satır Akışı yöneten ana dosya + ekrana çizim
-├── tests/index.html              Tarayıcıda çalışan otomatik testler (229 test)
-├── tests/dokunma-testi.py        Telefon dokunma testi: düğmelere parmakla dokunur gibi dener (230 kontrol)
-├── tests/duzen-testi.py          Düzen testi: 21 genişlik × 2 görünüm × 19 durum; taşma, üst üste binme, kontrast (798 ekran)
+├── js/app.js         ~1900 satır Akışı yöneten ana dosya + ekrana çizim
+├── tests/index.html              Tarayıcıda çalışan otomatik testler (239 test)
+├── tests/dokunma-testi.py        Telefon dokunma testi: düğmelere parmakla dokunur gibi dener (275 kontrol)
+├── tests/duzen-testi.py          Düzen testi: 21 genişlik × 2 görünüm × 20 durum; taşma, üst üste binme, kontrast (840 ekran)
 ├── manifest.json                 Uygulama bilgisi: ad, renkler, ikonlar (telefona yüklemek için)
 ├── sw.js                         Service worker: site dosyalarını internetsiz açılabilsin diye saklar
 ├── assets/icons/                 Uygulama ikonları (192, 512, maskable 512, iPhone için 180 px)
@@ -569,6 +570,19 @@ En az 2 aday yoksa satır da ek istek de yoktur. Varsa **tek bir ek istek** yap�
 Wikipedia'nın anlam ayrımı sayfaları işaret olarak **kullanılmadı**: denemelerde Türkçe Wikipedia neredeyse hiç döndürmedi, İngilizce Wikipedia "yüz" için başka bir kelimenin ("Yuz") sayfasını getirdi, Wikidata'da "Turing machine" için bile anlam ayrımı kaydı var.
 
 **Gerçek internette (Türkçe arayüz, 3b-2):** satır çıktı → apple (meyve · teknoloji şirketi), mercury (gezegen · kimyasal element · mitoloji), python (programlama dili · reptiles · mitoloji), java (Endonezya adası · programlama dili), jaguar (kedi türü · car company); çıkmadı → Turing machine, yapay zeka, yüz, kristal, linux kernel. Ana sayfa kartı her anlamda doğru sayfayı buldu (Elma, Apple, Merkür, Cıva, Merkür (mitoloji), Python, Piton, Pithon (mitoloji), Cava, Java, Jaguar, Jaguar Cars). İlk 5 sonuç: "mercury planet", "python programming language", "java programming language" ve "jaguar car company"de doğru kayıt 1. sırada. Hâlâ zayıf: Türkçe açıklaması ve sayfa adında parantezi olmayan anlamlar Türkçe arayüzde İngilizce görünür (reptiles, car company; "Roman god" ve "dragon" artık "mitoloji"); python → "dragon" 47 Wikipedia'da sayfası olan gerçek bir anlam olduğu için kalıyor, ama sonuçları "Dragon Curve in Python" gibi; "python reptiles"de GitHub'daki "reptile" (örümcek program) projeleri öne çıkıyor; "yüz"ün sayı anlamı Wikidata'nın ilk 10 kaydında yok.
+
+### Önizleme (Aşama 3c)
+
+Sonuca gitmeden önce ne olduğunu görmek için.
+
+- **Geniş ekranda** (en az 1360 piksel, fareli cihaz, paneller sabitlenmemiş): fare bir sonucun üstünde **400 ms** durunca veya klavyeyle (Tab) sonuca gelince sağdaki boş alanda yapışkan, sade bir panel açılır. Fare başka sonuca geçince güncellenir; hızlıca üstünden geçmek paneli açmaz, panel sonuçlar arasında gidip gelirken kapanıp açılmaz (titremez). **Esc** kapatır, odak sonucun başlığına döner.
+- **Dar ekranda ve telefonda**: her sonucun altında silik bir **"Önizle"** düğmesi (44 piksellik dokunma alanı); önizleme sonucun içinde açılır, tekrar dokununca kapanır.
+- **Wikipedia sonuçlarında** sayfanın ilk paragrafı ve küçük resmi, Wikipedia'nın REST API'sinden (`/api/rest_v1/page/summary/…`) alınır. **Diğer kaynaklarda** yeni istek yapılmaz: tam açıklama, bilgi satırı, puanın kısa dökümü ve "Şurada da" gösterilir.
+- Kural `js/preview.js` dosyasında, saf fonksiyonlar: hangi sonuç Wikipedia sayfası (`wikiOf`), istek adresi, cevaptan ilk paragrafı ve resmi okuma (yalnız https resim, metin en çok 700 karakter), 400 ms ve titrememe kuralı (`createHover`, sahte saatle test edilir).
+
+**Önizleme istekleri dürüstçe görünür ama karışmaz:** Perde arkası → Kaynaklar'da 8 kaynağın altında ayrı "Wikipedia · önizlemeler" satırı (istek, önbellekten, hata, boyut); Zaman Çizelgesi'nde eksenin altında ayrı liste (aramadan sonra yapıldıkları için eksene girmez); Sistem Günlüğü'nde kendi satırları. Puanlanmaz, "8/8"e ve sonuç sayısına girmez. Kendi önbelleği vardır (10 dakika, en çok 40 kayıt), aynı sayfa ikinci kez istenmez. İstek başarısız olursa hata gösterilmez, elimizdeki bilgi (sonucun açıklaması) gösterilir.
+
+**Gerçek internette (Türkçe arayüz, 1440 px ve 390 px):** Turing machine, Yapay zekâ, Mercury (planet), Linux kernel sayfalarında ilk paragraf ve küçük resim geldi; Stack Overflow, Wikidata, Hacker News ve Crossref sonuçlarında istek yapılmadan kendi bilgileri göründü. Türkçe "Merkür" anlam ayrımı sayfası boş özet döndürdü → sessizce sonucun açıklaması gösterildi. Telefonda sonucun içinde açıldı, yana taşma yok.
 
 ### Telefona yüklenebilir uygulama, PWA (Aşama 2f)
 **PWA (Progressive Web App)**, bir web sitesinin telefona uygulama gibi yüklenebilmesidir: ana ekranda simgesi olur, tarayıcı çubuğu olmadan tam ekran açılır. Üç parçası var:

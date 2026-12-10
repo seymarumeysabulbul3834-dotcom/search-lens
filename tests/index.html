@@ -75,6 +75,7 @@
   <script src="../js/pwa.js"></script>
   <script src="../js/judge.js"></script>
   <script src="../js/senses.js"></script>
+  <script src="../js/preview.js"></script>
 
   <script>
   (function () {
@@ -1916,6 +1917,92 @@
         .forEach((k) => ok(EN[k] && TR[k] && EN[k] !== TR[k], k));
       eq(I.translate('tr', 'senses.mainPage'), 'Bu anlamın ana sayfası');
       eq(I.translate('en', 'log.senseQueries', { en: 'apple edible fruit', tr: 'apple meyve' }), 'Narrowed search: English sources “apple edible fruit”, Turkish sources “apple meyve”');
+    });
+
+    group('26. Önizleme (preview.js)',
+      'Fare bir sonucun üstünde 400 ms durunca veya klavye gelince önizleme açılır; aynı sonuçta titremez. Yalnız Wikipedia sonuçları için istek (page/summary); diğerlerinde istek yok.');
+
+    const PVW = window.Preview;
+    test('Wikipedia sonucu → dil ve sayfa adı; diğer kaynaklar → istek yok', () => {
+      eq(PVW.wikiOf({ sourceId: 'wiki-tr', url: 'https://tr.wikipedia.org/wiki/Turing_makinesi' }), { lang: 'tr', title: 'Turing makinesi' });
+      eq(PVW.wikiOf({ sourceId: 'wiki-en', url: 'https://en.wikipedia.org/wiki/Mercury_%28planet%29' }), { lang: 'en', title: 'Mercury (planet)' });
+      eq(PVW.wikiOf({ sourceId: 'wiki-tr', url: 'https://tr.wikipedia.org/wiki/Merk%C3%BCr' }).title, 'Merkür');
+      eq(PVW.wikiOf({ sourceId: 'hn', url: 'https://en.wikipedia.org/wiki/Turing_machine' }), null, 'Hacker News bağlantısı Wikipedia olsa da istek yok');
+      eq(PVW.wikiOf({ sourceId: 'wikidata', url: 'https://www.wikidata.org/wiki/Q163310' }), null);
+      eq(PVW.wikiOf({ sourceId: 'wiki-en', url: 'https://en.wikipedia.org/wiki/%E0%A4%A' }), null, 'bozuk kodlama hata vermez');
+      eq(PVW.wikiOf(null), null);
+    });
+    test('Özet adresi ve önbellek anahtarı', () => {
+      eq(PVW.summaryUrl({ lang: 'tr', title: 'Merkür (mitoloji)' }), 'https://tr.wikipedia.org/api/rest_v1/page/summary/Merk%C3%BCr_(mitoloji)');
+      eq(PVW.summaryUrl({ lang: 'en', title: 'AC/DC' }), 'https://en.wikipedia.org/api/rest_v1/page/summary/AC%2FDC');
+      eq(PVW.cacheKey({ lang: 'tr', title: 'Elma' }), 'tr|Elma');
+    });
+    test('İlk paragraf: ilk boş olmayan paragraf; uzunsa cümle sonunda kesilir', () => {
+      eq(PVW.firstParagraph('\n\nBirinci paragraf.\nİkinci paragraf.'), 'Birinci paragraf.');
+      const long = 'Bir cümle burada biter. '.repeat(40);
+      const p = PVW.firstParagraph(long, 100);
+      ok(p.length <= 100 && p.endsWith('.'), p);
+      const words = 'kelime '.repeat(40).trim();
+      const q = PVW.firstParagraph(words, 50);
+      ok(q.endsWith('…') && q.length <= 51 && !/\s…$/.test(q), q);
+      eq(PVW.firstParagraph(''), '');
+      eq(PVW.MAX_TEXT, 700);
+    });
+    test('Özet cevabı: metin, açıklama, küçük resim (yalnız https); işe yaramazsa null', () => {
+      const s = PVW.parseSummary({ title: 'Elma', extract: 'Elma, gülgillerden bir meyvedir.', description: 'meyve', thumbnail: { source: 'https://upload.wikimedia.org/a.jpg', width: 320, height: 240 } });
+      eq(s, { title: 'Elma', text: 'Elma, gülgillerden bir meyvedir.', desc: 'meyve', thumb: { src: 'https://upload.wikimedia.org/a.jpg', width: 320, height: 240 } });
+      eq(PVW.parseSummary({ extract: 'X.', thumbnail: { source: 'javascript:alert(1)' } }).thumb, null, 'https olmayan resim alınmaz');
+      eq(PVW.parseSummary({ extract: 'X.' }).thumb, null);
+      eq(PVW.parseSummary({ extract: '' }), null);
+      eq(PVW.parseSummary(null), null);
+      eq(PVW.parseSummary('metin'), null);
+    });
+    test('Puan dökümü özeti: en büyük 3 parça, sıfırlar yok', () => {
+      const b = [{ label: 'a', value: 10 }, { label: 'b', value: 40 }, { label: 'c', value: 0 }, { label: 'd', value: 25 }, { label: 'e', value: 5 }];
+      eq(PVW.topParts(b).map((x) => x.label), ['b', 'd', 'a']);
+      eq(PVW.topParts(b, 1).map((x) => x.label), ['b']);
+      eq(PVW.topParts([{ label: 'z', value: 0 }]), []);
+      eq(PVW.topParts(null), []);
+      eq(b.map((x) => x.label).join(''), 'abcde', 'döküm değişmez');
+    });
+    // A fake clock for the 400 ms rule
+    const fakeHover = () => {
+      let now = 0, seq = 0; const timers = new Map(); const shown = [];
+      const h = PVW.createHover({ setTimer: (f, d) => { timers.set(++seq, { f, at: now + d }); return seq; }, clearTimer: (id) => timers.delete(id), show: (k) => shown.push(k) });
+      const tick = (ms) => { now += ms; [...timers].forEach(([id, x]) => { if (x.at <= now) { timers.delete(id); x.f(); } }); };
+      return { h, tick, shown, timers };
+    };
+    test('400 ms kuralı: durunca açılır, önce gitmezse açılmaz', () => {
+      const { h, tick, shown } = fakeHover();
+      eq(PVW.DELAY, 400);
+      h.enter('a'); tick(399); eq(shown, []);
+      tick(1); eq(shown, ['a']); eq(h.shown, 'a');
+      h.enter('b'); tick(200); h.leave(); tick(500); eq(shown, ['a'], 'erken ayrılınca açılmaz; eski önizleme kalır');
+      eq(h.shown, 'a');
+    });
+    test('Titremez: aynı sonuçta yeniden açılmaz; hızla geçilen sonuçlar açılmaz, durulan açılır', () => {
+      const { h, tick, shown, timers } = fakeHover();
+      h.enter('a'); tick(400); h.enter('a'); tick(1000); eq(shown, ['a']);
+      h.enter('b'); tick(100); h.enter('c'); tick(100); h.enter('d'); tick(400); eq(shown, ['a', 'd']);
+      h.enter('d'); h.enter('d'); eq(timers.size, 0, 'bekleyen zamanlayıcı kalmaz');
+    });
+    test('Klavye hemen açar; kapatınca (Esc) aynı sonuç yeniden açılabilir', () => {
+      const { h, tick, shown } = fakeHover();
+      h.focus('a'); eq(shown, ['a']);
+      h.focus('a'); eq(shown, ['a'], 'aynısı tekrar açılmaz');
+      h.enter('b'); h.focus('c'); tick(1000); eq(shown, ['a', 'c'], 'klavye bekleyen fareyi iptal eder');
+      h.reset(); eq(h.shown, null);
+      h.focus('c'); eq(shown, ['a', 'c', 'c']);
+    });
+    test('Panel geniş ekranda ve farede (CSS ile aynı sınır)', () => {
+      eq(PVW.PANEL_MEDIA, '(min-width: 1360px) and (hover: hover)');
+    });
+    test('Yeni metinler iki dilde', () => {
+      ['preview.label', 'preview.close', 'preview.open', 'preview.hide', 'preview.loading', 'preview.fromWiki', 'preview.score', 'preview.srcName', 'preview.note',
+       'preview.requests', 'preview.fromCache', 'preview.errors', 'preview.timelineTitle', 'log.previewRequest', 'log.previewResponse', 'log.previewCache', 'log.previewError']
+        .forEach((k) => ok(EN[k] && TR[k] && EN[k] !== TR[k], k));
+      eq(I.translate('tr', 'preview.open'), 'Önizle');
+      eq(I.translate('en', 'preview.score', { n: 87, method: 'BM25' }), 'Score 87 (BM25)');
     });
 
     // ---------------- Çalıştır ve göster ----------------

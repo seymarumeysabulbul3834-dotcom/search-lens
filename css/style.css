@@ -1136,3 +1136,46 @@ button, summary, a, select, label { touch-action: manipulation; }
 .sc-title { display: inline-block; font-size: 1.1rem; line-height: 1.35; color: var(--plum); text-decoration: none; font-weight: 500; overflow-wrap: anywhere; }
 .sc-title:hover { text-decoration: underline; }
 .sc-desc { margin: 2px 0 0; font-size: 0.9rem; color: var(--text-2); overflow-wrap: anywhere; }
+
+/* =========================================================================
+   Phase 3c: preview. Wide screens with a mouse (simple view): a quiet sticky
+   panel in the empty column on the right. Elsewhere: a small "Preview" button
+   under each result opens it inside the result. Same numbers as
+   Preview.PANEL_MEDIA in js/preview.js.
+   ========================================================================= */
+.preview { display: none; }
+@media (min-width: 1360px) and (hover: hover) {
+  body:not(.is-pinned) .preview:not([hidden]) {
+    display: block; grid-column: 3; grid-row: 1; align-self: start; position: sticky; top: 96px;
+    width: 100%; max-width: 380px; min-width: 0; max-height: calc(100vh - 120px); overflow: auto;
+    padding: 10px 14px 14px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); font-size: 0.88rem;
+  }
+  body:not(.is-pinned) .pv-btn, body:not(.is-pinned) .pv-inline { display: none; }
+}
+.pv-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+.pv-label { font-size: 0.76rem; font-weight: 600; color: var(--text-2); }
+.pv-close { flex: none; width: 32px; height: 32px; }
+.preview .r-src { margin-bottom: 2px; }
+.pv-title { display: inline-block; font-size: 1.02rem; line-height: 1.35; color: var(--plum); text-decoration: none; font-weight: 500; overflow-wrap: anywhere; }
+.pv-title:hover { text-decoration: underline; }
+.pv-wiki { display: flow-root; margin-top: 6px; }
+.pv-thumb { float: right; width: 72px; height: auto; max-height: 96px; margin: 2px 0 6px 10px; object-fit: cover; border: 1px solid var(--border); border-radius: 6px; }
+.pv-text { margin: 6px 0 0; color: var(--text-snippet); line-height: 1.5; overflow-wrap: anywhere; }
+.pv-wiki .pv-text { margin-top: 0; }
+.pv-from, .pv-loading, .pv-meta, .pv-score { margin: 6px 0 0; font-size: 0.76rem; line-height: 1.45; color: var(--text-2); overflow-wrap: anywhere; }
+.pv-btn {
+  position: relative; display: inline-flex; align-items: center; min-height: 28px; margin-top: 2px; padding: 0 2px;
+  background: none; border: 0; font-size: 0.78rem; color: var(--text-2); cursor: pointer;
+  text-decoration: underline; text-decoration-color: var(--border-strong); text-underline-offset: 3px;
+}
+.pv-btn::before { content: ""; position: absolute; inset: -9px -4px; }   /* 28 px line, 46 px to tap */
+.pv-btn:hover { color: var(--text); }
+.pv-inline { margin-top: 4px; padding: 4px 0 4px 12px; border-left: 2px solid var(--border); font-size: 0.88rem; }
+.pv-inline > .pv-text:first-child, .pv-inline > .pv-wiki:first-child { margin-top: 0; }
+/* Behind the scenes → Timeline: the preview requests, under the time axis */
+.pv-reqs { margin-top: 14px; font-size: 0.78rem; }
+.pv-reqs-title { margin: 0 0 4px; color: var(--text-2); }
+.pv-reqs ul { list-style: none; margin: 0; padding: 0; }
+.pv-reqs li { display: flex; justify-content: space-between; gap: 10px; padding: 2px 0; min-width: 0; }
+.pv-req-name { display: flex; align-items: center; gap: 6px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pv-req-val { flex: none; font-family: var(--mono); color: var(--text-2); }

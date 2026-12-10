@@ -63,6 +63,9 @@
     sense: null,         // Phase 3b: the meaning this search is narrowed to: { from, name, id, m (the meaning, when known) }
     senses: [],          // Phase 3b: meanings found for this search (shown as "Did you mean?")
     searchId: 0,         // Phase 3b-2: grows with every search (a late answer of an old search is ignored)
+    preview: null,       // Phase 3c: key of the result in the preview panel (wide screens)
+    inlineOpen: new Set(),   // Phase 3c: keys of the results whose preview is open inside them (narrow screens)
+    pvLog: [],           // Phase 3c: preview requests of this search (Behind the scenes)
     last: null,          // all data of the most recent search
     filter: 'all',
     busy: false,
@@ -88,6 +91,12 @@
   // it has no results, is not scored and is not counted ("8/8", times, precision).
   const EXTRA = { id: 'wd-senses', host: 'www.wikidata.org', color: '#00927F', extra: true, get name() { return t('extra.name'); } };
   const senseMemo = new Map();   // id → { info, t }: records already fetched on this page
+
+  // Phase 3c: Wikipedia summaries for the preview. Their own small cache (so they never push the
+  // sources' answers out of the search cache), and this page's memory: key → promise / result.
+  const pvCache = window.SourceCache.create({ storage: window.SourceCache.sessionStore(), storageKey: 'al.previewCache', max: 40 });
+  const pvMemo = new Map();      // "tr|Elma" → promise of the summary (or null)
+  const pvDone = new Map();      // "tr|Elma" → the summary (or null) once it is known
   /** "just now" / "3 min ago": how old a cached answer is */
   function cacheAge(savedAt) {
     const m = Math.floor((Date.now() - savedAt) / 60000);
@@ -376,6 +385,9 @@
     state.sense = sense;
     state.senses = [];
     const searchId = ++state.searchId;
+    closePanel();                 // Phase 3c: previews belong to the previous search
+    state.inlineOpen = new Set();
+    state.pvLog = [];
     if (!opts.fromUrl) window.Share.push(raw, false, state.sense);   // Phase 2c: address becomes ?q=... (skipped silently on file://)
 
     state.busy = true;
@@ -1066,7 +1078,7 @@
   }
 
   function renderSourceTable(recs) {
-    $('#srcBody').innerHTML = recs.map((r) => `<li class="src-item" id="row-${r.src.id}">${rowHtml(r)}</li>`).join('');
+    $('#srcBody').innerHTML = recs.map((r) => `<li class="src-item" id="row-${r.src.id}">${rowHtml(r)}</li>`).join('') + pvRowHtml();
   }
 
   // ---------- Network timeline (right column, "Timeline" tab) ----------
@@ -1095,7 +1107,7 @@
         </div>`;
     }).join('');
 
-    $('#waterfall').innerHTML = `${rows}<div class="wf-axis"><div></div><div class="wf-ticks">${axis}</div><div></div></div>`;
+    $('#waterfall').innerHTML = `${rows}<div class="wf-axis"><div></div><div class="wf-ticks">${axis}</div><div></div></div>${pvTimelineHtml()}`;
 
     const tip = $('#tooltip');
     document.querySelectorAll('.wf-row').forEach((row) => {
@@ -1381,7 +1393,8 @@
           </table>
           ${x.matchedUsed ? `<p class="why-note muted small">${esc(t('score.matchedUsed', { name: x.matchedUsed }))}</p>` : ''}
           ${x.method === 'bm25' ? `<p class="why-note muted small">${esc(t('bm25.note'))}</p>` : ''}
-        </div>`;
+        </div>
+        ${inlineHtml(x, id)}`;
     if (focus) { const f = li.querySelector(focus); if (f) f.focus({ preventScroll: true }); }
   }
 
@@ -1464,6 +1477,202 @@
       if (name === 'log') logEl.scrollTop = logEl.scrollHeight;
     }
   });
+
+  // ---------- Phase 3c: preview (js/preview.js) ----------
+  const PV = window.Preview;
+  /** Panel on the right (wide screen, simple view, a mouse) or the "Preview" button inside each result */
+  const panelMode = () => window.matchMedia(PV.PANEL_MEDIA).matches && !document.body.classList.contains('is-pinned');
+  const itemByKey = (key) => (state.last && state.last.unique ? state.last.unique.find((x) => keyOf(x) === key) : null) || null;
+  const pvSrc = (lang) => SOURCES.find((x) => x.id === (lang === 'tr' ? 'wiki-tr' : 'wiki-en'));
+
+  /**
+   * The Wikipedia summary of a page: this page's memory, the cache, or ONE request (page/summary).
+   * → a promise of the summary, or of null (error or nothing useful: the preview then shows what is known).
+   */
+  function getSummary(w) {
+    const k = PV.cacheKey(w);
+    if (pvMemo.has(k)) return pvMemo.get(k);
+    const logArr = state.pvLog;
+    const rec = { title: w.title, lang: w.lang, status: 'pending' };
+    logArr.push(rec);
+    const done = (sum) => { pvDone.set(k, sum); refreshPvBehind(); return sum; };
+    const hit = pvCache.get('summary', k);
+    if (hit) {
+      Object.assign(rec, { status: 'ok', cached: true, cachedAt: hit.t, bytes: hit.v.bytes });
+      log(t('log.previewCache', { title: w.title, age: cacheAge(hit.t) }), 'ok');
+      const p = Promise.resolve(done(hit.v.s || null));
+      pvMemo.set(k, p);
+      return p;
+    }
+    const url = PV.summaryUrl(w);
+    const p = (async () => {
+      const t1 = performance.now();
+      const ctrl = new AbortController();
+      const timeoutMs = Number($('#timeout').value);
+      const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+      log(t('log.previewRequest', { host: `${w.lang}.wikipedia.org`, title: w.title }), 'req');
+      try {
+        const res = await fetch(url, { signal: ctrl.signal });
+        rec.http = res.status;
+        const text = await res.text();
+        rec.bytes = new Blob([text]).size;
+        if (!res.ok) { const e = new Error(`HTTP ${res.status}`); e.info = { key: 'error.http', params: { code: res.status } }; throw e; }
+        const sum = PV.parseSummary(JSON.parse(text));
+        rec.status = 'ok';
+        rec.dur = performance.now() - t1;
+        pvCache.set('summary', k, { s: sum, bytes: rec.bytes });
+        log(t('log.previewResponse', { http: rec.http, size: kb(rec.bytes), title: w.title, t: ms(rec.dur) }), 'ok');
+        return done(sum);
+      } catch (err) {
+        rec.status = 'error';
+        rec.dur = performance.now() - t1;
+        rec.errorInfo = err.name === 'AbortError' ? { key: 'error.timeout', params: { s: timeoutMs / 1000 } }
+          : err.info || (err.message === 'Failed to fetch' ? { key: 'error.network' } : { raw: err.message });
+        log(t('log.previewError', { title: w.title, error: errText(rec.errorInfo) }), 'err');
+        pvMemo.delete(k);   // asked again next time
+        return done(null);
+      } finally {
+        clearTimeout(timer);
+      }
+    })();
+    pvMemo.set(k, p);
+    return p;
+  }
+
+  /** What a preview shows (panel and inside the result). sum: the Wikipedia summary, if any */
+  function previewBody(x, inPanel) {
+    const w = PV.wikiOf(x);
+    const k = w && PV.cacheKey(w);
+    const sum = w && pvDone.has(k) ? pvDone.get(k) : null;
+    const loading = !!w && !pvDone.has(k);
+    const meta = metaText(x);
+    const label = (b) => (b.key ? t(b.key) : b.termKey ? t(b.termKey, { term: b.label }) : b.label);
+    const parts = PV.topParts(x.breakdown, 3).map((b) => `${label(b)} ${T.fixed(b.value, 0)}`).join(' · ');
+    const thumb = sum && sum.thumb ? sum.thumb : null;
+    const th = thumb && thumb.width ? Math.round((72 * thumb.height) / thumb.width) : 72;
+    return `
+      ${inPanel ? `<div class="r-src"><i class="sw" style="background:${x.color}"></i><span class="r-src-name">${esc(x.sourceName)}</span><span class="r-dot" aria-hidden="true">·</span><span class="r-url">${esc(breadcrumb(x.url))}</span></div>
+        <a class="pv-title" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(titleText(x))}</a>` : ''}
+      ${sum ? `<div class="pv-wiki">${thumb ? `<img class="pv-thumb" src="${esc(thumb.src)}" alt="" width="72" height="${th}" loading="lazy" decoding="async">` : ''}<p class="pv-text">${esc(sum.text)}</p></div>
+        <p class="pv-from">${esc(t('preview.fromWiki', { name: pvSrc(w.lang).name }))}</p>`
+        : x.snippet ? `<p class="pv-text">${esc(snippetText(x))}</p>` : ''}
+      ${loading ? `<p class="pv-loading">${esc(t('preview.loading'))}</p>` : ''}
+      ${R.matchedNameOf(x) ? `<p class="pv-meta">${esc(t('results.matchedName'))} ${esc(x.matchedName)}</p>` : ''}
+      <p class="pv-meta">${[t('results.sourceRank', { n: x.rank }), meta, x.alsoIn && x.alsoIn.length ? t('results.alsoIn', { list: x.alsoIn.join(', ') }) : ''].filter(Boolean).map(esc).join(' · ')}</p>
+      <p class="pv-score">${esc(t('preview.score', { n: x.score, method: t('scoring.' + (x.method || 'classic')) }))}${parts ? ': ' + esc(parts) : ''}</p>`;
+  }
+  /** Fetches the summary (Wikipedia only) and redraws the previews of that result when it arrives */
+  function loadSummary(x) {
+    const w = PV.wikiOf(x);
+    if (!w || pvDone.has(PV.cacheKey(w))) return;
+    const key = keyOf(x);
+    getSummary(w).then(() => {
+      if (state.preview === key) renderPanel();
+      if (state.inlineOpen.has(key)) {
+        const li = [...$('#results').children].find((e) => e.dataset.key === key);
+        const box = li && li.querySelector('.pv-inline');
+        const y = itemByKey(key);
+        if (box && y) box.innerHTML = previewBody(y, false);
+      }
+    });
+  }
+
+  // Panel (wide screens)
+  const hover = PV.createHover({ setTimer: (f, d) => setTimeout(f, d), clearTimer: (id) => clearTimeout(id), show: (key) => { state.preview = key; renderPanel(); } });
+  function renderPanel() {
+    const box = $('#preview');
+    const x = state.preview ? itemByKey(state.preview) : null;
+    if (!x || !panelMode()) { box.hidden = true; box.innerHTML = ''; return; }
+    box.innerHTML = `<div class="pv-head"><span class="pv-label" id="pvLabel">${esc(t('preview.label'))}</span>
+      <button type="button" class="icon-btn pv-close" id="pvClose" aria-label="${esc(t('preview.close'))}" title="${esc(t('preview.close'))}">${ICON.x}</button></div>
+      <div class="pv-body">${previewBody(x, true)}</div>`;
+    box.hidden = false;
+    loadSummary(x);
+  }
+  function closePanel() {
+    hover.reset();
+    state.preview = null;
+    const box = $('#preview');
+    box.hidden = true; box.innerHTML = '';
+  }
+  let hoverLi = null;
+  $('#results').addEventListener('mouseover', (e) => {
+    if (!panelMode()) return;
+    const li = e.target.closest('li.result');
+    if (li === hoverLi) return;
+    hoverLi = li;
+    if (li) hover.enter(li.dataset.key); else hover.leave();
+  });
+  $('#results').addEventListener('mouseleave', () => { hoverLi = null; hover.leave(); });
+  $('#results').addEventListener('focusin', (e) => {
+    if (!panelMode()) return;
+    const li = e.target.closest('li.result');
+    if (li && li.dataset.key) hover.focus(li.dataset.key);
+  });
+  $('#preview').addEventListener('click', (e) => { if (e.target.closest('#pvClose')) closePanel(); });
+  // A picture that does not load is removed silently (the text stays)
+  document.addEventListener('error', (e) => { if (e.target && e.target.classList && e.target.classList.contains('pv-thumb')) e.target.remove(); }, true);
+  window.addEventListener('resize', () => { if (state.preview) renderPanel(); });
+  $('#pinPanels').addEventListener('change', () => { if (state.preview) renderPanel(); });
+
+  // Inside the result (narrow screens): the "Preview" button opens / closes it
+  function inlineHtml(x, id) {
+    const open = state.inlineOpen.has(keyOf(x));
+    return `<button type="button" class="pv-btn" aria-expanded="${open}" aria-controls="${id}-pv">${esc(t(open ? 'preview.hide' : 'preview.open'))}</button>
+        <div class="pv-inline" id="${id}-pv"${open ? '' : ' hidden'}>${open ? previewBody(x, false) : ''}</div>`;
+  }
+  $('#results').addEventListener('click', (e) => {
+    const b = e.target.closest('.pv-btn');
+    if (!b) return;
+    const li = b.closest('li.result');
+    const x = li && itemByKey(li.dataset.key);
+    if (!x) return;
+    const key = li.dataset.key;
+    const open = !state.inlineOpen.has(key);
+    if (open) state.inlineOpen.add(key); else state.inlineOpen.delete(key);
+    const box = li.querySelector('.pv-inline');
+    box.innerHTML = open ? previewBody(x, false) : '';
+    box.hidden = !open;
+    b.setAttribute('aria-expanded', String(open));
+    b.textContent = t(open ? 'preview.hide' : 'preview.open');
+    if (open) loadSummary(x);
+  });
+
+  // Behind the scenes: the preview requests, apart from the 8 sources (not scored, not counted)
+  function pvRowHtml() {
+    const L = state.pvLog;
+    if (!L.length) return '';
+    const net = L.filter((r) => !r.cached), cached = L.length - net.length, errs = L.filter((r) => r.status === 'error').length;
+    const bytes = L.reduce((a, r) => a + (r.cached ? 0 : r.bytes || 0), 0);
+    const durs = net.filter((r) => r.dur != null).map((r) => r.dur);
+    const cell = (key, value) => `<div>${esc(t(key))}<b>${value}</b></div>`;
+    return `<li class="src-item" id="row-preview">
+      <div class="src-top">
+        <i class="sw" style="background:${pvSrc('en').color}"></i>
+        <span class="src-name">${esc(t('preview.srcName'))}<small>tr / en.wikipedia.org</small></span>
+        ${durs.length ? `<span class="src-time">${ms(durs.reduce((a, v) => a + v, 0) / durs.length)}</span>` : ''}
+      </div>
+      <div class="src-note">${esc(t('preview.note'))}</div>
+      <div class="src-grid">
+        ${cell('preview.requests', net.length)}
+        ${cell('preview.fromCache', cached)}
+        ${cell('preview.errors', errs)}
+        ${cell('src.size', kb(bytes))}
+      </div></li>`;
+  }
+  function pvTimelineHtml() {
+    const L = state.pvLog;
+    if (!L.length) return '';
+    return `<div class="pv-reqs"><p class="pv-reqs-title">${esc(t('preview.timelineTitle'))}</p><ul>${L.map((r) => `
+      <li><span class="pv-req-name"><i class="sw" style="background:${pvSrc(r.lang).color}"></i>${esc(r.title)}</span>
+        <span class="pv-req-val">${r.status === 'pending' ? '…' : r.cached ? esc(t('badge.cache')) : r.status === 'error' ? esc(t('badge.error')) : ms(r.dur)}</span></li>`).join('')}</ul></div>`;
+  }
+  function refreshPvBehind() {
+    const L = state.last;
+    if (!L || L.total == null || state.busy) return;
+    renderSourceTable(withExtra(L));
+    renderWaterfall(withExtra(L));
+  }
 
   // ---------- Search box helpers ----------
   function syncClear() { $('#clearQ').hidden = !$('#q').value; }
@@ -1650,6 +1859,12 @@
 
   document.addEventListener('keydown', (e) => {
     if (e.key === '/' && document.activeElement !== $('#q') && !dlg.open && !drawer.isOpen()) { e.preventDefault(); $('#q').focus(); }
+    // Phase 3c: Esc closes the preview panel (menus and the drawer stop their own Esc before it gets here)
+    if (e.key === 'Escape' && !$('#preview').hidden && !dlg.open && !drawer.isOpen()) {
+      const back = $('#preview').contains(document.activeElement) && state.preview;
+      closePanel();
+      if (back) { const li = [...$('#results').children].find((x) => x.dataset.key === back); const a = li && li.querySelector('.r-title'); if (a) a.focus(); }
+    }
   });
 
   // ---------- Language change ----------
@@ -1681,6 +1896,7 @@
       renderResultStats();
       renderInsights();
       renderSenses();
+      renderPanel();
     }
     log(t('lang.changed', { name: T.NAMES[lang] }), 'dim');
   });

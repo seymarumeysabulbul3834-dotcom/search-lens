@@ -15,10 +15,10 @@ Nasıl kullanılır:
 
 | # | Adım | Beklenen |
 |---|---|---|
-| [ ] 0.1 | `tests/index.html` dosyasına çift tıkla | Üstte yeşil bir kutu: "Tüm testler geçti (229/229)" |
+| [ ] 0.1 | `tests/index.html` dosyasına çift tıkla | Üstte yeşil bir kutu: "Tüm testler geçti (239/239)" |
 | [ ] 0.2 | Kırmızı test var mı bak | Hiç kırmızı (✗) satır yok |
-| [ ] 0.3 | Terminalde `python tests/dokunma-testi.py` çalıştır (Python 3 ve Google Chrome gerekir) | Son satır "230/230 checks passed". Telefon gibi dokunarak ⋯, "Perde arkası", "Filtrele", "Diğer ▾", puan, 👍 / 👎 ve "Bunu mu kastettin?" satırını (bir anlam, ana sayfa kartı, geri / ileri, ✕, anlamlı paylaşılan link) dener; her birinin açıldığını, en az 44×44 piksel olduğunu (veya 44 piksellik dokunma alanı olduğunu) ve üstünü başka bir katmanın örtmediğini kontrol eder |
-| [ ] 0.4 | Terminalde `python tests/duzen-testi.py` çalıştır (Python 3 ve Google Chrome gerekir, internet gerekmez; yaklaşık 8 dakika) | Son satır "798/798 screens passed". Sayfayı 320–1920 piksel arası 21 genişlikte, Türkçe + koyu ve İngilizce + açık temada, 19 durumda (ana sayfa, sonuçlar, puan açıklaması, BM25, çekmece sekmeleri, işaretli Değerlendirme sekmesi, sabit paneller, menüler, ayarlar, hata veren kaynak, bildirimler, "Bunu mu kastettin?" satırı, ana sayfa kartıyla seçili anlam, Kaynaklar'daki ek istek) açar; yana taşma, üst üste binme ve yazı kontrastını (en az 4,5:1) kontrol eder |
+| [ ] 0.3 | Terminalde `python tests/dokunma-testi.py` çalıştır (Python 3 ve Google Chrome gerekir) | Son satır "275/275 checks passed". Telefon gibi dokunarak ⋯, "Perde arkası", "Filtrele", "Diğer ▾", puan, 👍 / 👎 ve "Bunu mu kastettin?" satırını (bir anlam, ana sayfa kartı, geri / ileri, ✕, anlamlı paylaşılan link) ve "Önizle" düğmesini dener; her birinin açıldığını, en az 44×44 piksel olduğunu (veya 44 piksellik dokunma alanı olduğunu) ve üstünü başka bir katmanın örtmediğini kontrol eder |
+| [ ] 0.4 | Terminalde `python tests/duzen-testi.py` çalıştır (Python 3 ve Google Chrome gerekir, internet gerekmez; yaklaşık 8 dakika) | Son satır "840/840 screens passed". Sayfayı 320–1920 piksel arası 21 genişlikte, Türkçe + koyu ve İngilizce + açık temada, 20 durumda (ana sayfa, sonuçlar, puan açıklaması, BM25, çekmece sekmeleri, işaretli Değerlendirme sekmesi, sabit paneller, menüler, ayarlar, hata veren kaynak, bildirimler, "Bunu mu kastettin?" satırı, ana sayfa kartıyla seçili anlam, Kaynaklar'daki ek istek, önizleme paneli / sonucun içindeki önizleme) açar; yana taşma, üst üste binme ve yazı kontrastını (en az 4,5:1) kontrol eder |
 
 Kırmızı satır varsa: o satırın adı hangi davranışın değiştiğini söyler. Bilerek yapılmış bir değişiklik mi, yoksa yanlışlıkla bozulan bir şey mi, karar ver.
 
@@ -325,6 +325,21 @@ Bu maddeler canlı sitede (https) denenir; `index.html`'e çift tıklayarak (`fi
 | [ ] 22.7 | Linki kopyala, yeni sekmede aç | Aynı daraltılmış arama ve kart; Kaynaklar'da ek istek satırı (bu kez yalnız o anlamın kaydı) |
 | [ ] 22.8 | 10 dakika içinde aynı `mercury` aramasını tekrar yap | Ek istek satırında "önbellek"; ağ isteği yapılmaz |
 | [ ] 22.9 | `Turing machine` ara | Satır yok, ek istek de yok (Kaynaklar'da 8 satır) |
+
+## 23. Önizleme, Aşama 3c
+
+| # | Adım | Beklenen |
+|---|---|---|
+| [ ] 23.1 | Geniş ekranda (en az 1360 piksel) `Turing machine` ara, fareyi Wikipedia sonucunun üstünde bekle | Yaklaşık yarım saniye sonra sağda sade bir panel: başlık, küçük resim, sayfanın ilk paragrafı, puan, kaynak |
+| [ ] 23.2 | Fareyi hızlıca birkaç sonucun üstünden geçir | Panel her geçişte açılıp kapanmaz; ancak fare durduğu sonuçta güncellenir |
+| [ ] 23.3 | Fareyi Stack Overflow veya Hacker News sonucunda beklet | Panelde tam açıklama, bilgi satırı, puan dökümü ve "Şurada da"; yeni istek yok |
+| [ ] 23.4 | Esc'e bas | Panel kapanır, odak sonucun başlığına döner |
+| [ ] 23.5 | Tab ile sonuçlar arasında gez | Panel klavyeyle gelinen sonucu gösterir |
+| [ ] 23.6 | Perde arkası → Kaynaklar, Zaman Çizelgesi, Sistem Günlüğü | Ayrı "Wikipedia · önizlemeler" satırı (puanlanmaz, sayılmaz); Zaman Çizelgesi'nde eksenin altında istek listesi; günlükte "Önizleme: istek → en.wikipedia.org …"; Genel Bakış'ta hâlâ "8/8" |
+| [ ] 23.7 | Sayfayı yenile, aynı sonucu tekrar önizle | Günlükte "önizlemesi önbellekten"; ağ isteği yok |
+| [ ] 23.8 | Telefonda veya dar pencerede bir sonucun altındaki "Önizle"ye dokun | Önizleme sonucun içinde açılır; düğme "Önizlemeyi gizle" olur; tekrar dokununca kapanır; yana taşma yok |
+| [ ] 23.9 | Dili İngilizce yap | Düğme "Preview", panel başlıkları İngilizce |
+| [ ] 23.10 | İnterneti kesip önbellekte olmayan bir Wikipedia sonucunu önizle | Hata mesajı yok; sonucun açıklaması gösterilir |
 
 ## Sonraki aşamalarda eklenecek maddeler
 

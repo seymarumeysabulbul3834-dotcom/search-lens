@@ -55,6 +55,7 @@ STATES = {
     'senses':   'mode=results&senses=1',
     'sense':    'mode=results&senses=1&pick=1',
     'sensesrc': 'mode=results&senses=1&drawer=1&tab=sources',
+    'preview':  'mode=results&pv=1',
 }
 
 # Runs in every frame before the page's own scripts: sample answers + the measurement
@@ -70,6 +71,9 @@ SCRIPT = r"""
   const body = (host, url) => {
     switch (host) {
       case 'tr.wikipedia.org': case 'en.wikipedia.org':
+        if (new URL(url).pathname.includes('/api/rest_v1/page/summary/'))   // Phase 3c: preview (long text, one very long word, a picture)
+          return { title: q, description: 'model of computation', thumbnail: { source: 'https://example.invalid/t.png', width: 320, height: 400 },
+            extract: 'A Turing machine is a mathematical model of computation describing an abstract machine Supercalifragilisticexpialidocious that manipulates symbols on a strip of tape according to a table of rules. '.repeat(3) };
         return { query: { searchinfo: { totalhits: 2345 }, search: T.map((t, i) => ({ title: t, snippet: 'The <span class="searchmatch">' + q + '</span> is a model of computation ' + i, wordcount: 9000 - i * 700, timestamp: '2026-12-01T10:00:00Z' })) } };
       case 'www.wikidata.org':   // the first one was found by another name (grey "matched name" line)
         if (P.get('senses') && new URL(url).searchParams.get('action') === 'wbgetentities')   // Phase 3b-2: the extra request
@@ -177,7 +181,11 @@ SCRIPT = r"""
       drawer: d ? { open: d.classList.contains('open'), pinned: document.body.classList.contains('is-pinned'),
         fits: dr.left >= -1 && dr.right <= W + 1 && dr.top >= -1 && dr.bottom <= innerHeight + 1, left: Math.round(dr.left), right: Math.round(dr.right) } : null,
       notices: [n1 && !n1.hidden, n2 && !n2.hidden], judgeTables: document.querySelectorAll('#tab-judge table.conf').length,
-      senses: document.querySelectorAll('#senses:not([hidden]) .sense-btn').length, senseOn: !!document.querySelector('#senses:not([hidden]) #senseClear'), senseCard: !!document.querySelector('#senseCard:not([hidden]) .sc-title'), extraRow: !!document.getElementById('row-wd-senses') };
+      senses: document.querySelectorAll('#senses:not([hidden]) .sense-btn').length, senseOn: !!document.querySelector('#senses:not([hidden]) #senseClear'), senseCard: !!document.querySelector('#senseCard:not([hidden]) .sc-title'), extraRow: !!document.getElementById('row-wd-senses'),
+      pvPanel: (() => { const p = $('#preview'); return !!p && !p.hidden && getComputedStyle(p).display !== 'none'; })(),
+      pvInline: !!document.querySelector('#results .pv-inline:not([hidden]) .pv-wiki'),
+      pvOverlap: (() => { const p = $('#preview'), m = $('#main'); return !!p && !p.hidden && getComputedStyle(p).display !== 'none' && hit(p.getBoundingClientRect(), m.getBoundingClientRect()); })(),
+      panelWide: matchMedia(window.Preview.PANEL_MEDIA).matches };
     parent.postMessage(out, '*');
   }
   addEventListener('load', () => {
@@ -192,6 +200,12 @@ SCRIPT = r"""
       if (P.get('details')) $('#insToggle').click();
       if (P.get('menu')) $('#' + P.get('menu')).click();
       if (P.get('update')) $('#updateBar').hidden = false;
+      if (P.get('pv')) {             // Phase 3c: the panel (wide screen: keyboard on the first result) or the button inside it
+        // (a frame without focus gets no focus events, so the wide screen uses the mouse: rests on the first result)
+        if (matchMedia(window.Preview.PANEL_MEDIA).matches) $('#results .r-snippet').dispatchEvent(new MouseEvent('mouseover', { bubbles: true })); else $('#results .pv-btn').click();
+        const iv = setInterval(() => { if (document.querySelector('.pv-wiki')) { clearInterval(iv); setTimeout(report, 300); } }, 100);
+        return;
+      }
       if (P.get('pick')) {           // choose the first meaning, wait for the narrowed search
         $('.sense-btn').click();
         const iv = setInterval(() => { if ($('#senseClear') && !$('#searchBtn').disabled && $('#results').children.length) { clearInterval(iv); setTimeout(report, 300); } }, 100);
@@ -234,6 +248,11 @@ def problems(r):
     if r['k'] == 'sense' and not r.get('senseOn'): out.append('"Meaning: … ✕" is missing')
     if r['k'] == 'sense' and not r.get('senseCard'): out.append('the meaning\'s main page card is missing')
     if r['k'] == 'sensesrc' and not r.get('extraRow'): out.append('the extra request is missing from Sources')
+    if r['k'] == 'preview':
+        if r.get('panelWide') != (r['w'] >= 1360): out.append(f"panel mode at {r['w']} px is {r.get('panelWide')}")
+        if r['w'] >= 1360 and not r.get('pvPanel'): out.append('the preview panel is missing')
+        if r['w'] < 1360 and not r.get('pvInline'): out.append('the preview inside the result is missing')
+        if r.get('pvOverlap'): out.append('the preview panel covers the results')
     if r['k'] not in ('senses', 'sense', 'sensesrc') and (r.get('senses') or r.get('senseOn')): out.append('meaning line shown where it should not be')
     if r['k'] in ('drawer', 'overview', 'timeline', 'judge') and not (dr.get('open') and dr.get('fits')): out.append(f'drawer does not fit: {dr}')
     if r['k'] == 'pin' and r['w'] > 1080 and not (dr.get('pinned') and dr['left'] >= 0 and dr['right'] <= r['w']): out.append(f'pinned panel off screen: {dr}')

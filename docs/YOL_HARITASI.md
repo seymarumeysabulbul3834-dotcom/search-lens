@@ -166,8 +166,17 @@ Her aşama ancak bunlar yapıldıktan sonra kapanır:
 - ✅ Ek düzeltme: Türkçe açıklaması olmayan anlamda Türkçe ad, trwiki sayfa adının parantezinden ("Merkür (mitoloji)" → "mitoloji"); yoksa İngilizce kalır. Gerçek veride: mercury → "Roman god" yerine "mitoloji", python → "dragon" yerine "mitoloji"; reptiles ve car company İngilizce kalıyor (sayfa adlarında parantez yok). 1 yeni test (229)
 - ✅ 9 yeni test, toplam 228 test (eski 5 test yeni kurala göre yeniden yazıldı); dokunma testine ana sayfa kartı, ek istek satırı ve anlamlı paylaşılan link eklendi (230 kontrol); düzen testine Kaynaklar'da ek istek durumu eklendi (19 durum, 798 ekran)
 
+### 3c: Önizleme ✅
+- ✅ Geniş ekranda (en az 1360 piksel, fareli cihaz): fare sonucun üstünde 400 ms durunca veya klavyeyle sonuca gelince sağdaki boş alanda yapışkan, sade panel; başka sonuca geçince güncellenir, titremez; Esc kapatır
+- ✅ Wikipedia sonuçlarında REST API `page/summary` ile ilk paragraf + küçük resim; diğer kaynaklarda yeni istek yok: tam açıklama, bilgi satırı, puan dökümü, "Şurada da"
+- ✅ Dar ekranda ve telefonda her sonuçta silik "Önizle" düğmesi (44 piksellik dokunma alanı), önizleme sonucun içinde açılır
+- ✅ Önizleme istekleri kendi önbelleğinde (10 dakika, 40 kayıt); Perde arkası'nda Kaynaklar, Zaman Çizelgesi ve Sistem Günlüğü'nde ayrı görünür; puanlanmaz, sayılmaz; hata olursa sessizce elimizdeki bilgi gösterilir. Puanlama dosyaları değişmedi
+- ✅ Gerçek internette denendi: Turing machine, Yapay zekâ, Mercury (planet), Linux kernel'de ilk paragraf ve resim; Türkçe "Merkür" anlam ayrımı sayfası boş özet döndürdü → sonucun açıklaması gösterildi; telefonda (390 px) sonucun içinde, taşma yok
+- ✅ 10 yeni test, toplam 239 test; dokunma testine "Önizle" düğmesi eklendi (275 kontrol); düzen testine önizleme durumu eklendi (20 durum, 840 ekran)
+- ✅ Test düzeltmesi: uçtan uca "e2e2d" denemesi bazen 33/34 veriyordu. Sebep testteydi (sabit süreli gecikme yavaş makinede yetişmiyordu; açılış araması bitmeden "Yeniden ara"ya basılıyordu); test, kaynakları elle bırakan ve durumları bekleyen hâle getirildi, uygulama kodu değişmedi
+
 ### Sıradakiler
-- ⬜ Fareyle üstüne gelince önizleme
+- ⬜ (Aşama 3 için yeni madde onayla eklenecek)
 
 ## Aşama 4: Ölçüm laboratuvarı ⬜
 - ⬜ Aynı aramayı 5 kez çalıştırıp ortalama ve standart sapma
