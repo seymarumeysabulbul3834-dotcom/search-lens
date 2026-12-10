@@ -1109,3 +1109,22 @@ button, summary, a, select, label { touch-action: manipulation; }
 .conf td { font-family: var(--mono); min-width: 40px; }
 .conf td.ok { color: var(--text); background: var(--surface-2); }
 .conf td.no { color: var(--text-2); }
+
+/* =========================================================================
+   Phase 3b: "Did you mean? fruit · technology company" / "Meaning: fruit ✕"
+   One small, quiet line under the summary; it wraps instead of sticking out.
+   ========================================================================= */
+.senses { display: flex; flex-wrap: wrap; align-items: center; gap: 0 6px; margin: 2px 0 0; font-size: 0.82rem; color: var(--text-2); line-height: 1.4; }
+.sense-label { margin-right: 2px; }
+.sense-dot { color: var(--text-2); }
+.sense-btn, .sense-x {
+  position: relative; background: none; border: 0; padding: 0 2px; min-height: 28px; font: inherit; cursor: pointer;
+}
+.sense-btn { color: var(--rose-ink); text-decoration: underline; text-decoration-color: var(--border-strong); text-underline-offset: 3px; overflow-wrap: anywhere; text-align: left; }
+.sense-btn:hover { color: var(--plum); text-decoration-color: currentColor; }
+.sense-btn::before, .sense-x::before { content: ""; position: absolute; inset: -9px -3px; }   /* 28 px line, 46 px to tap */
+.sense-on { display: inline-flex; align-items: center; gap: 2px; padding: 0 2px 0 10px; border: 1px solid var(--border); border-radius: 999px; color: var(--text); }
+.sense-x { display: inline-flex; align-items: center; justify-content: center; width: 28px; color: var(--text-2); border-radius: 999px; }
+.sense-x .icon { width: 14px; height: 14px; }
+.sense-x:hover { color: var(--text); background: var(--surface-2); }
+.sense-x::before { inset: -9px; }

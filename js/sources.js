@@ -108,6 +108,9 @@
           snippet: cleanText(r.description || ''),
           meta: `ID: ${r.id}`,
           metaParts: [{ key: 'meta.id', params: { id: r.id } }],
+          // Phase 3b: which name matched and how (label / alias), for "Did you mean?" (js/senses.js)
+          matchText: r.match && r.match.text ? String(r.match.text) : '',
+          matchType: r.match && r.match.type ? String(r.match.type) : '',
           // The name that actually matched the search (e.g. the English label
           // "Turing machine" while the title is the Turkish "Turing makinesi")
           ...(r.match && r.match.text && r.match.text !== (r.label || r.id)

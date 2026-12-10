@@ -27,25 +27,43 @@
   }
 
   /**
+   * Phase 3b: a search narrowed to one meaning also keeps the original search
+   * and the meaning:  ?q=apple+meyve&from=apple&sense=meyve
+   * "?..." → { from, name }, or null when it is an ordinary search.
+   */
+  function readSense(search) {
+    try {
+      const p = new URLSearchParams(search || '');
+      const from = (p.get('from') || '').trim().slice(0, MAX), name = (p.get('sense') || '').trim().slice(0, 100);
+      return from && name && p.get('q') ? { from, name } : null;
+    } catch (e) { return null; }
+  }
+
+  /**
    * The same address with ?q set to the query (or removed when the query is empty).
+   * sense ({ from, name }) adds &from=…&sense=…; without it they are removed.
    * Other parameters and the #hash stay. null when the address cannot be read.
    */
-  function withQuery(href, q) {
+  function withQuery(href, q, sense) {
     try {
       const u = new URL(href);
       q = String(q || '').trim();
       if (q) u.searchParams.set('q', q.slice(0, MAX)); else u.searchParams.delete('q');
+      if (q && sense && sense.from && sense.name) {
+        u.searchParams.set('from', String(sense.from).slice(0, MAX));
+        u.searchParams.set('sense', String(sense.name).slice(0, 100));
+      } else { u.searchParams.delete('from'); u.searchParams.delete('sense'); }
       return u.toString();
     } catch (e) { return null; }
   }
 
-  /** The address to share: the page itself + ?q=..., without other parameters or #hash */
-  function shareUrl(href, q) {
+  /** The address to share: the page itself + ?q=... (and the meaning), without other parameters or #hash */
+  function shareUrl(href, q, sense) {
     try {
       const u = new URL(href);
       u.search = '';
       u.hash = '';
-      return withQuery(u.toString(), q);
+      return withQuery(u.toString(), q, sense);
     } catch (e) { return null; }
   }
 
@@ -55,9 +73,9 @@
    * Returns true when the address changed. Nothing happens when the address is
    * already the same, and nothing breaks when the browser refuses (file://).
    */
-  function push(q, replace) {
+  function push(q, replace, sense) {
     try {
-      const url = withQuery(global.location.href, q);
+      const url = withQuery(global.location.href, q, sense);
       if (!url || url === global.location.href) return false;
       global.history[replace ? 'replaceState' : 'pushState']({ q: String(q || '').trim() }, '', url);
       return true;
@@ -86,7 +104,7 @@
     } catch (e) { return false; }
   }
 
-  const api = { readQuery, withQuery, shareUrl, push, copyText, MAX };
+  const api = { readQuery, readSense, withQuery, shareUrl, push, copyText, MAX };
   global.Share = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

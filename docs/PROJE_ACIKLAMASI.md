@@ -164,11 +164,12 @@ search-lens/
 ├── js/cache.js       ~105 satır  Önbellek: kaynak + sadeleştirilmiş sorgu başına cevap; 10 dakika, en çok 30 kayıt (saf mantık)
 ├── js/stream.js      ~60 satır   Geldikçe gösterme: yeni sonucun ekranda nereye gireceği, liste zıplamadan (saf mantık)
 ├── js/judge.js       ~160 satır  👍 / 👎: gerçek isabet ve puanlamanın kullanıcıyla uyumu (saf mantık)
+├── js/senses.js      ~150 satır  "Bunu mu kastettin?": çok anlamlı aramaların anlamları (saf mantık)
 ├── js/pwa.js         ~65 satır   Telefona yüklenebilir uygulama: service worker kaydı, "Yeni sürüm hazır" bildirimi
 ├── js/app.js         ~1275 satır Akışı yöneten ana dosya + ekrana çizim
-├── tests/index.html              Tarayıcıda çalışan otomatik testler (208 test)
-├── tests/dokunma-testi.py        Telefon dokunma testi: düğmelere parmakla dokunur gibi dener (155 kontrol)
-├── tests/duzen-testi.py          Düzen testi: 21 genişlik × 2 görünüm × 16 durum; taşma, üst üste binme, kontrast (672 ekran)
+├── tests/index.html              Tarayıcıda çalışan otomatik testler (219 test)
+├── tests/dokunma-testi.py        Telefon dokunma testi: düğmelere parmakla dokunur gibi dener (215 kontrol)
+├── tests/duzen-testi.py          Düzen testi: 21 genişlik × 2 görünüm × 18 durum; taşma, üst üste binme, kontrast (756 ekran)
 ├── manifest.json                 Uygulama bilgisi: ad, renkler, ikonlar (telefona yüklemek için)
 ├── sw.js                         Service worker: site dosyalarını internetsiz açılabilsin diye saklar
 ├── assets/icons/                 Uygulama ikonları (192, 512, maskable 512, iPhone için 180 px)
@@ -542,6 +543,20 @@ Tahmini isabet metin eşleşmesine dayanır. Gerçek isabeti ölçmek için kull
 - **Nerede görünür?** "Ayrıntılar"da bu arama için tek satır; Perde arkası → **Değerlendirme** sekmesinde bu arama ve bütün işaretli aramalar için iki yöntemin 2 × 2 tablosu, işaretli aramaların listesi (tıklayınca arama yeniden yapılır) ve "İşaretleri temizle" (onay sorar).
 - **Dikkat:** Yalnızca ilk sonuçları işaretlemek iki yöntemi ayırmaz; ilk sonuçların çoğu iki yöntemde de 50'nin üstündedir, bu durumda uyum oranı gerçek isabete eşit çıkar. Yöntemleri karşılaştırmak için puanı düşük sonuçları da işaretlemek gerekir.
 
+### Çok anlamlı aramalar: "Bunu mu kastettin?" (Aşama 3b)
+"apple" meyve de olabilir, teknoloji şirketi de. Arama bitince özet satırının altında küçük, soluk tek satır çıkar: "Bunu mu kastettin? teknoloji şirketi · meyve · record label". Bir anlama basınca arama daraltılır (sorgu + anlamın 1–2 kelimesi: "apple meyve") ve üstte "Anlam: meyve ✕" görünür; ✕ asıl aramaya döner. Adres `?q=apple+meyve&from=apple&sense=meyve` olur; geri / ileri düğmeleri, "Linki kopyala" ve önbellek bununla çalışır. Puanlama değişmez: anlam yalnızca aramaya eklenen kelimelerdir.
+
+Anlamlar aynı aramanın **Wikidata** cevabından gelir (ek istek yok). Kural (`js/senses.js`, saf fonksiyonlar):
+1. **Aday:** adı aramanın kendisi olan kayıtlar (küçük harf ve Türkçe harfler sadeleştirilerek). "Ad" = kaydın etiketi veya Wikidata'nın eşleştiği ad (ör. "elma" kaydı İngilizce "apple" adıyla bulundu). Arkasından şirket eki gelebilir: "Apple Inc.", "Apple Records", "Jaguar Cars".
+2. **İkincil kayıtlar sayılmaz:** kişi adları (ad / soyadı), anlam ayrımı ve liste sayfaları, açıklaması olmayanlar, eserler (albüm, şarkı, film, kitap, roman, kutu oyunu, grup, tiyatro…), küçük yerler (köy, kasaba, komün…), gemiler, lunapark trenleri, ticari markalar ve açıklaması bir yılla başlayanlar ("1978 air-to-air missile family").
+3. **Kendi adıyla bulunan kayıt, yalnızca takma adla bulunanı geçer:** adıyla eşleşen bir aday varsa takma adla bulunanlar düşer ("linux kernel" → "Linux" kaydı takma adla bulundu, düşer).
+4. **Kısa ad:** Wikidata açıklamasından en çok 2 kelime ("Çok uluslu Amerikan teknoloji şirketi" → "teknoloji şirketi"; "species of big cat" → "big cat"). Türkçe arayüzde Türkçe açıklama gelir; Wikidata'da Türkçe açıklama yoksa İngilizcesi görünür. Ortak kelimesi olan anlamlar birleşir; en çok 4 anlam.
+5. **Tek açık anlam varsa satır çıkmaz:** en az 2 anlam kalmalı. "Turing machine": kutu oyunu, müzik grubu ve tiyatro oyunu eser olduğu için sayılmaz, tek anlam kalır, satır yok.
+
+Wikipedia'nın anlam ayrımı sayfaları işaret olarak **kullanılmadı**: denemelerde Türkçe Wikipedia neredeyse hiç döndürmedi, İngilizce Wikipedia "yüz" için başka bir kelimenin ("Yuz") sayfasını getirdi, Wikidata'da "Turing machine" için bile anlam ayrımı kaydı var. Bu yüzden kendi başına güvenilir bir işaret değil.
+
+**Gerçek internette (Türkçe arayüz):** apple, mercury, python, java, jaguar için satır çıktı; Turing machine, yapay zeka, yüz, kristal, linux kernel için çıkmadı. İyi çalışan örnekler: "jaguar car company" → ilk sonuç Jaguar Cars; "python reptiles" → piton türleri; "mercury record label" → Mercury Records. Zayıf yanlar: anlamın kelimeleri Türkçeyse ("apple meyve", "mercury gezegen") İngilizce kaynaklarla eşleşmez ve doğru sonuç ilk 5'e gelmeyebilir; Wikidata'nın ilk 10 kaydına girmeyen anlamlar görünmez ("yüz" = sayı); bazen gereksiz anlam çıkar (python → "dragon", java → "software products", "insects").
+
 ### Telefona yüklenebilir uygulama, PWA (Aşama 2f)
 **PWA (Progressive Web App)**, bir web sitesinin telefona uygulama gibi yüklenebilmesidir: ana ekranda simgesi olur, tarayıcı çubuğu olmadan tam ekran açılır. Üç parçası var:
 - **`manifest.json`**: Uygulamanın adı, renkleri, ikonları ve nasıl açılacağı (`display: standalone`). `start_url` ve `scope` "./" olduğu için site GitHub Pages'in alt klasöründe (`/search-lens/`) de doğru çalışır. **Maskable** ikon, Android'in ikonu daire veya yuvarlak kare biçiminde kesmesine göre logoyu ortada, kenarlardan uzak tutar.
@@ -644,7 +659,7 @@ Logo `assets/logo.svg`, sekme simgesi `assets/favicon.svg` dosyasında. Büyüte
 
 Bunları bilmek ve sunumda kendiliğinden söylemek, projeyi anladığını gösterir.
 
-1. **İsabet bir tahmin.** Metin eşleşmesi anlamı bilmez. "Apple" araması meyveyi mi şirketi mi kastediyor, bilemez.
+1. **İsabet bir tahmin.** Metin eşleşmesi anlamı bilmez. "Apple" araması meyveyi mi şirketi mi kastediyor, bilemez; Aşama 3b'deki "Bunu mu kastettin?" satırı kullanıcıya seçtirir, ama anlamlar yalnızca Wikidata'nın ilk 10 kaydından gelir.
 2. **Kaynak başına 10 sonuç.** Kaynakların 1.234 eşleşmesi olsa bile sadece ilk 10'u alınıyor ("Total matches" sütunu ile "Results" sütunu arasındaki fark).
 3. **Hız sınırları.** GitHub dakikada ~10, Stack Exchange günde ~300 isteğe izin veriyor (anahtarsız).
 4. **Ölçümler ağa bağlı.** Aynı arama yurt Wi-Fi'ında ve mobil veride çok farklı süreler verir. Ölçümler sunucunun değil, **senin bağlantının** da performansını yansıtır.

@@ -52,6 +52,8 @@ STATES = {
     'homemore': 'mode=home&menu=moreBtn',
     'settings': 'mode=home&hist=1&set=1',
     'notices':  'mode=results&offline=1&update=1',
+    'senses':   'mode=results&senses=1',
+    'sense':    'mode=results&senses=1&pick=1',
 }
 
 # Runs in every frame before the page's own scripts: sample answers + the measurement
@@ -69,6 +71,9 @@ SCRIPT = r"""
       case 'tr.wikipedia.org': case 'en.wikipedia.org':
         return { query: { searchinfo: { totalhits: 2345 }, search: T.map((t, i) => ({ title: t, snippet: 'The <span class="searchmatch">' + q + '</span> is a model of computation ' + i, wordcount: 9000 - i * 700, timestamp: '2026-12-01T10:00:00Z' })) } };
       case 'www.wikidata.org':   // the first one was found by another name (grey "matched name" line)
+        if (P.get('senses'))     // several records named like the query → the "Did you mean?" line (one very long word)
+          return { search: ['Supercalifragilisticexpialidocious computation model', 'electromechanical cipher machine', 'programming language', 'chemical element', 'board game']
+            .map((d, i) => ({ id: 'Q' + (200 + i), label: q, description: d, concepturi: 'https://www.wikidata.org/wiki/Q' + (200 + i) })) };
         return { search: T.slice(0, 6).map((t, i) => ({ id: 'Q' + (100 + i), label: i ? t : 'Turing makinesi', description: i % 2 ? 'concept related to ' + q : '', concepturi: 'https://www.wikidata.org/wiki/Q' + (100 + i), match: { type: 'alias', language: 'en', text: t } })) };
       case 'hn.algolia.com':
         return { nbHits: 812, processingTimeMS: 3, hits: T.slice(0, 8).map((t, i) => ({ objectID: String(i), title: t, url: i === 0 ? LONG : i % 3 ? 'https://blog.example.org/' + i : null, points: 1200 - i * 100, num_comments: 40 + i, created_at: '2024-02-01T00:00:00Z' })) };
@@ -166,7 +171,8 @@ SCRIPT = r"""
       overflowPx: document.documentElement.scrollWidth - W, offenders: wide.slice(0, 6), contrast: contrast(),
       drawer: d ? { open: d.classList.contains('open'), pinned: document.body.classList.contains('is-pinned'),
         fits: dr.left >= -1 && dr.right <= W + 1 && dr.top >= -1 && dr.bottom <= innerHeight + 1, left: Math.round(dr.left), right: Math.round(dr.right) } : null,
-      notices: [n1 && !n1.hidden, n2 && !n2.hidden], judgeTables: document.querySelectorAll('#tab-judge table.conf').length };
+      notices: [n1 && !n1.hidden, n2 && !n2.hidden], judgeTables: document.querySelectorAll('#tab-judge table.conf').length,
+      senses: document.querySelectorAll('#senses:not([hidden]) .sense-btn').length, senseOn: !!document.querySelector('#senses:not([hidden]) #senseClear') };
     parent.postMessage(out, '*');
   }
   addEventListener('load', () => {
@@ -181,6 +187,11 @@ SCRIPT = r"""
       if (P.get('details')) $('#insToggle').click();
       if (P.get('menu')) $('#' + P.get('menu')).click();
       if (P.get('update')) $('#updateBar').hidden = false;
+      if (P.get('pick')) {           // choose the first meaning, wait for the narrowed search
+        $('.sense-btn').click();
+        const iv = setInterval(() => { if ($('#senseClear') && !$('#searchBtn').disabled && $('#results').children.length) { clearInterval(iv); setTimeout(report, 300); } }, 100);
+        return;
+      }
       setTimeout(report, 300);
     };
     setTimeout(() => {
@@ -214,6 +225,9 @@ def problems(r):
     out += r['offenders']
     dr = r['drawer'] or {}
     if r['k'] == 'judge' and not r.get('judgeTables'): out.append('Evaluation tab has no tables')
+    if r['k'] == 'senses' and r.get('senses') != 4: out.append(f"\"Did you mean?\" line has {r.get('senses')} meanings, not 4")
+    if r['k'] == 'sense' and not r.get('senseOn'): out.append('"Meaning: … ✕" is missing')
+    if r['k'] not in ('senses', 'sense') and (r.get('senses') or r.get('senseOn')): out.append('meaning line shown where it should not be')
     if r['k'] in ('drawer', 'overview', 'timeline', 'judge') and not (dr.get('open') and dr.get('fits')): out.append(f'drawer does not fit: {dr}')
     if r['k'] == 'pin' and r['w'] > 1080 and not (dr.get('pinned') and dr['left'] >= 0 and dr['right'] <= r['w']): out.append(f'pinned panel off screen: {dr}')
     if r['k'] == 'notices' and r['notices'] != [True, True]: out.append(f"notices not shown: {r['notices']}")

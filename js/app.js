@@ -60,6 +60,8 @@
     // Search Insights details open? Phase 2a: one line by default; the choice is remembered.
     insightsOpen: window.Drawer.readBool(window.Drawer.DETAILS_KEY, false),
     judge: window.Judge.load(window.localStorage),   // Phase 3a: the user's 👍 / 👎 marks
+    sense: null,         // Phase 3b: the meaning this search is narrowed to: { from, name }
+    senses: [],          // Phase 3b: meanings found for this search (shown as "Did you mean?")
     last: null,          // all data of the most recent search
     filter: 'all',
     busy: false,
@@ -351,7 +353,10 @@
     const allCached = !opts.noCache && active.every((s) => cache.get(cacheIdOf(s, raw), qaNet.normalized));
     if (window.PWA.offlineBlocked(navigator.onLine, allCached)) { showOffline(); return; }
     hideOffline();
-    if (!opts.fromUrl) window.Share.push(raw);   // Phase 2c: address becomes ?q=... (skipped silently on file://)
+    // Phase 3b: a search narrowed to one meaning keeps the original search and the meaning
+    state.sense = opts.sense && opts.sense.from && opts.sense.name ? { from: opts.sense.from, name: opts.sense.name } : null;
+    state.senses = [];
+    if (!opts.fromUrl) window.Share.push(raw, false, state.sense);   // Phase 2c: address becomes ?q=... (skipped silently on file://)
 
     state.busy = true;
     setBusyButtons(true);
@@ -453,8 +458,10 @@
     renderKpis();
     renderPipeline();
     refreshJudge();
+    findSenses();
     renderResultStats();
     renderInsights();
+    renderSenses();
     renderJudge();
     clearInterval(ticker);
     log(t('log.done', { t: ms(total), ok: okRecs.length, n: recs.length }), 'ok');
@@ -588,8 +595,10 @@
     renderKpis();
     renderPipeline();
     refreshJudge();
+    findSenses();
     renderResultStats();
     renderInsights();
+    renderSenses();
     renderJudge();
     log(t('status.retried', { ok: okN, n: fresh.length }), okN ? 'ok' : 'err');
     setStatus(() => t('status.retried', { ok: okN, n: fresh.length }), 'done');
@@ -669,8 +678,49 @@
     $('#insVerdict').hidden = true;
     $('#insToggle').hidden = true;
     $('#insBody').hidden = true;
+    $('#senses').hidden = true;
     delete $('#insights').dataset.verdict;
   }
+
+  // ---------- Phase 3b: "Did you mean?" (js/senses.js) ----------
+  /** Meanings from this search's Wikidata answer (none when it is already narrowed, or Wikidata failed) */
+  function findSenses() {
+    const L = state.last;
+    const wd = L && L.recs.find((r) => r.src.id === 'wikidata' && r.status === 'ok');
+    state.senses = !state.sense && wd ? window.Senses.detect(wd.items, L.qa.raw, R) : [];
+  }
+  function renderSenses() {
+    const box = $('#senses');
+    const L = state.last;
+    if (!L || L.total == null || (!state.sense && !state.senses.length)) { box.hidden = true; box.innerHTML = ''; return; }
+    box.hidden = false;
+    if (state.sense) {
+      box.innerHTML = `<span class="sense-label">${esc(t('senses.active'))}</span>
+        <span class="sense-on">${esc(state.sense.name)}<button type="button" class="sense-x" id="senseClear" aria-label="${esc(t('senses.clear', { q: state.sense.from }))}" title="${esc(t('senses.clear', { q: state.sense.from }))}">${ICON.x}</button></span>`;
+      return;
+    }
+    box.innerHTML = `<span class="sense-label">${esc(t('senses.ask'))}</span>` + state.senses.map((s, i) =>
+      `${i ? '<span class="sense-dot" aria-hidden="true">·</span>' : ''}<button type="button" class="sense-btn" data-sense="${i}" title="${esc(s.desc)}">${esc(s.name)}</button>`).join('');
+  }
+  $('#senses').addEventListener('click', (e) => {
+    if (state.busy) return;
+    const L = state.last;
+    if (e.target.closest('#senseClear') && state.sense) {
+      const from = state.sense.from;
+      log(t('log.senseClear', { q: from }), 'dim');
+      runAgain(from);
+      return;
+    }
+    const b = e.target.closest('.sense-btn');
+    if (!b || !L) return;
+    const s = state.senses[+b.dataset.sense];
+    if (!s) return;
+    const from = L.qa.raw;
+    const q = window.Senses.refine(from, s.name, R);
+    log(t('log.sense', { name: s.name, q }), 'dim');
+    $('#q').value = q; syncClear();
+    search(q, { sense: { from, name: s.name } });
+  });
 
   function renderInsights() {
     const L = state.last;
@@ -1383,7 +1433,7 @@
   }
   $('#copyLink').addEventListener('click', async () => {
     moreMenu.close(true);
-    const url = window.Share.shareUrl(location.href, state.query);
+    const url = window.Share.shareUrl(location.href, state.query, state.sense);
     const ok = url ? await window.Share.copyText(url) : false;
     $('#moreBtn').focus();
     toast(t(ok ? 'share.copied' : 'share.failed'));
@@ -1392,7 +1442,7 @@
   // Phase 2d: "Search again (no cache)": every source is asked again over the network
   $('#freshSearch').addEventListener('click', () => {
     moreMenu.close();
-    if (state.query) search(state.query, { noCache: true });
+    if (state.query) search(state.query, { noCache: true, sense: state.sense });
   });
   // The full sort that waited for the reader: done when they are back at the top
   window.addEventListener('scroll', () => { if (state.sortPending) maybeSort(); }, { passive: true });
@@ -1417,7 +1467,7 @@
       const q = window.Share.readQuery(location.search);
       if (q) {
         if (q === state.query && state.mode === 'results') return;
-        $('#q').value = q; syncClear(); search(q, { fromUrl: true });
+        $('#q').value = q; syncClear(); search(q, { fromUrl: true, sense: window.Share.readSense(location.search) });
       } else if (state.mode !== 'home') {
         goHome({ fromUrl: true });
       }
@@ -1482,6 +1532,7 @@
       renderPipeline();
       renderResultStats();
       renderInsights();
+      renderSenses();
     }
     log(t('lang.changed', { name: T.NAMES[lang] }), 'dim');
   });
@@ -1499,5 +1550,5 @@
 
   // Phase 2c: a page opened with ?q=... starts that search by itself
   const startQuery = window.Share.readQuery(location.search);
-  if (startQuery) { $('#q').value = startQuery; syncClear(); search(startQuery, { fromUrl: true }); }
+  if (startQuery) { $('#q').value = startQuery; syncClear(); search(startQuery, { fromUrl: true, sense: window.Share.readSense(location.search) }); }
 })();

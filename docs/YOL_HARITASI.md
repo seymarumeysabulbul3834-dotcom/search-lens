@@ -148,8 +148,15 @@ Her aşama ancak bunlar yapıldıktan sonra kapanır:
 - ✅ Gerçek internette "Turing machine", ilk 10 sonuç Claude tarafından işaretlendi: 9 ilgili, 1 ilgisiz ("Turing machine gallery", Wikidata'da resim galerisi). Gerçek isabet %90, tahmini isabet %70 (bütün liste). Uyum: Klasik %90, BM25 %90. İlk 10 sonucun hepsi iki yöntemde de 50'nin üstünde olduğu için iki yöntem burada ayrışmıyor; ayrışması için düşük puanlı sonuçların da işaretlenmesi gerekir
 - ✅ 11 yeni test, toplam 208 test (mevcut iki çekmece testinde sekme sayısı 6 → 7 olarak güncellendi); dokunma testine 👍 / 👎 eklendi (155 kontrol); düzen testine işaretli Değerlendirme sekmesi eklendi (16 durum, 672 ekran)
 
+### 3b: Çok anlamlı aramalar, "Bunu mu kastettin?" ✅
+- ✅ `js/senses.js` (saf): anlamlar aynı aramanın Wikidata cevabından (ek istek yok). Adı aramanın kendisi olan (veya arkasından "Inc.", "Records", "Cars" gibi ek gelen) kayıtlar; kişi adı, anlam ayrımı, liste, eser, köy, gemi, açıklamasız ve yılla başlayan kayıtlar sayılmaz; adıyla bulunan kayıt varsa yalnızca takma adla bulunanlar düşer; kısa ad açıklamadan en çok 2 kelime; ortak kelimeli anlamlar birleşir; en çok 4; en az 2 anlam yoksa satır çıkmaz. Kural `docs/PROJE_ACIKLAMASI.md` ve dosyanın başında yazılı
+- ✅ Wikipedia anlam ayrımı sayfaları işaret olarak kullanılmadı (Türkçe Wikipedia neredeyse hiç döndürmüyor, İngilizce "yüz" için başka kelime getiriyor)
+- ✅ Özet satırının altında küçük, soluk tek satır: "Bunu mu kastettin? teknoloji şirketi · meyve · record label". Bir anlama basınca sorgu + anlamın kelimeleri ile yeni arama; üstte "Anlam: meyve ✕"; ✕ asıl aramaya döner
+- ✅ Adres `?q=…&from=…&sense=…`; geri / ileri, "Linki kopyala", önbellek ve "Yeniden ara (önbelleksiz)" bununla çalışır. Puanlama değişmedi
+- ✅ Gerçek internette 10 arama (Türkçe arayüz): satır çıktı → apple, mercury, python, java, jaguar; çıkmadı → Turing machine, yapay zeka, yüz, kristal, linux kernel. İyi: "jaguar car company", "jaguar supercomputer", "python reptiles", "python programlama dili", "mercury record label", "mercury automobile marque" (doğru kayıt 1. sırada). Zayıf: Türkçe anlam kelimeleri İngilizce kaynaklarla eşleşmiyor ("apple meyve" ilk 5'te elma yok, "mercury gezegen" ilk 5'te Merkür yok). Gereksiz anlamlar: python → "dragon", java → "software products" ve "insects". Eksik: "yüz" (sayı, yüzmek; Wikidata'nın ilk 10 kaydında yok)
+- ✅ 11 yeni test, toplam 219 test; dokunma testine anlam satırı eklendi (bir anlam, geri / ileri, ✕; 215 kontrol); düzen testine iki durum eklendi (satır ve seçili anlam; 18 durum, 756 ekran)
+
 ### Sıradakiler
-- ⬜ Çok anlamlı aramalarda (ör. "Apple") seçenek sunma
 - ⬜ Fareyle üstüne gelince önizleme
 
 ## Aşama 4: Ölçüm laboratuvarı ⬜

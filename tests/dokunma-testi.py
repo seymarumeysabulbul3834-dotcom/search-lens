@@ -15,7 +15,8 @@ For each button it checks that:
 Buttons: "⋯" (home and results), "Behind the scenes", "Filter", "More ▾",
 the score of the first result, and 👍 / 👎 of the second result (Phase 3a:
 always visible on a phone, 44 px tap area, a second tap takes the mark away,
-the scores do not change). Widths 320, 360 and 390 px, Turkish + light
+the scores do not change), and the "Did you mean?" line (Phase 3b: a
+meaning, the back and forward buttons, ✕; 44 px tap area). Widths 320, 360 and 390 px, Turkish + light
 theme and English + dark theme.
 
 The page does NOT go to the internet: the sources get fixed sample answers,
@@ -46,11 +47,13 @@ MOCK = r"""
   try { localStorage.clear(); localStorage.setItem('al.lang', P.get('lang') || 'en'); localStorage.setItem('al.theme', P.get('theme') || 'light'); } catch (e) {}
   const q = 'Turing machine';
   const T = [q, q + ' (disambiguation)', 'History of ' + q, 'Universal ' + q, 'Alan Turing', 'Halting problem', 'Lambda calculus', 'Automata theory'];
-  const body = (host) => {
+  const body = (host, url) => {
     switch (host) {
       case 'tr.wikipedia.org': case 'en.wikipedia.org':
         return { query: { searchinfo: { totalhits: 2345 }, search: T.map((t, i) => ({ title: t, snippet: 'The ' + q + ' is a model of computation ' + i, wordcount: 9000 - i * 700, timestamp: '2026-12-01T10:00:00Z' })) } };
       case 'www.wikidata.org':
+        if (url.searchParams.get('search') === 'mercury')   // Phase 3b: several meanings → "Did you mean?"
+          return { search: ['planet', 'chemical element', 'Roman god'].map((d, i) => ({ id: 'Q' + (300 + i), label: 'Mercury', description: d, concepturi: 'https://www.wikidata.org/wiki/Q' + (300 + i) })) };
         return { search: T.slice(0, 6).map((t, i) => ({ id: 'Q' + (100 + i), label: t, description: 'concept related to ' + q, concepturi: 'https://www.wikidata.org/wiki/Q' + (100 + i) })) };
       case 'hn.algolia.com':
         return { nbHits: 812, hits: T.slice(0, 6).map((t, i) => ({ objectID: String(i), title: t, url: 'https://blog.example.org/' + i, points: 100 + i, num_comments: 4 + i, created_at: '2024-02-01T00:00:00Z' })) };
@@ -66,7 +69,7 @@ MOCK = r"""
     return {};
   };
   window.fetch = (url, opts) => new Promise((resolve, reject) => {
-    const d = body(new URL(url).hostname);
+    const u = new URL(url), d = body(u.hostname, u);
     const tm = setTimeout(() => resolve(new Response(JSON.stringify(d), { status: 200, headers: { 'content-type': 'application/json' } })), 120);
     if (opts && opts.signal) opts.signal.addEventListener('abort', () => { clearTimeout(tm); reject(new DOMException('Aborted', 'AbortError')); });
   });
@@ -201,6 +204,13 @@ def probe_and_tap(c, label, sel, opened_js, min_size=44, area44=False):
     check(label + ': a tap opens it', c.js(opened_js), 'nothing opened')
 
 
+def wait(c, cond, tries=60):
+    for _ in range(tries):
+        if c.js(cond):
+            return
+        time.sleep(0.2)
+
+
 def run_case(c, w, lang, theme):
     print(f'\n{w} px · {lang.upper()} · {theme}')
     c.call('Emulation.setDeviceMetricsOverride', width=w, height=780, deviceScaleFactor=2, mobile=True)
@@ -260,6 +270,29 @@ def run_case(c, w, lang, theme):
     check('👍: a second tap takes the mark away', c.js(f"!({pressed(up)})"), 'still marked')
     probe_and_tap(c, '👎 of the second result', down, f"{pressed(down)} && !({pressed(up)})", min_size=0, area44=True)
     check('👍 / 👎: the scores and their order did not change', c.js(scores) == before, 'scores changed')
+
+    # Phase 3b: a search with several meanings → "Did you mean? planet · chemical element · Roman god"
+    c.js("document.getElementById('q').value = 'mercury'; document.getElementById('searchForm').requestSubmit()")
+    wait(c, "!!document.querySelector('#sysStatus.done') && !document.getElementById('senses').hidden")
+    check('"Did you mean?" line with 3 meanings', c.js("document.querySelectorAll('#senses .sense-btn').length") == 3, 'not 3')
+    check('"Did you mean?" line: no sideways scroll', c.js("document.documentElement.scrollWidth <= document.documentElement.clientWidth"), 'scrolls')
+    first = '#senses .sense-btn'
+    c.js(f"document.querySelector({json.dumps(first)}).scrollIntoView({{ block: 'center' }})")
+    time.sleep(0.3)
+    probe_and_tap(c, 'Meaning "planet"', first, "document.getElementById('q').value === 'mercury planet'", min_size=0, area44=True)
+    wait(c, "!!document.querySelector('#sysStatus.done') && !!document.getElementById('senseClear')")
+    check('Meaning: "Meaning: planet ✕" on top, address has it', c.js("!!document.getElementById('senseClear') && /sense=planet/.test(location.search) && /from=mercury/.test(location.search)"), c.js("location.search"))
+    c.js("history.back()")
+    wait(c, "!!document.querySelector('#sysStatus.done') && document.getElementById('q').value === 'mercury' && document.querySelectorAll('#senses .sense-btn').length === 3")
+    check('Meaning: the back button returns to "mercury" and its line', c.js("document.getElementById('q').value === 'mercury' && !document.getElementById('senseClear')"), c.js("document.getElementById('q').value"))
+    c.js("history.forward()")
+    wait(c, "!!document.querySelector('#sysStatus.done') && !!document.getElementById('senseClear')")
+    check('Meaning: forward brings "Meaning: planet ✕" back', c.js("!!document.getElementById('senseClear') && document.getElementById('q').value === 'mercury planet'"), 'missing')
+    c.js("document.getElementById('senseClear').scrollIntoView({ block: 'center' })")
+    time.sleep(0.3)
+    probe_and_tap(c, 'Meaning ✕', '#senseClear', "document.getElementById('q').value === 'mercury'", min_size=0, area44=True)
+    wait(c, "!!document.querySelector('#sysStatus.done') && document.querySelectorAll('#senses .sense-btn').length === 3")
+    check('Meaning ✕: back to "mercury", the address has no meaning', c.js("!document.getElementById('senseClear') && !/sense=/.test(location.search)"), c.js("location.search"))
 
 
 def main():

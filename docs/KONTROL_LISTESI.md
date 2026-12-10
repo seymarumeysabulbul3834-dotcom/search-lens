@@ -15,10 +15,10 @@ Nasıl kullanılır:
 
 | # | Adım | Beklenen |
 |---|---|---|
-| [ ] 0.1 | `tests/index.html` dosyasına çift tıkla | Üstte yeşil bir kutu: "Tüm testler geçti (208/208)" |
+| [ ] 0.1 | `tests/index.html` dosyasına çift tıkla | Üstte yeşil bir kutu: "Tüm testler geçti (219/219)" |
 | [ ] 0.2 | Kırmızı test var mı bak | Hiç kırmızı (✗) satır yok |
-| [ ] 0.3 | Terminalde `python tests/dokunma-testi.py` çalıştır (Python 3 ve Google Chrome gerekir) | Son satır "155/155 checks passed". Telefon gibi dokunarak ⋯, "Perde arkası", "Filtrele", "Diğer ▾", puan ve 👍 / 👎 düğmelerini dener; her birinin açıldığını, en az 44×44 piksel olduğunu (veya 44 piksellik dokunma alanı olduğunu) ve üstünü başka bir katmanın örtmediğini kontrol eder |
-| [ ] 0.4 | Terminalde `python tests/duzen-testi.py` çalıştır (Python 3 ve Google Chrome gerekir, internet gerekmez; yaklaşık 7 dakika) | Son satır "672/672 screens passed". Sayfayı 320–1920 piksel arası 21 genişlikte, Türkçe + koyu ve İngilizce + açık temada, 16 durumda (ana sayfa, sonuçlar, puan açıklaması, BM25, çekmece sekmeleri, işaretli Değerlendirme sekmesi, sabit paneller, menüler, ayarlar, hata veren kaynak, bildirimler) açar; yana taşma, üst üste binme ve yazı kontrastını (en az 4,5:1) kontrol eder |
+| [ ] 0.3 | Terminalde `python tests/dokunma-testi.py` çalıştır (Python 3 ve Google Chrome gerekir) | Son satır "215/215 checks passed". Telefon gibi dokunarak ⋯, "Perde arkası", "Filtrele", "Diğer ▾", puan, 👍 / 👎 ve "Bunu mu kastettin?" satırını (bir anlam, geri / ileri, ✕) dener; her birinin açıldığını, en az 44×44 piksel olduğunu (veya 44 piksellik dokunma alanı olduğunu) ve üstünü başka bir katmanın örtmediğini kontrol eder |
+| [ ] 0.4 | Terminalde `python tests/duzen-testi.py` çalıştır (Python 3 ve Google Chrome gerekir, internet gerekmez; yaklaşık 8 dakika) | Son satır "756/756 screens passed". Sayfayı 320–1920 piksel arası 21 genişlikte, Türkçe + koyu ve İngilizce + açık temada, 18 durumda (ana sayfa, sonuçlar, puan açıklaması, BM25, çekmece sekmeleri, işaretli Değerlendirme sekmesi, sabit paneller, menüler, ayarlar, hata veren kaynak, bildirimler, "Bunu mu kastettin?" satırı, seçili anlam) açar; yana taşma, üst üste binme ve yazı kontrastını (en az 4,5:1) kontrol eder |
 
 Kırmızı satır varsa: o satırın adı hangi davranışın değiştiğini söyler. Bilerek yapılmış bir değişiklik mi, yoksa yanlışlıkla bozulan bir şey mi, karar ver.
 
@@ -297,6 +297,20 @@ Bu maddeler canlı sitede (https) denenir; `index.html`'e çift tıklayarak (`fi
 | [ ] 20.8 | Filtrele → Puanlama: BM25 | İşaretler yerinde; Değerlendirme'deki sayılar değişmez (iki yöntem her zaman hesaplanır) |
 | [ ] 20.9 | Dili İngilizce yap | Değerlendirme sekmesi ve düğme adları İngilizce ("Relevant", "Not relevant", "Evaluation") |
 | [ ] 20.10 | **İşaretleri temizle** → önce İptal, sonra Tamam | İptal: hiçbir şey silinmez. Tamam: bütün işaretler silinir, simgeler normale döner |
+
+## 21. Çok anlamlı aramalar: "Bunu mu kastettin?", Aşama 3b
+
+| # | Adım | Beklenen |
+|---|---|---|
+| [ ] 21.1 | Türkçe arayüzde `apple` ara | Özet satırının altında küçük, soluk tek satır: "Bunu mu kastettin? teknoloji şirketi · meyve · record label" |
+| [ ] 21.2 | `Turing machine`, `yapay zeka`, `linux kernel` ara | Bu satır çıkmaz (tek açık anlam) |
+| [ ] 21.3 | `apple` aramasında **meyve**'ye bas | Yeni arama "apple meyve"; üstte "Anlam: meyve ✕"; adres `?q=apple+meyve&from=apple&sense=meyve` |
+| [ ] 21.4 | Tarayıcının geri düğmesi, sonra ileri | Geri: "apple" ve anlam satırı; ileri: yine "Anlam: meyve ✕" |
+| [ ] 21.5 | ✕'e bas | "apple" aramasına döner, adreste `from` / `sense` kalmaz |
+| [ ] 21.6 | "Linki kopyala" (anlam seçiliyken), linki yeni sekmede aç | Aynı arama ve "Anlam: meyve ✕" açılır |
+| [ ] 21.7 | Dili İngilizce yap | "Did you mean?" / "Meaning:"; anlamlar Wikidata'nın İngilizce açıklamalarından |
+| [ ] 21.8 | Telefonda (320 px) `mercury` ara | Satır alta kayar, yana taşmaz; anlamlara ve ✕'e parmakla rahat basılır |
+| [ ] 21.9 | Bir anlam seçip Filtrele → Puanlama'yı değiştir | Puanlar eskisi gibi hesaplanır; anlam yalnızca aramaya eklenen kelimelerdir |
 
 ## Sonraki aşamalarda eklenecek maddeler
 

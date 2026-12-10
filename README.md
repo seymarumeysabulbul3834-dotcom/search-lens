@@ -61,6 +61,7 @@ search-lens/
 ├── js/cache.js       → Cache of the sources' answers (10 minutes, 30 entries, memory + sessionStorage)
 ├── js/stream.js      → Results as they arrive: where a new result goes without moving the list
 ├── js/judge.js       → 👍 / 👎: real precision and how well each scoring method guessed
+├── js/senses.js      → "Did you mean?": the meanings of a search with several meanings (from Wikidata)
 ├── js/pwa.js         → Installable app: registers the service worker, "New version ready" notice
 ├── manifest.json     → App name, colours and icons (for installing on a phone)
 ├── sw.js             → Service worker: keeps the site's own files for offline opening (never the API answers)
@@ -87,11 +88,11 @@ Texts live in `js/lang/en.js` and `js/lang/tr.js`. To change a text, edit it the
 
 Open `tests/index.html` in a browser (double-click). No installation or internet connection is needed. It checks the query analysis, the relevance score, deduplication, reading the 8 sources' responses, the language system, the shareable link, the merging of retried sources, the cache and the placing of results as they arrive.
 
-Current status: **208 / 208 tests pass.**
+Current status: **219 / 219 tests pass.**
 
-Touch test for phones: `python tests/dokunma-testi.py` (needs Python 3 and Google Chrome). It opens the page as a phone (320, 360 and 390 px, touch emulation), taps "⋯", "Behind the scenes", "Filter", "More ▾", a score and 👍 / 👎 with real touch events, and checks that each one opens, is at least 44 × 44 px (or has a 44 px tap area), and is not covered by another layer. Current status: **155 / 155 checks pass.**
+Touch test for phones: `python tests/dokunma-testi.py` (needs Python 3 and Google Chrome). It opens the page as a phone (320, 360 and 390 px, touch emulation), taps "⋯", "Behind the scenes", "Filter", "More ▾", a score, 👍 / 👎 and the "Did you mean?" line (a meaning, back / forward, ✕) with real touch events, and checks that each one opens, is at least 44 × 44 px (or has a 44 px tap area), and is not covered by another layer. Current status: **215 / 215 checks pass.**
 
-Layout test: `python tests/duzen-testi.py` (Python 3 and Google Chrome, no internet). It opens the page at 21 widths from 320 to 1920 px, in Turkish + dark and English + light, in 16 states (home, results, open score, BM25, the drawer's tabs, the Evaluation tab with marks, pinned panels, menus, settings, a failed source, the notices) and checks that nothing sticks out sideways, the top buttons do not overlap the logo or the search box, the drawer fits, and every text has at least 4.5:1 contrast. Current status: **672 / 672 screens pass** (takes about 7 minutes).
+Layout test: `python tests/duzen-testi.py` (Python 3 and Google Chrome, no internet). It opens the page at 21 widths from 320 to 1920 px, in Turkish + dark and English + light, in 18 states (home, results, open score, BM25, the drawer's tabs, the Evaluation tab with marks, pinned panels, menus, settings, a failed source, the notices, the "Did you mean?" line and a chosen meaning) and checks that nothing sticks out sideways, the top buttons do not overlap the logo or the search box, the drawer fits, and every text has at least 4.5:1 contrast. Current status: **756 / 756 screens pass** (takes about 8 minutes).
 
 ## Sources (free, no API key required)
 

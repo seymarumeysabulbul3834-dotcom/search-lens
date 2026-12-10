@@ -74,6 +74,7 @@
   <script src="../js/stream.js"></script>
   <script src="../js/pwa.js"></script>
   <script src="../js/judge.js"></script>
+  <script src="../js/senses.js"></script>
 
   <script>
   (function () {
@@ -1712,6 +1713,97 @@
       eq(I.translate('tr', 'judge.hint'), 'Sonuçları 👍/👎 ile işaretleyerek gerçek isabeti ölç.');
       eq(I.translate('tr', 'judge.insLine', { est: '%65', real: '%80', n: 10 }), 'Tahmini isabet %65 · Gerçek isabet %80 (10 işaretli sonuçtan)');
       eq(I.translate('en', 'judge.insLine', { est: '65%', real: '80%', n: 1 }), 'Estimated precision 65% · Real precision 80% (from 1 marked result)');
+    });
+
+    group('24. Çok anlamlı aramalar: "Bunu mu kastettin?" (senses.js)',
+      'Anlamlar aynı aramanın Wikidata cevabından gelir: adı aramanın kendisi olan, açıklaması farklı kayıtlar. İsim, anlam ayrımı, eser, köy, gemi gibi ikincil kayıtlar sayılmaz; en az 2 anlam kalırsa satır çıkar, en çok 4.');
+
+    const SN = window.Senses;
+    const wd = (title, snippet, matchText = '', matchType = '') => ({ title, snippet, matchText, matchType });
+    const APPLE = [
+      wd('Apple Inc.', 'Amerikan teknoloji şirketi'),
+      wd('elma', 'gülgillerden bir meyve', 'apple', 'label'),
+      wd('Apple', 'family name'),
+      wd('Apple Records', 'British record label'),
+      wd('Apple', 'Wikimedia anlam ayrımı sayfası'),
+      wd('Apple', '1980 film by Menahem Golan')
+    ];
+    test('apple: şirket, meyve, plak şirketi (isim, anlam ayrımı, film sayılmaz)', () => {
+      eq(SN.detect(APPLE, 'apple', R).map((s) => s.name), ['teknoloji şirketi', 'meyve', 'record label']);
+      eq(SN.detect(APPLE, '  APPLE ', R).length, 3, 'büyük harf ve boşluk fark etmez');
+    });
+    test('Tek açık anlam → satır yok (Turing machine; linux kernel)', () => {
+      eq(SN.detect([wd('Turing makinesi', 'soyut hesaplama modeli', 'Turing machine', 'label'), wd('Turing Machine', 'board game'),
+        wd('Turing Machine', 'American band'), wd('Turing machine', 'Wikimedia disambiguation page')], 'Turing machine', R), []);
+      eq(SN.detect([wd('Linux çekirdeği', 'özgür ve açık kaynaklı işletim sistemi çekirdeği', 'Linux kernel', 'label'),
+        wd('Linux', 'Unix benzeri işletim sistemleri ailesi', 'Linux kernel', 'alias')], 'linux kernel', R), [], 'yalnız takma adla bulunan kayıt düşer');
+      eq(SN.detect([], 'apple', R), []);
+      eq(SN.detect(APPLE, '', R), []);
+    });
+    test('Takma adla bulunan kayıt, adıyla bulunan varken sayılmaz; yalnız takma adlılar varsa sayılır', () => {
+      eq(SN.detect([wd('X', 'programlama dili', 'zed', 'label'), wd('Y', 'kimyasal element', 'zed', 'alias')], 'zed', R).length, 0);
+      eq(SN.detect([wd('X', 'programlama dili', 'zed', 'alias'), wd('Y', 'kimyasal element', 'zed', 'alias')], 'zed', R).map((s) => s.name), ['programlama dili', 'kimyasal element']);
+    });
+    test('En çok 4 anlam; ortak kelimesi olan anlamlar birleşir', () => {
+      const many = ['gezegen', 'kimyasal element', 'Roma tanrısı', 'uzay programı', 'araba markası', 'plak şirketi'].map((d) => wd('Mercury', d));
+      eq(SN.detect(many, 'mercury', R).length, SN.MAX);
+      eq(SN.MAX, 4);
+      eq(SN.detect([wd('Apple Inc.', 'Amerikan teknoloji şirketi'), wd('Apple Records', 'İngiliz plak şirketi')], 'apple', R).map((s) => s.name), [], '"şirketi" ortak → tek anlam → satır yok');
+    });
+    test('İkincil kayıtlar: isim, liste, eser, köy, gemi, yılla başlayan, boş açıklama', () => {
+      ['family name', 'erkek ismi', 'Wikimedia list article', '2015 studio album by X', 'single by Y', 'board game', 'village in Poland', 'Fransa\'da komün',
+       'ship built in 1901', 'roller coaster', '1978 air-to-air missile family', 'Yaşar Kemal\'in romanı', '', '   '].forEach((d) => ok(SN.isSecondary(d), d || '(boş)'));
+      ['meyve', 'programming language', 'kedi türü', 'planet', 'Roman god'].forEach((d) => ok(!SN.isSecondary(d), d));
+    });
+    test('Adın eşleşmesi: aramanın kendisi veya arkasından şirket eki', () => {
+      ok(SN.nameMatches('Apple Inc.', 'apple', R));
+      ok(SN.nameMatches('Jaguar Cars', 'jaguar', R));
+      ok(SN.nameMatches('İSTANBUL', 'istanbul', R), 'Türkçe harfler katlanır');
+      ok(!SN.nameMatches('Apple pie', 'apple', R));
+      ok(!SN.nameMatches('Apple Records Store', 'apple', R));
+      ok(!SN.nameMatches('', 'apple', R));
+    });
+    test('Kısa ad: açıklamadan en çok 2 kelime (Türkçe sondan, İngilizce baştan)', () => {
+      eq(SN.shortName('Çok uluslu Amerikan teknoloji şirketi'), 'teknoloji şirketi');
+      eq(SN.shortName('gülgillerden bir meyve'), 'meyve');
+      eq(SN.shortName('Güneş Sistemi\'nin en küçük ve Güneş\'e en yakın gezegeni, gezegen'), 'gezegen');
+      eq(SN.shortName('American record label'), 'record label');
+      eq(SN.shortName('species of big cat'), 'big cat');
+      eq(SN.shortName('genus of reptiles'), 'reptiles');
+      eq(SN.shortName('general-purpose programming language'), 'programming language');
+      eq(SN.shortName('island of Indonesia'), 'island');
+      eq(SN.shortName(''), '');
+      ok(SN.shortName('a very long English description that goes on and on').split(' ').length <= 2);
+    });
+    test('Daraltılmış arama: arama + anlamın aramada olmayan kelimeleri', () => {
+      eq(SN.refine('apple', 'meyve', R), 'apple meyve');
+      eq(SN.refine('apple', 'teknoloji şirketi', R), 'apple teknoloji şirketi');
+      eq(SN.refine('python', 'Python language', R), 'python language', 'aramada olan kelime tekrar edilmez');
+      eq(SN.refine(' jaguar ', '', R), 'jaguar');
+    });
+    test('Adres: ?q=…&from=…&sense=… yazılır, okunur; anlamsız arama bunları siler', () => {
+      const u = SH.withQuery('https://x.github.io/search-lens/', 'apple meyve', { from: 'apple', name: 'meyve' });
+      eq(SH.readQuery(new URL(u).search), 'apple meyve');
+      eq(SH.readSense(new URL(u).search), { from: 'apple', name: 'meyve' });
+      const back = SH.withQuery(u, 'apple');
+      eq(SH.readSense(new URL(back).search), null, 'asıl aramaya dönünce anlam kalkar');
+      ok(!back.includes('from=') && !back.includes('sense='));
+      eq(SH.readSense('?from=apple&sense=meyve'), null, 'q yoksa anlam yok');
+      eq(SH.readSense('?q=apple+meyve&sense=meyve'), null, 'from yoksa anlam yok');
+      eq(SH.readSense(''), null);
+      ok(SH.shareUrl('https://x.github.io/search-lens/?lang=tr#h', 'apple meyve', { from: 'apple', name: 'meyve' }).includes('sense=meyve'));
+    });
+    test('Anlam satırı puanı değiştirmez (senses.js puanlamaya dokunmaz)', () => {
+      const before = R.scoreWithMatch ? JSON.stringify(Object.keys(R).sort()) : '';
+      SN.detect(APPLE, 'apple', R);
+      eq(before, R.scoreWithMatch ? JSON.stringify(Object.keys(R).sort()) : '');
+      eq(SN.detect(APPLE, 'apple', R), SN.detect(APPLE, 'apple', R), 'aynı girdi → aynı çıktı');
+    });
+    test('Yeni metinler iki dilde', () => {
+      ['senses.ask', 'senses.active', 'senses.clear', 'log.sense', 'log.senseClear'].forEach((k) => ok(EN[k] && TR[k] && EN[k] !== TR[k], k));
+      eq(I.translate('tr', 'senses.ask'), 'Bunu mu kastettin?');
+      eq(I.translate('en', 'senses.active'), 'Meaning:');
+      eq(I.translate('tr', 'senses.clear', { q: 'apple' }), 'Anlamı kaldır, “apple” aramasına dön');
     });
 
     // ---------------- Çalıştır ve göster ----------------
