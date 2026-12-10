@@ -110,6 +110,8 @@ Her aşama ancak bunlar yapıldıktan sonra kapanır:
 - ✅ 14 yeni test, toplam 170 test; dokunma testi 110/110; 320–1920 piksel, iki dil, iki tema: taşma, üst üste binme ve kontrast sorunu yok
 - ✅ Yayın öncesi iki küçük düzeltme: bütün kaynaklar önbellekten gelince özet satırı "65 sonuç · önbellekten" yazar (süre 0,0 sn yerine); telefonda kaynak sekmeleri kesilmez, sığmayan sekme "Diğer ▾" listesine geçer (ekran döndürülünce ve yazı tipleri yüklenince yeniden ölçülür)
 
+**2c ve 2d, v1.2 olarak yayınlandı:** `main` dalına fast-forward ile birleştirildi, `v1.2` sürüm etiketi verildi ("SearchLens v1.2: paylaşılabilir link, tekrar dene, geldikçe gösterme, önbellek"). 170 otomatik test ve dokunma testi (110 kontrol) `main` üzerinde de geçiyor. Aşama 2'nin aşağıdaki maddeleri sürüyor.
+
 ### Sıradakiler
 - ⬜ BM25 puanlaması
 - ⬜ Wikidata'da Türkçe arama
