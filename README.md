@@ -70,6 +70,8 @@ search-lens/
 ├── tests/index.html  → Automated tests (open in a browser)
 ├── tests/dokunma-testi.py → Touch test for phones (Python + Chrome)
 ├── tests/duzen-testi.py   → Layout test: widths, overflow, overlap, contrast (Python + Chrome)
+├── tests/e2e/             → End-to-end tests (Python + Chrome); ortak.py = shared helpers
+├── tests/hepsini-calistir.py → Runs every test above and prints one summary
 ├── docs/             → Turkish guides (project explanation, GitHub guide, checklist, roadmap)
 └── LICENSE           → MIT
 ```
@@ -94,6 +96,22 @@ Current status: **239 / 239 tests pass.**
 Touch test for phones: `python tests/dokunma-testi.py` (needs Python 3 and Google Chrome). It opens the page as a phone (320, 360 and 390 px, touch emulation), taps "⋯", "Behind the scenes", "Filter", "More ▾", a score, 👍 / 👎 and the "Did you mean?" line (a meaning, its main page card, back / forward, ✕, a shared link with a meaning) and the "Preview" button with real touch events, and checks that each one opens, is at least 44 × 44 px (or has a 44 px tap area), and is not covered by another layer. Current status: **275 / 275 checks pass.**
 
 Layout test: `python tests/duzen-testi.py` (Python 3 and Google Chrome, no internet). It opens the page at 21 widths from 320 to 1920 px, in Turkish + dark and English + light, in 20 states (home, results, open score, BM25, the drawer's tabs, the Evaluation tab with marks, pinned panels, menus, settings, a failed source, the notices, the "Did you mean?" line, a chosen meaning with its main page card, the extra request in Sources, and the preview: the side panel on wide screens, inside the result on narrow ones) and checks that nothing sticks out sideways, the top buttons do not overlap the logo or the search box, the drawer fits, and every text has at least 4.5:1 contrast. Current status: **840 / 840 screens pass** (takes about 8 minutes).
+
+End-to-end tests in `tests/e2e/` (Python 3 and Google Chrome, no internet: sample answers and a local web server; Chrome is also kept from reaching any other host). Each one drives the real page like a user:
+
+| File | What it checks |
+|---|---|
+| `link-ve-tekrar-dene.py` | the shareable link (`?q=`, back / forward, copy link) and "Retry" (failed sources, GitHub rate limit countdown) |
+| `geldikce-ve-onbellek.py` | results as they arrive without jumping (scrolled, focused), the cache, "Search again (no cache)" |
+| `bm25.py` | the BM25 choice: no new request, saved, back to Classic gives exactly the same list |
+| `sekmeler-ve-ozet.py` | source tabs fit on phones (also when the phone is turned), the summary line from the cache |
+| `isabet.py` | 👍 / 👎, real precision, the Evaluation tab, clearing the marks |
+| `pwa.py` | the installable app from a `/search-lens/` sub-folder: service worker, manifest, icons, offline message, "New version ready" |
+| `onizleme.py` | the preview with real mouse / keyboard events: 400 ms, no flicker, Esc, Behind the scenes, cache, errors |
+
+Run one: `python tests/e2e/onizleme.py`. Current status: **171 / 171 checks pass** (40 + 34 + 12 + 22 + 15 + 22 + 26).
+
+**Everything with one command:** `python tests/hepsini-calistir.py` runs the unit tests, the touch test, the layout test and every end-to-end test one after another and prints one summary (about 12 minutes; `--hizli` skips the layout test, about 3 minutes). Exit code 0 = everything passed.
 
 ## Sources (free, no API key required)
 

@@ -31,6 +31,7 @@ import base64, itertools, json, os, pathlib, shutil, socket, struct, subprocess,
 
 CHROME = os.environ.get('CHROME', r'C:\Program Files\Google\Chrome\Application\chrome.exe')
 PAGE = (pathlib.Path(__file__).resolve().parent.parent / 'index.html').as_uri()
+CHROME_FLAGS = []  # extra Chrome flags (tests/e2e/ortak.py adds one that blocks the internet)
 
 
 def free_port():
@@ -91,7 +92,7 @@ class Chrome:
     def __init__(self):
         self.prof = tempfile.mkdtemp(prefix='searchlens-touch-')
         self.p = subprocess.Popen([CHROME, '--headless=new', '--disable-gpu', '--hide-scrollbars', '--force-prefers-reduced-motion',
-                                   f'--remote-debugging-port={PORT}', '--remote-allow-origins=*', f'--user-data-dir={self.prof}', 'about:blank'],
+                                   f'--remote-debugging-port={PORT}', '--remote-allow-origins=*', f'--user-data-dir={self.prof}', *CHROME_FLAGS, 'about:blank'],
                                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         for _ in range(100):
             try:

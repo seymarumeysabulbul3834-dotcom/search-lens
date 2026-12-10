@@ -171,6 +171,8 @@ search-lens/
 ├── tests/index.html              Tarayıcıda çalışan otomatik testler (239 test)
 ├── tests/dokunma-testi.py        Telefon dokunma testi: düğmelere parmakla dokunur gibi dener (275 kontrol)
 ├── tests/duzen-testi.py          Düzen testi: 21 genişlik × 2 görünüm × 20 durum; taşma, üst üste binme, kontrast (840 ekran)
+├── tests/e2e/                    Uçtan uca testler: sayfayı kullanıcı gibi kullanır, internetsiz (7 dosya, 171 kontrol; ortak.py = ortak yardımcılar)
+├── tests/hepsini-calistir.py     Bütün testleri sırayla çalıştırıp tek özet verir
 ├── manifest.json                 Uygulama bilgisi: ad, renkler, ikonlar (telefona yüklemek için)
 ├── sw.js                         Service worker: site dosyalarını internetsiz açılabilsin diye saklar
 ├── assets/icons/                 Uygulama ikonları (192, 512, maskable 512, iPhone için 180 px)
