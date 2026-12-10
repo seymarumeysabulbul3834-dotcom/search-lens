@@ -167,6 +167,7 @@ search-lens/
 ├── js/app.js         ~1275 satır Akışı yöneten ana dosya + ekrana çizim
 ├── tests/index.html              Tarayıcıda çalışan otomatik testler (197 test)
 ├── tests/dokunma-testi.py        Telefon dokunma testi: düğmelere parmakla dokunur gibi dener (110 kontrol)
+├── tests/duzen-testi.py          Düzen testi: 21 genişlik × 2 görünüm × 15 durum; taşma, üst üste binme, kontrast (630 ekran)
 ├── manifest.json                 Uygulama bilgisi: ad, renkler, ikonlar (telefona yüklemek için)
 ├── sw.js                         Service worker: site dosyalarını internetsiz açılabilsin diye saklar
 ├── assets/icons/                 Uygulama ikonları (192, 512, maskable 512, iPhone için 180 px)

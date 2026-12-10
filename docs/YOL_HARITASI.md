@@ -130,6 +130,11 @@ Her aşama ancak bunlar yapıldıktan sonra kapanır:
 
 **Yayın notu:** Her yeni sürümde `sw.js` dosyasındaki `VERSION` değiştirilmeli (ör. tarih). Değişmezse kullanıcılar yine yeni dosyaları alır (önce ağ), yalnızca "Yeni sürüm hazır" bildirimi çıkmaz.
 
+### Aşama 2 kapanış işleri
+- ✅ Ekran düzeni kontrolü kalıcı test oldu: `tests/duzen-testi.py` (Python + Chrome, internet gerekmez). 21 genişlik (320–1920 px) × 2 görünüm (Türkçe + koyu, İngilizce + açık) × 15 durum = 630 ekran; yana taşma, üst menünün logo / arama kutusuyla çakışması, çekmecenin ekrana sığması, iki bildirimin üst üste binmesi ve yazı kontrastı (WCAG AA). İlk çalıştırmada gerçek bir hata buldu: telefonda "İnternet bağlantısı yok" iki satıra inince "Yeni sürüm hazır" bildiriminin altına giriyordu; iki bildirim tek sütuna alındı. Şimdi 630/630; en düşük yazı kontrastı açık temada 4,97:1, koyu temada 6,34:1
+- ⬜ Lighthouse ölçümü: bu bilgisayarda Node.js yok; Lighthouse'un komut satırı sürümü Node gerektirdiği için çalıştırılamadı. Chrome'da F12 → Lighthouse sekmesiyle elle çalıştırılabilir (yerel sunucuda veya yayından sonra canlı sitede)
+- ⬜ Elle kontrol (KONTROL_LISTESI 18 ve 19) ve `main`'e birleştirme: onay bekliyor
+
 ## Aşama 3: Akıllı arama ⬜
 - ⬜ 👍 / 👎 ile gerçek isabet ölçümü (tahmini isabetle yan yana gösterilir)
 - ⬜ Çok anlamlı aramalarda (ör. "Apple") seçenek sunma
@@ -156,4 +161,4 @@ Her aşama ancak bunlar yapıldıktan sonra kapanır:
 - ✅ GitHub Pages ayarı kontrol edildi: "Deploy from a branch", **Branch: main / (root)**. Canlı site yalnızca `main` dalından yayınlanır; geliştirme dalına gönderilen değişiklikler canlı siteyi etkilemez.
 
 ## Açık konular
-- Sayfa düzeni (taşma, üst üste binme) henüz `tests/index.html` içinde değil, ayrı bir tarayıcı betiğiyle kontrol ediliyor. Kalıcı teste dönüştürülmesi bir sonraki aşamanın kapanış işlerinden biri.
+- Sayfa düzeni artık kalıcı bir testte: `tests/duzen-testi.py` (Aşama 2 kapanış işi). Lighthouse ölçümü Node.js olmadığı için henüz yapılmadı.

@@ -65,6 +65,7 @@ search-lens/
 ├── assets/icons/     → App icons (PNG, made from the logo)
 ├── tests/index.html  → Automated tests (open in a browser)
 ├── tests/dokunma-testi.py → Touch test for phones (Python + Chrome)
+├── tests/duzen-testi.py   → Layout test: widths, overflow, overlap, contrast (Python + Chrome)
 ├── docs/             → Turkish guides (project explanation, GitHub guide, checklist, roadmap)
 └── LICENSE           → MIT
 ```
@@ -87,6 +88,8 @@ Open `tests/index.html` in a browser (double-click). No installation or internet
 Current status: **197 / 197 tests pass.**
 
 Touch test for phones: `python tests/dokunma-testi.py` (needs Python 3 and Google Chrome). It opens the page as a phone (320, 360 and 390 px, touch emulation), taps "⋯", "Behind the scenes", "Filter", "More ▾" and a score with real touch events, and checks that each one opens, is at least 44 × 44 px, and is not covered by another layer. Current status: **110 / 110 checks pass.**
+
+Layout test: `python tests/duzen-testi.py` (Python 3 and Google Chrome, no internet). It opens the page at 21 widths from 320 to 1920 px, in Turkish + dark and English + light, in 15 states (home, results, open score, BM25, the drawer's tabs, pinned panels, menus, settings, a failed source, the notices) and checks that nothing sticks out sideways, the top buttons do not overlap the logo or the search box, the drawer fits, and every text has at least 4.5:1 contrast. Current status: **630 / 630 screens pass** (takes about 6 minutes).
 
 ## Sources (free, no API key required)
 

@@ -1,0 +1,263 @@
+# -*- coding: utf-8 -*-
+"""
+duzen-testi.py — SearchLens layout test (screen widths, overflow, overlap, contrast)
+====================================================================================
+Opens index.html in Chrome at 21 screen widths (320 → 1920 px), in Turkish + dark
+theme and English + light theme, in every state of the page (home, results, open
+score, BM25, drawer tabs, pinned panels, menus, settings, failed source, "no
+internet" and "new version" notices). In each one it checks that:
+
+  1. nothing sticks out sideways (no horizontal scroll, no element past the edge),
+  2. the top-menu buttons do not overlap the logo, the search box or the status,
+  3. the drawer fits the screen when open; pinned panels stay on the screen,
+  4. every visible text has enough contrast with what is behind it
+     (WCAG AA: 4.5:1, large text 3:1).
+
+The page does NOT go to the internet: the sources get fixed sample answers
+(with long titles and addresses, to test wrapping), so the result is the same
+every time. Uses the small Chrome client of tests/dokunma-testi.py.
+
+Run (Windows, Python 3, Google Chrome installed):
+    python tests/duzen-testi.py            all states
+    python tests/duzen-testi.py home,why   only these states
+Exit code 0 = all passed. Another Chrome path: set the CHROME variable.
+"""
+import importlib.util, json, pathlib, sys, tempfile, time, shutil
+
+HERE = pathlib.Path(__file__).resolve().parent
+_spec = importlib.util.spec_from_file_location('dokunma', HERE / 'dokunma-testi.py')
+_dk = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(_dk)
+Chrome, PAGE = _dk.Chrome, _dk.PAGE
+
+WIDTHS = [320, 360, 375, 390, 414, 600, 720, 721, 768, 820, 1024, 1080, 1081, 1100, 1200, 1280, 1281, 1366, 1440, 1600, 1920]
+LOOKS = [('tr', 'dark'), ('en', 'light')]
+
+# State → what the page does after loading (read by the script below from the address)
+STATES = {
+    'home':     'mode=home&hist=1',
+    'results':  'mode=results',
+    'why':      'mode=results&why=1&details=1',
+    'bm25':     'mode=results&bm25=1&why=1',
+    'drawer':   'mode=results&drawer=1&tab=sources',
+    'overview': 'mode=results&drawer=1&tab=overview',
+    'timeline': 'mode=results&drawer=1&tab=timeline',
+    'pin':      'mode=results&pin=1',
+    'retry':    'mode=results&fail=1',
+    'more':     'mode=results&menu=moreBtn',
+    'sources':  'mode=results&menu=moreSrcBtn',
+    'filter':   'mode=results&menu=filterBtn',
+    'homemore': 'mode=home&menu=moreBtn',
+    'settings': 'mode=home&hist=1&set=1',
+    'notices':  'mode=results&offline=1&update=1',
+}
+
+# Runs in every frame before the page's own scripts: sample answers + the measurement
+SCRIPT = r"""
+(() => {
+  if (window.top === window) return;                     // the frame holder itself
+  const P = new URLSearchParams(location.hash.slice(1));
+  const q = 'Turing machine';
+  const LONG = 'https://example.com/really/long/path/that/does/not/break/easily/one-very-long-identifier-without-any-spaces-1234567890';
+  const T = [q, q + ' (disambiguation)', 'History of ' + q, 'Universal ' + q,
+    'A very long title about ' + q + ' that keeps going to test wrapping on narrow phone screens with Supercalifragilisticexpialidocious words',
+    'Alan Turing', 'Halting problem', 'Lambda calculus', 'Automata theory', 'Busy beaver'];
+  const body = (host) => {
+    switch (host) {
+      case 'tr.wikipedia.org': case 'en.wikipedia.org':
+        return { query: { searchinfo: { totalhits: 2345 }, search: T.map((t, i) => ({ title: t, snippet: 'The <span class="searchmatch">' + q + '</span> is a model of computation ' + i, wordcount: 9000 - i * 700, timestamp: '2026-12-01T10:00:00Z' })) } };
+      case 'www.wikidata.org':   // the first one was found by another name (grey "matched name" line)
+        return { search: T.slice(0, 6).map((t, i) => ({ id: 'Q' + (100 + i), label: i ? t : 'Turing makinesi', description: i % 2 ? 'concept related to ' + q : '', concepturi: 'https://www.wikidata.org/wiki/Q' + (100 + i), match: { type: 'alias', language: 'en', text: t } })) };
+      case 'hn.algolia.com':
+        return { nbHits: 812, processingTimeMS: 3, hits: T.slice(0, 8).map((t, i) => ({ objectID: String(i), title: t, url: i === 0 ? LONG : i % 3 ? 'https://blog.example.org/' + i : null, points: 1200 - i * 100, num_comments: 40 + i, created_at: '2024-02-01T00:00:00Z' })) };
+      case 'openlibrary.org':
+        return { numFound: 57, docs: T.slice(0, 7).map((t, i) => ({ key: '/works/OL' + i + 'W', title: t, author_name: i === 2 ? undefined : ['Ada Lovelace', 'Charles Babbage'].slice(0, 1 + (i % 2)), first_publish_year: 1950 + i, edition_count: 3 + i })) };
+      case 'api.github.com':
+        if (P.get('fail') === '1') return { __status: 403, message: 'API rate limit exceeded' };
+        return { total_count: 1234, items: T.slice(0, 9).map((t, i) => ({ full_name: 'user' + i + '/' + t.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 60), html_url: 'https://github.com/user' + i + '/repo' + i, description: i % 4 ? 'Simulator for ' + q : null, stargazers_count: 1234 - i * 90, language: i % 4 ? 'JavaScript' : null })) };
+      case 'api.stackexchange.com':
+        return { quota_remaining: 290, items: T.slice(0, 7).map((t, i) => ({ title: 'How do I build a ' + t + '?', link: 'https://stackoverflow.com/q/' + i, tags: ['computer-science', 'turing-machines', 'automata'], score: 10 + i, answer_count: 2 + i, is_answered: i % 2 === 0 })) };
+      case 'api.crossref.org':
+        return { message: { 'total-results': 9876, items: T.slice(0, 8).map((t, i) => ({ DOI: '10.1000/' + i, title: [t], URL: 'https://doi.org/10.1000/' + i, author: [{ family: 'Turing' }, { family: 'Church' }], published: { 'date-parts': [[1990 + i]] }, 'container-title': i % 3 ? ['Journal of Computation'] : [] })) } };
+    }
+    return {};
+  };
+  const delay = { 'www.wikidata.org': 260, 'openlibrary.org': 620, 'api.github.com': 410, 'api.crossref.org': 900 };
+  window.fetch = (url, opts) => new Promise((resolve, reject) => {
+    const host = new URL(url).hostname, d = body(host);
+    const tm = setTimeout(() => resolve(new Response(JSON.stringify(d), { status: d.__status || 200, headers: { 'content-type': 'application/json' } })), delay[host] || 120);
+    if (opts && opts.signal) opts.signal.addEventListener('abort', () => { clearTimeout(tm); reject(new DOMException('Aborted', 'AbortError')); });
+  });
+  if (P.get('offline')) Object.defineProperty(navigator, 'onLine', { get: () => false });
+  // The frames share storage: each one sets its own language, theme and choices again when it starts
+  try {
+    localStorage.setItem('al.lang', P.get('lang')); localStorage.setItem('al.theme', P.get('theme'));
+    localStorage.setItem('al.scoring', JSON.stringify(P.get('bm25') ? 'bm25' : 'classic'));
+    localStorage.setItem('al.history', JSON.stringify(P.get('hist') ? [{ time: '10:01:02', q, total: 812, unique: 79, precision: 0.68, ok: '8/8' }, { time: '09:55:10', q: 'yapay zekâ', total: 640, unique: 65, precision: 0.65, ok: '8/8' }] : []));
+    sessionStorage.clear();
+  } catch (e) {}
+  addEventListener('DOMContentLoaded', () => {
+    // Measure the final look, not the middle of a colour / position change
+    document.head.appendChild(Object.assign(document.createElement('style'), { textContent: '*, *::before, *::after { transition: none !important; animation: none !important; }' }));
+    if (window.I18n) window.I18n.setLang(P.get('lang'));
+    if (window.Theme) window.Theme.apply(P.get('theme'));
+    const pin = document.getElementById('pinPanels');
+    if (pin && pin.checked !== (P.get('pin') === '1')) { pin.checked = P.get('pin') === '1'; pin.dispatchEvent(new Event('change')); }
+    const sc = document.getElementById('scoring');
+    if (sc && P.get('bm25')) { sc.value = 'bm25'; sc.dispatchEvent(new Event('change')); }
+  });
+
+  const name = (el) => el.id ? '#' + el.id : el.tagName.toLowerCase() + (typeof el.className === 'string' && el.className ? '.' + el.className.split(' ')[0] : '');
+  // Contrast of every visible text against the colour behind it
+  function contrast() {
+    const W = document.documentElement.clientWidth;
+    const parse = (c) => { const m = c.match(/[\d.]+/g); return m ? m.map(Number).concat(m.length === 3 ? [1] : []) : [0, 0, 0, 0]; };
+    const lum = (r, g, b) => [r, g, b].map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }).reduce((a, v, i) => a + v * [0.2126, 0.7152, 0.0722][i], 0);
+    const blend = (top, under) => [0, 1, 2].map((i) => top[i] * top[3] + under[i] * (1 - top[3])).concat([1]);
+    const bgOf = (el) => {
+      const layers = [];
+      for (let e = el; e; e = e.parentElement) { const c = parse(getComputedStyle(e).backgroundColor); if (c[3] > 0) { layers.push(c); if (c[3] >= 1) break; } }
+      let base = parse(getComputedStyle(document.body).backgroundColor); if (base[3] < 1) base = [255, 255, 255, 1];
+      for (let i = layers.length - 1; i >= 0; i--) base = layers[i][3] >= 1 ? layers[i] : blend(layers[i], base);
+      return base;
+    };
+    const bad = []; let min = 99;
+    document.querySelectorAll('body *').forEach((el) => {
+      if (el.closest('.brand, script, style, [hidden], [aria-hidden="true"], .sr-only, .skip-link, dialog:not([open])') || !el.getClientRects().length) return;
+      if (!Array.prototype.some.call(el.childNodes, (n) => n.nodeType === 3 && n.textContent.trim())) return;
+      const cs = getComputedStyle(el);
+      if (cs.visibility === 'hidden' || el.disabled) return;
+      let op = 1; for (let e = el; e; e = e.parentElement) op *= +getComputedStyle(e).opacity;
+      if (op < 0.99) return;
+      const r = el.getBoundingClientRect(); if (r.right < 0 || r.left > W || r.width < 1) return;
+      const fg = parse(cs.color), bg = bgOf(el), f = fg[3] < 1 ? blend(fg, bg) : fg;
+      const L1 = lum(f[0], f[1], f[2]), L2 = lum(bg[0], bg[1], bg[2]);
+      const ratio = (Math.max(L1, L2) + 0.05) / (Math.min(L1, L2) + 0.05);
+      const size = parseFloat(cs.fontSize), large = size >= 24 || (size >= 18.6 && +cs.fontWeight >= 700);
+      min = Math.min(min, ratio);
+      if (ratio < (large ? 3 : 4.5) - 0.01) bad.push(name(el) + ' ' + ratio.toFixed(2) + ' "' + el.textContent.trim().slice(0, 18) + '"');
+    });
+    return { min: +min.toFixed(2), bad: bad.slice(0, 6) };
+  }
+  function report() {
+    const $ = (s) => document.querySelector(s);
+    const W = document.documentElement.clientWidth;
+    const wide = [];
+    document.querySelectorAll('body *').forEach((el) => {
+      const r = el.getBoundingClientRect();
+      if (!r.width || el.classList.contains('skip-link') || el.closest('.sr-only') || el.closest('details:not([open]) > :not(summary)') || el.closest('[hidden]') || getComputedStyle(el).visibility === 'hidden' || (el.closest('.tabs') && el !== $('.tabs'))) return;
+      if (r.right > W + 1 || r.left < -1) {
+        let p = el.parentElement, parentWide = false;
+        while (p && p !== document.body) { const pr = p.getBoundingClientRect(); if (pr.right > W + 1 || pr.left < -1) { parentWide = true; break; } p = p.parentElement; }
+        if (!parentWide) wide.push(name(el) + ' ' + Math.round(r.left) + '..' + Math.round(r.right));
+      }
+    });
+    const hit = (a, b) => a.width && b.width && a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
+    const others = ['.brand', '.search-box', '.sys-status', '.settings summary'].map((s) => $(s)).filter((e) => e && e.offsetParent !== null);
+    document.querySelectorAll('.topnav > *').forEach((c) => others.forEach((o) => { if (hit(c.getBoundingClientRect(), o.getBoundingClientRect())) wide.push('OVERLAP ' + name(c) + ' x ' + name(o)); }));
+    // The two notices must not cover each other
+    const n1 = $('#offlineMsg'), n2 = $('#updateBar');
+    if (n1 && n2 && !n1.hidden && !n2.hidden && hit(n1.getBoundingClientRect(), n2.getBoundingClientRect())) wide.push('OVERLAP #offlineMsg x #updateBar');
+    const d = $('#drawer'), dr = d && d.getBoundingClientRect();
+    const out = { k: P.get('k'), w: innerWidth, lang: document.documentElement.lang, theme: document.documentElement.dataset.theme || 'light',
+      overflowPx: document.documentElement.scrollWidth - W, offenders: wide.slice(0, 6), contrast: contrast(),
+      drawer: d ? { open: d.classList.contains('open'), pinned: document.body.classList.contains('is-pinned'),
+        fits: dr.left >= -1 && dr.right <= W + 1 && dr.top >= -1 && dr.bottom <= innerHeight + 1, left: Math.round(dr.left), right: Math.round(dr.right) } : null,
+      notices: [n1 && !n1.hidden, n2 && !n2.hidden] };
+    parent.postMessage(out, '*');
+  }
+  addEventListener('load', () => {
+    const $ = (s) => document.querySelector(s);
+    const after = () => {
+      if (P.get('why')) { const b = $('.score'); if (b) b.click(); }
+      if (P.get('set')) $('#settings').open = true;
+      if (P.get('drawer')) $('#openDrawer').click();
+      if (P.get('tab')) $('#t-' + P.get('tab')).click();
+      if (P.get('details')) $('#insToggle').click();
+      if (P.get('menu')) $('#' + P.get('menu')).click();
+      if (P.get('update')) $('#updateBar').hidden = false;
+      setTimeout(report, 300);
+    };
+    setTimeout(() => {
+      if (P.get('mode') !== 'results') return after();
+      $('#q').value = q; $('#searchForm').requestSubmit();
+      if (P.get('offline')) return after();         // "No internet connection": the results stay empty
+      const iv = setInterval(() => {
+        if (!$('#searchBtn').disabled && document.body.classList.contains('is-results') && $('#results').children.length) { clearInterval(iv); after(); }
+      }, 100);
+    }, 200);
+  });
+})();
+"""
+
+
+def frames_page(folder, state):
+    """A page holding one frame per width and look for one state; it collects their reports."""
+    cases = [(w, f'lang={l}&theme={t}&{STATES[state]}&k={state}') for w in WIDTHS for l, t in LOOKS]
+    frames = ''.join(f'<iframe style="width:{w}px" src="{PAGE}#{h}"></iframe>' for w, h in cases)
+    path = pathlib.Path(folder) / f'frames-{state}.html'
+    path.write_text(f'''<!DOCTYPE html><html><head><meta charset="UTF-8"><title>layout</title>
+<style>body{{margin:0;display:flex;flex-wrap:wrap;gap:4px;align-items:flex-start}} iframe{{flex:none;border:0;height:800px}}</style></head>
+<body>{frames}<script>window.got = []; addEventListener('message', (e) => window.got.push(e.data));</script></body></html>''', encoding='utf-8')
+    return path.as_uri(), len(cases)
+
+
+def problems(r):
+    """What is wrong in one report (empty list = fine)"""
+    out = []
+    if r['overflowPx'] > 0: out.append(f"scrolls sideways by {r['overflowPx']} px")
+    out += r['offenders']
+    dr = r['drawer'] or {}
+    if r['k'] in ('drawer', 'overview', 'timeline') and not (dr.get('open') and dr.get('fits')): out.append(f'drawer does not fit: {dr}')
+    if r['k'] == 'pin' and r['w'] > 1080 and not (dr.get('pinned') and dr['left'] >= 0 and dr['right'] <= r['w']): out.append(f'pinned panel off screen: {dr}')
+    if r['k'] == 'notices' and r['notices'] != [True, True]: out.append(f"notices not shown: {r['notices']}")
+    out += ['low contrast ' + b for b in r['contrast']['bad']]
+    return out
+
+
+def main():
+    states = sys.argv[1].split(',') if len(sys.argv) > 1 else list(STATES)
+    unknown = [s for s in states if s not in STATES]
+    if unknown:
+        print('Unknown state(s):', ', '.join(unknown), '| known:', ', '.join(STATES)); return 2
+    folder = tempfile.mkdtemp(prefix='searchlens-layout-')
+    c = Chrome()
+    total = bad = 0
+    lowest = {}
+    try:
+        c.call('Page.enable')
+        c.call('Page.addScriptToEvaluateOnNewDocument', source=SCRIPT)
+        c.call('Emulation.setDeviceMetricsOverride', width=1600, height=1200, deviceScaleFactor=1, mobile=False)
+        for state in states:
+            url, n = frames_page(folder, state)
+            c.call('Page.navigate', url=url)
+            got = []
+            for _ in range(600):                      # at most 60 s per state
+                time.sleep(0.1)
+                got = c.js('window.got || []') or []
+                if len(got) >= n: break
+            fails = 0
+            for r in sorted(got, key=lambda r: (r['w'], r['lang'])):
+                total += 1
+                lowest[r['theme']] = min(lowest.get(r['theme'], 99), r['contrast']['min'])
+                p = problems(r)
+                if p:
+                    fails += 1
+                    print(f"  FAIL {state:9} {r['w']:>4} px {r['lang']} {r['theme']:5} " + ' | '.join(p))
+            missing = n - len(got)
+            if missing:
+                fails += missing
+                print(f'  FAIL {state:9} {missing} of {n} screens did not report (timed out)')
+            bad += fails
+            total += missing
+            print(f"  {'OK  ' if not fails else 'FAIL'} {state:9} {n - fails}/{n} screens", flush=True)
+    finally:
+        c.close()
+        shutil.rmtree(folder, ignore_errors=True)
+    print(f"\n{total - bad}/{total} screens passed · lowest text contrast: "
+          + ', '.join(f'{k} {v}:1' for k, v in sorted(lowest.items())))
+    return 0 if bad == 0 else 1
+
+
+if __name__ == '__main__':
+    sys.exit(main())
