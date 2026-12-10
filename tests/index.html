@@ -67,6 +67,8 @@
   <script src="../js/theme.js"></script>
   <script src="../js/drawer.js"></script>
   <script src="../js/menu.js"></script>
+  <script src="../js/share.js"></script>
+  <script src="../js/retry.js"></script>
 
   <script>
   (function () {
@@ -1091,6 +1093,120 @@
       eq(I.translate('tr', 'home.go'), 'Ara');
       eq(I.translate('tr', 'results.filterBtn'), 'Filtrele');
       eq(I.translate('tr', 'filter.more'), 'Diğer');
+    });
+
+    group('17. Paylaşılabilir link ve "Tekrar dene" (share.js, retry.js)',
+      'Adres okuma / yazma ve sonuçları birleştirme saf fonksiyonlardır. Birleştirme, normal aramayla aynı tekilleştirmeyi ve aynı puanları kullanır; puanlar yeniden hesaplanmaz.');
+
+    const SH = window.Share, RT = window.Retry;
+    // Deneme kaydı: bir kaynak, durumu ve sonuçları (puanlar elle verilir)
+    const rec = (id, status, items, extra) => Object.assign({
+      src: { id, name: id.toUpperCase() }, status, start: 0, end: 100,
+      items: (items || []).map((x, i) => ({ sourceId: id, sourceName: id.toUpperCase(), rank: i + 1, title: x.title || x.url, ...x }))
+    }, extra || {});
+
+    test('Adresten sorguyu okur: Türkçe harfler, boşluk, + işareti', () => {
+      eq(SH.readQuery('?q=yaz%C4%B1l%C4%B1m%20m%C3%BChendisli%C4%9Fi'), 'yazılım mühendisliği');
+      eq(SH.readQuery('?q=turing+machine&x=1'), 'turing machine');
+      eq(SH.readQuery('?x=1&q=%20%20kedi%20'), 'kedi', 'baştaki ve sondaki boşluk atılır');
+      eq(SH.readQuery(''), '');
+      eq(SH.readQuery('?q='), '');
+      eq(SH.readQuery('?q=%'), '%', 'bozuk kodlama hata vermez');
+      eq(SH.readQuery('?q=' + 'a'.repeat(900)).length, SH.MAX, 'çok uzun metin kısaltılır');
+    });
+    test('Adrese sorguyu yazar: Türkçe harfler kodlanır; #hash ve diğer parametreler kalır', () => {
+      const u = SH.withQuery('https://x.github.io/search-lens/?lang=tr#a=1', 'ılık şarap');
+      eq(u, 'https://x.github.io/search-lens/?lang=tr&q=%C4%B1l%C4%B1k+%C5%9Farap#a=1');
+      eq(SH.withQuery('https://x.github.io/search-lens/?q=eski', 'yeni'), 'https://x.github.io/search-lens/?q=yeni', 'eski sorgu değişir');
+      eq(SH.withQuery('https://x.github.io/search-lens/?q=eski#h', ''), 'https://x.github.io/search-lens/#h', 'boş sorgu ?q= kaldırır');
+      eq(SH.withQuery('file:///C:/site/index.html', 'C++ & #1'), 'file:///C:/site/index.html?q=C%2B%2B+%26+%231', 'dosya adresi de çalışır');
+      eq(SH.withQuery('bu bir adres değil', 'x'), null);
+    });
+    test('Paylaşılan link: yalnızca sayfa + ?q=; geri okununca aynı sorgu çıkar', () => {
+      eq(SH.shareUrl('https://x.github.io/search-lens/index.html?lang=tr&q=a#mode=results', 'kedi'), 'https://x.github.io/search-lens/index.html?q=kedi');
+      ['yazılım', 'C++ & C#', '100% doğru?', 'a/b?c=d', 'çğıöşü ÇĞİÖŞÜ', 'emoji 🔍 arama'].forEach((q) => {
+        eq(SH.readQuery(new URL(SH.shareUrl('https://x.io/', q)).search), q, q);
+      });
+    });
+    test('Tarayıcı geçmişine yazma hata vermez (file:// ile açınca sessizce atlanır)', () => {
+      const before = location.href;
+      let r;
+      try { r = SH.push('deneme', true); } finally { if (location.href !== before) history.replaceState(null, '', before); }
+      ok(typeof r === 'boolean', 'true / false döner, hata fırlatmaz');
+      eq(SH.push(SH.readQuery(location.search), true), false, 'adres aynıysa bir şey yazılmaz');
+    });
+    test('Tekrar dene: yalnızca hata veren ve zaman aşımına uğrayan kaynaklar; başarılılar sorulmaz', () => {
+      const recs = [rec('a', 'ok'), rec('b', 'error'), rec('c', 'timeout'), rec('d', 'ok')];
+      eq(RT.plan(recs, {}), { ids: ['b', 'c'], n: 2, wait: 0 });
+      eq(RT.plan(recs, { only: 'c' }).ids, ['c'], 'tek satır');
+      eq(RT.plan(recs, { only: 'a' }).n, 0, 'başarılı kaynak tekrar denenmez');
+      eq(RT.plan([rec('a', 'ok')], {}).n, 0, 'hata yoksa düğme görünmez');
+      eq(RT.isFailed(rec('x', 'pending')), false);
+    });
+    test('Hız sınırı: 60 saniye bekleme; kalan süre saniye olarak, yukarı yuvarlanır', () => {
+      const limited = rec('github', 'error', [], { errorInfo: { key: 'error.http', params: { code: 403 }, rateLimit: true } });
+      const other = rec('b', 'error', [], { errorInfo: { key: 'error.network' } });
+      const until = RT.cooldownUntil([limited], 1000, 0);
+      eq(until, 61000);
+      eq(RT.cooldownUntil([other], 1000, 0), 0, 'başka hata beklemez');
+      eq(RT.cooldownUntil([other], 1000, 5000), 5000, 'süren bekleme korunur');
+      eq(RT.plan([limited, other], { now: 1000, until }).wait, 60);
+      eq(RT.plan([limited], { now: 59500, until }).wait, 2);
+      eq(RT.plan([limited], { now: 61000, until }).wait, 0, 'süre dolunca tekrar denenebilir');
+      eq(RT.plan([other], { now: 1000, until }).wait, 0, 'hız sınırına takılmayan kaynak beklemez');
+    });
+    test('Birleştirme: yeni cevap yalnızca hata veren kaynağın yerine geçer; sıra ve diğer kayıtlar aynı kalır', () => {
+      const a = rec('a', 'ok', [{ url: 'https://a.org/1', score: 80 }]);
+      const b = rec('b', 'error');
+      const old = [a, b];
+      const b2 = rec('b', 'ok', [{ url: 'https://b.org/1', score: 60 }]);
+      const merged = RT.mergeRecs(old, [b2]);
+      eq(merged.map((r) => r.src.id + ':' + r.status), ['a:ok', 'b:ok']);
+      same(merged[0], a, 'başarılı kaynağın kaydı aynı nesne');
+      same(merged[1], b2);
+      same(old[1], b, 'eski liste değiştirilmez');
+    });
+    test('Birleştirme: tekilleştirme, sıralama ve ilgili sayısı normal aramayla aynı; puanlar değişmez', () => {
+      const qa = R.analyzeQuery('turing machine');
+      const scored = (id, list) => rec(id, 'ok', list.map((x, i, arr) => {
+        const sc = R.scoreResult(x, qa, i, arr.length);
+        return { ...x, score: sc.score, breakdown: sc.breakdown };
+      }));
+      const a = scored('a', [{ title: 'Turing machine', url: 'https://en.wikipedia.org/wiki/Turing_machine', snippet: 'A Turing machine is a model' }, { title: 'Alan Turing', url: 'https://x.org/alan' }]);
+      const b = scored('b', [{ title: 'Turing machine simulator', url: 'http://en.wikipedia.org/wiki/Turing_machine/', snippet: '' }, { title: 'Cats', url: 'https://cats.org' }]);
+      const recs = [a, b];
+      const c = RT.combine(recs, R);
+      // Beklenen: app.js search() adımlarının aynısı
+      const all = recs.flatMap((r) => r.items);
+      const d = R.dedupe(all);
+      d.items.sort((x, y) => y.score - x.score || x.rank - y.rank);
+      eq(c.raw, 4);
+      eq(c.removed, 1, 'aynı adres bir kez');
+      eq(c.unique.map((x) => [x.url, x.score, x.alsoIn]), d.items.map((x) => [x.url, x.score, x.alsoIn]));
+      eq(c.relevant, d.items.filter((x) => x.score >= R.RELEVANT_THRESHOLD).length);
+      eq(c.okCount, 2);
+      eq(a.items.map((x) => x.score), [a.items[0].score, a.items[1].score], 'kaynak kayıtlarındaki puanlar aynı');
+      const again = RT.combine(recs, R);
+      eq(again.unique.map((x) => x.alsoIn), c.unique.map((x) => x.alsoIn), 'tekrar birleştirmek "Şurada da var" listesini büyütmez');
+    });
+    test('Birleştirme: süreler ve en hızlı / en yavaş kaynak', () => {
+      const recs = [rec('a', 'ok', [], { start: 0, end: 300 }), rec('b', 'ok', [], { start: 0, end: 100 }), rec('c', 'timeout', [], { start: 0, end: 8000 }), rec('d', 'ok', [], { start: 40000, end: 40500 })];
+      const c = RT.combine(recs, R);
+      eq(c.sumDur, 300 + 100 + 8000 + 500);
+      eq(c.fastest.src.id, 'b');
+      eq(c.slowest.src.id, 'd', 'tekrar denenen kaynak kendi süresiyle sayılır');
+      eq(c.okCount, 3);
+    });
+    test('Yeni metinler iki dilde', () => {
+      ['nav.copyLink', 'share.copied', 'share.failed', 'status.retrying', 'status.retried', 'retry.btn', 'retry.wait', 'retry.one', 'retry.oneWait',
+        'retry.title', 'retry.rateTitle', 'stage.retry', 'stage.retryDetail', 'log.retry'].forEach((k) => {
+        ok(EN[k] && TR[k] && JSON.stringify(EN[k]) !== JSON.stringify(TR[k]), k);
+      });
+      eq(I.translate('tr', 'retry.btn', { n: 2 }), 'Tekrar dene (2)');
+      eq(I.translate('en', 'retry.wait', { n: 1, s: 42 }), 'Retry (1) · 42 s');
+      eq(I.translate('tr', 'retry.wait', { n: 1, s: 42 }), 'Tekrar dene (1) · 42 sn');
+      eq(I.translate('tr', 'share.copied'), 'Kopyalandı');
+      eq(I.translate('tr', 'nav.copyLink'), 'Bağlantıyı kopyala');
     });
 
     // ---------------- Çalıştır ve göster ----------------

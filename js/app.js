@@ -64,7 +64,11 @@
     mode: 'home',        // 'home' or 'results'
     query: '',           // text of the most recent search (for the tab title)
     status: null,        // how to redraw the status light: { mode, text: () => string }
-    pending: null        // while searching: { active sources, finished records by id }
+    pending: null,       // while searching: { active sources, finished records by id }
+    retryPending: null,  // Phase 2c: while retrying, the ids of the sources being asked again
+    retryUntil: 0,       // Phase 2c: end of the rate-limit wait (Date.now() time), 0 = none
+    retryTick: null,     // Phase 2c: once-a-second timer for the seconds left
+    afterBusy: null      // Phase 2c: back / forward pressed during a search: run it when done
   };
 
   // ---------- Page mode ----------
@@ -73,6 +77,7 @@
     document.body.classList.toggle('is-home', mode === 'home');
     document.body.classList.toggle('is-results', mode === 'results');
     $('#report').hidden = mode !== 'results';
+    $('#copyLink').hidden = mode !== 'results';   // Phase 2c: "Copy link" only with results
   }
 
   /** Browser tab title for the current page and language */
@@ -259,11 +264,14 @@
   }
 
   // ---------- Main search function ----------
-  async function search(raw) {
+  // opts.fromUrl: the query came from the address (page opened with ?q=, back / forward),
+  // so the address is not written again and no new history entry is added.
+  async function search(raw, opts = {}) {
     raw = String(raw || '').trim();
     if (!raw || state.busy) return;
     const active = SOURCES.filter((s) => state.enabled.has(s.id));
     if (!active.length) { alertInline('error.noSource'); $('#settings').open = true; return; }
+    if (!opts.fromUrl) window.Share.push(raw);   // Phase 2c: address becomes ?q=... (skipped silently on file://)
 
     state.busy = true;
     setBusyButtons(true);
@@ -331,9 +339,10 @@
     const fastest = okRecs.slice().sort((a, b) => (a.end - a.start) - (b.end - b.start))[0];
     const slowest = okRecs.slice().sort((a, b) => (b.end - b.start) - (a.end - a.start))[0];
 
-    state.last = { qa, recs, unique, removed, relevant, netWall, sumDur, fastest, slowest, stages, okCount: okRecs.length };
+    state.last = { qa, recs, unique, removed, relevant, netWall, sumDur, fastest, slowest, stages, okCount: okRecs.length, t0 };
     state.filter = 'all';
     state.pending = null;
+    state.retryUntil = window.Retry.cooldownUntil(recs, Date.now(), state.retryUntil);   // Phase 2c: rate limit → 60 s wait
 
     // 6) Render
     renderResults();
@@ -356,6 +365,104 @@
     state.t0 = 0;
     state.busy = false;
     setBusyButtons(false);
+    syncRetry();
+    runAfterBusy();
+  }
+
+  /** Back / forward pressed while a search was running: do it now */
+  function runAfterBusy() {
+    const fn = state.afterBusy;
+    state.afterBusy = null;
+    if (fn) fn();
+  }
+
+  // ---------- Phase 2c: "Retry" (js/retry.js) ----------
+  // Only the sources that failed (error or time-out) are asked again. Their new answers
+  // replace the failed records; then the results are merged, deduplicated and sorted
+  // exactly as in a normal search, and every panel is drawn again.
+  async function retry(ids) {
+    const L = state.last;
+    if (!L || L.total == null || state.busy) return;
+    const now = Date.now();
+    const targets = L.recs.filter((r) => ids.includes(r.src.id) && window.Retry.isFailed(r));
+    if (!targets.length) return;
+    if (targets.some((r) => window.Retry.isRateLimited(r)) && window.Retry.waitSeconds(now, state.retryUntil)) return;
+
+    state.busy = true;
+    state.retryPending = new Set(targets.map((r) => r.src.id));
+    setBusyButtons(true);
+    const timeoutMs = Number($('#timeout').value);
+    const t0 = L.t0;            // same time line as the search: the timeline shows the retry where it happened
+    state.t0 = t0;
+    log(t('log.retry', { list: targets.map((r) => r.src.name).join(', ') }), 'req');
+    setStatus(() => t('status.retrying'), 'busy');
+    targets.forEach((r) => { const li = document.getElementById(`row-${r.src.id}`); if (li) li.innerHTML = pendingInner(r.src); });
+    syncRetry();
+
+    const mark = performance.now();
+    const fresh = await Promise.all(targets.map((r) => runSource(r.src, L.qa, t0, timeoutMs, (rec) => {
+      state.retryPending.delete(rec.src.id);
+      updateRow(rec);
+    })));
+    const okN = fresh.filter((r) => r.status === 'ok').length;
+
+    // Merge again (same steps and the same scores as a normal search)
+    const recs = window.Retry.mergeRecs(L.recs, fresh);
+    const c = window.Retry.combine(recs, R);
+    log(t('log.merge', { raw: c.raw, unique: c.unique.length, removed: c.removed }));
+    log(t('log.ranking', { rel: c.relevant, n: c.unique.length, th: R.RELEVANT_THRESHOLD }));
+    Object.assign(L, {
+      recs, unique: c.unique, removed: c.removed, relevant: c.relevant, sumDur: c.sumDur,
+      fastest: c.fastest, slowest: c.slowest, okCount: c.okCount,
+      stages: L.stages.concat({ key: 'retry', params: { ok: okN, n: fresh.length }, dur: performance.now() - mark })
+    });
+    state.retryUntil = window.Retry.cooldownUntil(fresh, Date.now(), state.retryUntil);
+    state.retryPending = null;
+
+    $('#tooltip').hidden = true;
+    renderResults();
+    renderWaterfall(L.recs);
+    renderSourceTable(L.recs);
+    renderKpis();
+    renderPipeline();
+    renderResultStats();
+    renderInsights();
+    log(t('status.retried', { ok: okN, n: fresh.length }), okN ? 'ok' : 'err');
+    setStatus(() => t('status.retried', { ok: okN, n: fresh.length }), 'done');
+
+    state.t0 = 0;
+    state.busy = false;
+    setBusyButtons(false);
+    syncRetry();
+    runAfterBusy();
+  }
+
+  /**
+   * Shows / hides the "Retry (N)" link next to the result count and the "Retry"
+   * buttons of the failed rows in Behind the scenes > Sources. During a rate-limit
+   * wait they are inactive and show the seconds left (updated once a second).
+   */
+  function syncRetry() {
+    const L = state.last;
+    const now = Date.now();
+    const show = L && L.total != null && (!state.busy || state.retryPending);
+    const p = show ? window.Retry.plan(L.recs, { now, until: state.retryUntil }) : { n: 0, wait: 0 };
+    const btn = $('#retryBtn');
+    btn.hidden = !p.n;
+    if (p.n) {
+      btn.disabled = state.busy || p.wait > 0;
+      btn.textContent = state.retryPending ? t('status.retrying') : p.wait ? t('retry.wait', { n: p.n, s: p.wait }) : t('retry.btn', { n: p.n });
+      btn.title = p.wait ? t('retry.rateTitle', { s: p.wait }) : t('retry.title');
+    }
+    document.querySelectorAll('#srcBody [data-retry]').forEach((b) => {
+      const rec = L && L.recs.find((r) => r.src.id === b.dataset.retry);
+      const w = rec && window.Retry.isRateLimited(rec) ? window.Retry.waitSeconds(now, state.retryUntil) : 0;
+      b.disabled = state.busy || w > 0;
+      b.textContent = w ? t('retry.oneWait', { s: w }) : t('retry.one');
+      b.title = w ? t('retry.rateTitle', { s: w }) : t('retry.title');
+    });
+    if (p.wait > 0 && !state.retryTick) state.retryTick = setInterval(syncRetry, 1000);
+    if (!p.wait && state.retryTick) { clearInterval(state.retryTick); state.retryTick = null; }
   }
 
   function setBusyButtons(busy) {
@@ -380,6 +487,7 @@
   function renderResultStats() {
     const L = state.last;
     $('#resultStats').textContent = t('results.statsShort', { n: L.unique.length, sec: T.fixed(L.total / 1000, 1) });
+    syncRetry();
   }
 
   // ---------- Search Insights (center column, above the results) ----------
@@ -528,18 +636,24 @@
     return `<span class="badge err" title="${esc(errText(r.errorInfo))}">${ICON.x}${esc(t('badge.error'))}</span>`;
   }
 
-  function renderPendingRows(active) {
-    $('#srcBody').innerHTML = active.map((s) => `
-      <li class="src-item" id="row-${s.id}">
+  /** Inside of a source row that is waiting for its answer */
+  function pendingInner(s) {
+    return `
         <div class="src-top">
           <i class="sw" style="background:${s.color}"></i>
           <span class="src-name">${esc(s.name)}<small>${esc(s.host)}</small></span>
           ${statusBadge({ status: 'pending' })}
-        </div>
+        </div>`;
+  }
+
+  function renderPendingRows(active) {
+    $('#srcBody').innerHTML = active.map((s) => `
+      <li class="src-item" id="row-${s.id}">${pendingInner(s)}
       </li>`).join('');
   }
 
   function rowHtml(r) {
+    if (state.retryPending && state.retryPending.has(r.src.id)) return pendingInner(r.src);   // being retried
     const n = r.items.length;
     const avg = n ? r.items.reduce((a, b) => a + b.score, 0) / n : null;
     const rel = n ? r.items.filter((x) => x.score >= R.RELEVANT_THRESHOLD).length / n : null;
@@ -553,6 +667,7 @@
         ${statusBadge(r)}
       </div>
       ${r.errorInfo ? `<div class="err-text">${esc(errText(r.errorInfo))}</div>` : ''}
+      ${window.Retry.isFailed(r) && !state.pending ? `<button type="button" class="link-btn quiet retry-row" data-retry="${esc(r.src.id)}">${esc(t('retry.one'))}</button>` : ''}
       <div class="src-grid">
         ${cell('src.http', r.http ?? '—')}
         ${cell('src.firstByte', r.headersAt ? ms(r.headersAt - r.start) : '—')}
@@ -803,8 +918,10 @@
   // ---------- Search box helpers ----------
   function syncClear() { $('#clearQ').hidden = !$('#q').value; }
 
-  function goHome() {
+  // opts.fromUrl: came from the back / forward button, so the address is not written again
+  function goHome(opts) {
     if (state.busy) return;
+    if (!(opts && opts.fromUrl)) window.Share.push('');   // Phase 2c: address without ?q=
     drawer.close();
     window.Menu.closeAll();
     setMode('home');
@@ -823,7 +940,7 @@
     const q = list[Math.floor(Math.random() * list.length)];
     $('#q').value = q; syncClear(); search(q);
   });
-  $('#homeBtn').addEventListener('click', goHome);
+  $('#homeBtn').addEventListener('click', () => goHome());
   $('#timeout').addEventListener('change', updateSettingsSummary);
   $('#sortBy').addEventListener('change', () => { syncFilterDot(); renderResults(); });
   $('#onlyRelevant').addEventListener('change', () => { syncFilterDot(); renderResults(); });
@@ -853,6 +970,47 @@
     $('#' + b.getAttribute('aria-controls')).hidden = !open;
     b.closest('.result').classList.toggle('why-open', open);
   });
+  // ---------- Phase 2c: "Retry" and "Copy link" ----------
+  $('#retryBtn').addEventListener('click', () => {
+    if (state.last) retry(window.Retry.plan(state.last.recs, {}).ids);
+  });
+  $('#srcBody').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-retry]');
+    if (b && !b.disabled) retry([b.dataset.retry]);
+  });
+
+  let toastTimer = null;
+  /** Short notice at the bottom of the screen; read by screen readers too */
+  function toast(text) {
+    const el = $('#toast');
+    el.textContent = text;
+    el.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { el.hidden = true; }, 2200);
+  }
+  $('#copyLink').addEventListener('click', async () => {
+    moreMenu.close(true);
+    const url = window.Share.shareUrl(location.href, state.query);
+    const ok = url ? await window.Share.copyText(url) : false;
+    $('#moreBtn').focus();
+    toast(t(ok ? 'share.copied' : 'share.failed'));
+  });
+
+  // Back / forward: go to the search in the address, or to the home page.
+  // Nothing new is written to the history here.
+  window.addEventListener('popstate', () => {
+    const go = () => {
+      const q = window.Share.readQuery(location.search);
+      if (q) {
+        if (q === state.query && state.mode === 'results') return;
+        $('#q').value = q; syncClear(); search(q, { fromUrl: true });
+      } else if (state.mode !== 'home') {
+        goHome({ fromUrl: true });
+      }
+    };
+    if (state.busy) state.afterBusy = go; else go();
+  });
+
   $('#clearLog').addEventListener('click', () => (logEl.innerHTML = ''));
   $('#insToggle').addEventListener('click', () => {
     state.insightsOpen = !state.insightsOpen;
@@ -912,4 +1070,8 @@
   log(t('log.started', { n: SOURCES.length, p: navigator.userAgent.split(') ')[0].split(' (')[1] || t('common.unknown') }));
   log(t('log.clock', { p: t(performance.now() % 1 ? 'log.clockMicro' : 'log.clockMilli') }), 'dim');
   $('#q').focus();
+
+  // Phase 2c: a page opened with ?q=... starts that search by itself
+  const startQuery = window.Share.readQuery(location.search);
+  if (startQuery) { $('#q').value = startQuery; syncClear(); search(startQuery, { fromUrl: true }); }
 })();

@@ -32,6 +32,9 @@
     'nav.how': 'Nasıl çalışır?',
     'nav.github': 'GitHub',
     'nav.more': 'Diğer seçenekler',
+    'nav.copyLink': 'Bağlantıyı kopyala',
+    'share.copied': 'Kopyalandı',
+    'share.failed': 'Bağlantı kopyalanamadı',
     'lang.label': 'Dil',
     'lang.changed': 'Dil: {name}',
     'footer.tagline': 'SearchLens · şeffaf bir meta-arama motoru',
@@ -65,6 +68,14 @@
     'status.searching': 'Aranıyor…',
     'status.searchingTime': 'Aranıyor… {t}',
     'status.done': 'Son arama {t} sürdü',
+    'status.retrying': 'Yeniden deneniyor…',
+    'status.retried': 'Tekrar deneme bitti: {ok}/{n} kaynak cevap verdi',
+    'retry.btn': 'Tekrar dene ({n})',
+    'retry.wait': 'Tekrar dene ({n}) · {s} sn',
+    'retry.one': 'Tekrar dene',
+    'retry.oneWait': 'Tekrar dene · {s} sn',
+    'retry.title': 'Yalnızca hata veren kaynakları yeniden sorgula',
+    'retry.rateTitle': 'Hız sınırı: {s} sn sonra tekrar deneyebilirsin',
 
     // ---------- Sonuç sayfası: araç çubuğu ----------
     'results.tabsLabel': 'Sonuçları kaynağa göre süz',
@@ -170,6 +181,8 @@
     'stage.rankDetail': '{n} sonuç sıralandı',
     'stage.render': 'Ekrana çizim',
     'stage.renderDetail': 'tablolar, grafik ve sonuçlar',
+    'stage.retry': 'Tekrar deneme',
+    'stage.retryDetail': '{ok}/{n} kaynak cevap verdi',
 
     // ---------- Arama geçmişi ----------
     'history.again': 'Bu aramayı tekrarla',
@@ -232,6 +245,7 @@
     'log.merge': 'Birleştirme: {raw} ham sonuç → {unique} benzersiz ({removed} tekrar silindi)',
     'log.ranking': 'Sıralama: ilgililik puanına göre sıralandı · {rel}/{n} sonuç ≥ {th} puan',
     'log.done': 'Bitti: toplam {t} · {ok}/{n} kaynak başarılı',
+    'log.retry': 'Tekrar deneme: yalnızca hata veren kaynaklar ({list})',
 
     // ---------- Puan açıklaması ("Neden N puan?") ----------
     'score.titleTerms': 'Başlıkta terim kapsaması',

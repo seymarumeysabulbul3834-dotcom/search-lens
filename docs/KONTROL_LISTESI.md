@@ -15,7 +15,7 @@ Nasıl kullanılır:
 
 | # | Adım | Beklenen |
 |---|---|---|
-| [ ] 0.1 | `tests/index.html` dosyasına çift tıkla | Üstte yeşil bir kutu: "Tüm testler geçti (146/146)" |
+| [ ] 0.1 | `tests/index.html` dosyasına çift tıkla | Üstte yeşil bir kutu: "Tüm testler geçti (156/156)" |
 | [ ] 0.2 | Kırmızı test var mı bak | Hiç kırmızı (✗) satır yok |
 | [ ] 0.3 | Terminalde `python tests/dokunma-testi.py` çalıştır (Python 3 ve Google Chrome gerekir) | Son satır "110/110 checks passed". Telefon gibi dokunarak ⋯, "Perde arkası", "Filtrele", "Diğer ▾" ve puan düğmelerini dener; her birinin açıldığını, en az 44×44 piksel olduğunu ve üstünü başka bir katmanın örtmediğini kontrol eder |
 
@@ -214,6 +214,24 @@ Yukarıdaki maddeler İngilizce metinlerle yazıldı. Türkçe modda aynı yerle
 | [ ] 15.7 | ⋯ menüsünde dil değiştir | Menü açık kalır, bütün yazılar anında değişir |
 | [ ] 15.8 | Alt bilgi | Tek satır, küçük ve soluk |
 | [ ] 15.9 | Telefonda (360 px) "Filter" | Yalnızca simge görünür; panel ekrana sığar |
+
+## 16. Paylaşılabilir link ve "Tekrar dene", Aşama 2c
+
+Not: Adres (`?q=`) en iyi canlı sitede denenir. Dosya olarak açınca (`file://`) bazı tarayıcılar adresi değiştirmeye izin vermez; o zaman arama yine çalışır, yalnızca adres değişmez.
+
+| # | Adım | Beklenen |
+|---|---|---|
+| [ ] 16.1 | Canlı sitede `yazılım` ara | Adres `...?q=yaz%C4%B1l%C4%B1m` olur (adres çubuğunda `?q=yazılım` görünebilir) |
+| [ ] 16.2 | Sonra `kedi` ara, tarayıcının **geri** tuşuna bas | `yazılım` sonuçları geri gelir; arama kutusunda `yazılım` yazar |
+| [ ] 16.3 | **İleri** tuşuna bas | `kedi` sonuçları gelir |
+| [ ] 16.4 | Logoya tıkla, sonra **geri** | Ana sayfa açılır, adreste `?q=` yoktur; geri tuşu son aramaya döner |
+| [ ] 16.5 | Dil ve tema değiştir, sonra **geri** | Dil / tema geçmişe kayıt eklemez: geri tuşu bir önceki aramaya gider |
+| [ ] 16.6 | ⋯ → **Bağlantıyı kopyala**, yeni sekmeye yapıştır | Altta kısa "Kopyalandı" yazısı çıkıp kaybolur; yeni sekmede aynı arama kendiliğinden başlar |
+| [ ] 16.7 | Ana sayfada ⋯ | "Bağlantıyı kopyala" görünmez |
+| [ ] 16.8 | Bütün kaynaklar başarılıyken özet satırı | "Tekrar dene" görünmez |
+| [ ] 16.9 | Zaman aşımını 2 sn yap ya da interneti kısa süre kes, ara | Özet satırında küçük, soluk "Tekrar dene (N)"; Perde arkası > Kaynaklar'da hatalı her satırda "Tekrar dene" |
+| [ ] 16.10 | İnternet geri gelince "Tekrar dene (N)" | Yalnızca hatalı kaynaklar sorulur (Sistem günlüğünde yalnızca onların istekleri); sonuçlar listeye eklenir; bağlantı kaybolur; İşlem Hattı'nda "Tekrar deneme" adımı |
+| [ ] 16.11 | Arka arkaya çok arama yap (GitHub hız sınırı) | GitHub satırında hata; "Tekrar dene (1) · 59 sn" pasif ve saniye saniye geri sayar; süre bitince tıklanabilir |
 
 ## Sonraki aşamalarda eklenecek maddeler
 

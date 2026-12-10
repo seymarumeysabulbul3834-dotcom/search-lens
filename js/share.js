@@ -1,0 +1,92 @@
+/* =========================================================================
+   share.js — Shareable link (?q=...)
+   -------------------------------------------------------------------------
+   - After a search the address becomes  index.html?q=turing+machine
+     (Turkish letters are encoded:  ?q=yaz%C4%B1l%C4%B1m).
+   - A page opened with ?q=... starts that search by itself (app.js).
+   - The browser's back / forward buttons go back to the earlier search or
+     to the home page (app.js listens to "popstate").
+
+   readQuery, withQuery and shareUrl are pure functions (text in, text out),
+   so tests/index.html can check them. push() writes the browser history;
+   when the page is opened as a file (file://) the browser may refuse that,
+   so the error is caught and the step is skipped silently.
+   ========================================================================= */
+
+(function (global) {
+  'use strict';
+
+  const MAX = 500;   // a longer text in the address is cut (no source accepts more)
+
+  /** "?q=yaz%C4%B1l%C4%B1m&x=1"  →  "yazılım"  ("" when there is no q) */
+  function readQuery(search) {
+    try {
+      const q = new URLSearchParams(search || '').get('q');
+      return q ? q.trim().slice(0, MAX) : '';
+    } catch (e) { return ''; }
+  }
+
+  /**
+   * The same address with ?q set to the query (or removed when the query is empty).
+   * Other parameters and the #hash stay. null when the address cannot be read.
+   */
+  function withQuery(href, q) {
+    try {
+      const u = new URL(href);
+      q = String(q || '').trim();
+      if (q) u.searchParams.set('q', q.slice(0, MAX)); else u.searchParams.delete('q');
+      return u.toString();
+    } catch (e) { return null; }
+  }
+
+  /** The address to share: the page itself + ?q=..., without other parameters or #hash */
+  function shareUrl(href, q) {
+    try {
+      const u = new URL(href);
+      u.search = '';
+      u.hash = '';
+      return withQuery(u.toString(), q);
+    } catch (e) { return null; }
+  }
+
+  /**
+   * Writes the query into the address bar.
+   *   replace: true → the current history entry is changed, no new entry
+   * Returns true when the address changed. Nothing happens when the address is
+   * already the same, and nothing breaks when the browser refuses (file://).
+   */
+  function push(q, replace) {
+    try {
+      const url = withQuery(global.location.href, q);
+      if (!url || url === global.location.href) return false;
+      global.history[replace ? 'replaceState' : 'pushState']({ q: String(q || '').trim() }, '', url);
+      return true;
+    } catch (e) { return false; }
+  }
+
+  /** Copies text to the clipboard. Returns a Promise of true / false (never throws). */
+  async function copyText(text) {
+    try {
+      if (global.navigator.clipboard && global.isSecureContext) {
+        await global.navigator.clipboard.writeText(text);
+        return true;
+      }
+    } catch (e) { /* try the old way below */ }
+    try {
+      const doc = global.document;
+      const ta = doc.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;pointer-events:none';
+      doc.body.appendChild(ta);
+      ta.select();
+      const ok = doc.execCommand('copy');
+      ta.remove();
+      return !!ok;
+    } catch (e) { return false; }
+  }
+
+  const api = { readQuery, withQuery, shareUrl, push, copyText, MAX };
+  global.Share = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})(typeof window !== 'undefined' ? window : globalThis);

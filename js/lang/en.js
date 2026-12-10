@@ -30,6 +30,9 @@
     'nav.how': 'How it works',
     'nav.github': 'GitHub',
     'nav.more': 'More options',
+    'nav.copyLink': 'Copy link',
+    'share.copied': 'Copied',
+    'share.failed': 'Could not copy the link',
     'lang.label': 'Language',
     'lang.changed': 'Language: {name}',
     'footer.tagline': 'SearchLens · a transparent meta-search engine',
@@ -63,6 +66,14 @@
     'status.searching': 'Searching…',
     'status.searchingTime': 'Searching… {t}',
     'status.done': 'Last search took {t}',
+    'status.retrying': 'Retrying…',
+    'status.retried': 'Retry finished: {ok}/{n} sources answered',
+    'retry.btn': 'Retry ({n})',
+    'retry.wait': 'Retry ({n}) · {s} s',
+    'retry.one': 'Retry',
+    'retry.oneWait': 'Retry · {s} s',
+    'retry.title': 'Ask only the sources that failed again',
+    'retry.rateTitle': 'Rate limit: you can retry in {s} s',
 
     // ---------- Results page: toolbar ----------
     'results.tabsLabel': 'Filter results by source',
@@ -168,6 +179,8 @@
     'stage.rankDetail': '{n} results ranked',
     'stage.render': 'Render',
     'stage.renderDetail': 'tables, chart and results',
+    'stage.retry': 'Retry',
+    'stage.retryDetail': '{ok}/{n} sources answered',
 
     // ---------- Search history ----------
     'history.again': 'Run this search again',
@@ -230,6 +243,7 @@
     'log.merge': 'Merge: {raw} raw results → {unique} unique ({removed} duplicates removed)',
     'log.ranking': 'Ranking: sorted by relevance score · {rel}/{n} results ≥ {th} points',
     'log.done': 'Done: total {t} · {ok}/{n} sources succeeded',
+    'log.retry': 'Retry: only the sources that failed ({list})',
 
     // ---------- Score breakdown ("Why N points?") ----------
     'score.titleTerms': 'Term coverage in title',

@@ -18,6 +18,8 @@ SearchLens is a transparent **meta-search engine**. When you type a query and pr
 - A **Turkish / English interface** (TR | EN switch at the top right; the choice is remembered)
 - A **light and dark theme** (moon / sun button; follows the system setting until you choose)
 - A layout that works on **phones, tablets and desktops** without sideways scrolling
+- A **shareable link**: after a search the address becomes `?q=...`; opening such a link runs the search, and the browser's back / forward buttons move between searches. **Copy link** is in the **⋯** menu
+- **Retry** for sources that failed: only the sources that gave an error or ran out of time are asked again, and their results are merged into the list (after GitHub's rate limit it waits 60 seconds and shows the seconds left)
 
 The home page is a clean, centered search page. After a search, the results page is a single, calm column: the source tabs, a one-line summary (Strong / Mixed / Weak results, result count, time, estimated precision) and the results. Everything else (overview, processing pipeline, timeline, source report, system log, history) lives in a **Behind the scenes** drawer that slides in from the right (from the bottom on phones). **Pin panels to the sides** brings back the detailed three-column layout.
 
@@ -48,6 +50,8 @@ search-lens/
 ├── js/ranking.js     → Query analysis, relevance scoring, deduplication
 ├── js/sources.js     → Definitions of the 8 sources
 ├── js/app.js         → Main logic: send requests, measure, render
+├── js/share.js       → Shareable link: read / write ?q= in the address, copy the link
+├── js/retry.js       → "Retry": which sources to ask again, merging their answers
 ├── tests/index.html  → Automated tests (open in a browser)
 ├── tests/dokunma-testi.py → Touch test for phones (Python + Chrome)
 ├── docs/             → Turkish guides (project explanation, GitHub guide, checklist, roadmap)
@@ -67,9 +71,9 @@ Texts live in `js/lang/en.js` and `js/lang/tr.js`. To change a text, edit it the
 
 ## Tests
 
-Open `tests/index.html` in a browser (double-click). No installation or internet connection is needed. It checks the query analysis, the relevance score, deduplication, reading the 8 sources' responses, and the language system.
+Open `tests/index.html` in a browser (double-click). No installation or internet connection is needed. It checks the query analysis, the relevance score, deduplication, reading the 8 sources' responses, the language system, the shareable link and the merging of retried sources.
 
-Current status: **146 / 146 tests pass.**
+Current status: **156 / 156 tests pass.**
 
 Touch test for phones: `python tests/dokunma-testi.py` (needs Python 3 and Google Chrome). It opens the page as a phone (320, 360 and 390 px, touch emulation), taps "⋯", "Behind the scenes", "Filter", "More ▾" and a score with real touch events, and checks that each one opens, is at least 44 × 44 px, and is not covered by another layer. Current status: **110 / 110 checks pass.**
 

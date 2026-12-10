@@ -1022,3 +1022,23 @@ button, summary, a, select, label { touch-action: manipulation; }
   .topnav { padding: 6px 6px 0; gap: 2px; }
   .filter-btn { width: 44px; }
 }
+
+/* =========================================================================
+   Phase 2c: shareable link and "Retry"
+   ========================================================================= */
+/* "Retry (N)": small and quiet, right after the result count; only when a source failed */
+.ins-head .result-stats { flex: 0 1 auto; }
+.retry-btn { flex: none; padding: 0 2px; }
+.retry-btn:disabled, .retry-row:disabled { cursor: default; text-decoration: none; color: var(--text-2); }
+/* "Retry" under a failed row in Behind the scenes > Sources */
+.retry-row { display: inline-flex; align-items: center; margin: 2px 0 0 16px; }
+@media (max-width: 720px), (pointer: coarse) {
+  .retry-btn, .retry-row { min-height: 44px; }
+}
+
+/* Short notice ("Copied") at the bottom of the screen */
+.toast {
+  position: fixed; left: 50%; bottom: 24px; z-index: 90; transform: translateX(-50%);
+  max-width: calc(100vw - 32px); padding: 8px 16px; border-radius: 999px;
+  background: var(--tip-bg); color: var(--tip-text); font-size: 0.86rem; box-shadow: var(--shadow-2);
+}

@@ -89,11 +89,19 @@ Her aşama ancak bunlar yapıldıktan sonra kapanır:
 
 **v1.1 düzeltmesi: telefonda dokunma.** Gerçek telefonda "⋯" ve "Perde arkası" düğmeleri dokunuşa cevap vermiyordu. Düğmeler en az 44×44 piksel yapıldı; düğmenin içindeki simgenin dokunuşu almasının önüne geçildi; üst menü en üst katmana alındı; kaydırmayı yavaşlatan bulanık başlık arka planı düz renk yapıldı. Kalıcı dokunma testi eklendi: `tests/dokunma-testi.py` (110 kontrol).
 
+### 2c: Paylaşılabilir link ve "Tekrar dene" ✅
+- ✅ Arama yapılınca adres `?q=...` olur (Türkçe harfler kodlanır); böyle bir adresle açılan sayfa aramayı kendiliğinden başlatır
+- ✅ Tarayıcının geri / ileri tuşları önceki aramaya veya ana sayfaya döner; bu sırada, dil ve tema değişince geçmişe kayıt eklenmez; `file://` ile açınca hata vermez
+- ✅ Sonuç sayfasında ⋯ menüsünde "Bağlantıyı kopyala"; kopyalanınca kısa, sade bir "Kopyalandı" bildirimi
+- ✅ "Tekrar dene": yalnızca hata veren veya zaman aşımına uğrayan kaynaklar yeniden sorulur, başarılı kaynaklara yeni istek gitmez. Yeni sonuçlar listeye katılır; tekilleştirme, sıralama, İçgörüler ve Perde arkası güncellenir. Puanlar değişmez
+- ✅ Yalnızca hata varsa özet satırında küçük, soluk "Tekrar dene (N)"; Perde arkası > Kaynaklar'da hatalı her satırda da var
+- ✅ GitHub hız sınırında düğme 60 saniye pasif, kalan süreyi yazar
+- ✅ Adres okuma / yazma ve birleştirme saf fonksiyonlar: `js/share.js`, `js/retry.js`; 10 yeni test, toplam 156 test. Dokunma testi 110/110
+- ✅ 320–1920 piksel, iki dil, iki tema, hata ve "Tekrar dene" görünürken: taşma, üst üste binme ve kontrast sorunu yok
+
 ### Sıradakiler
-- ⬜ Paylaşılabilir link (`?q=...`); tarayıcının geri tuşu çalışır
 - ⬜ Sonuçların geldikçe gösterilmesi (en yavaş kaynak beklenmeden)
 - ⬜ Önbellek (aynı arama tekrarlanınca hızlı cevap)
-- ⬜ Hata veren kaynak için "tekrar dene" düğmesi
 - ⬜ BM25 puanlaması
 - ⬜ Wikidata'da Türkçe arama
 - ⬜ Telefona yüklenebilir uygulama (PWA)

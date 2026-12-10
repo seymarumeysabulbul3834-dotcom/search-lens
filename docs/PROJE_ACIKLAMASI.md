@@ -158,8 +158,10 @@ search-lens/
 ├── js/sources.js     ~210 satır  8 kaynağın tanımları
 ├── js/drawer.js      ~200 satır  "Perde arkası" çekmecesi: aç / kapat, sekmeler, klavye, panelleri sabitleme
 ├── js/menu.js        ~110 satır  Açılır menüler (⋯, "More ▾", "Filter"): aç / kapat, Esc, dışarı tıklama, ↑ ↓
-├── js/app.js         ~915 satır  Akışı yöneten ana dosya + ekrana çizim
-├── tests/index.html              Tarayıcıda çalışan otomatik testler (146 test)
+├── js/share.js       ~95 satır   Paylaşılabilir link: adresteki ?q= okuma / yazma, bağlantıyı kopyalama
+├── js/retry.js       ~80 satır   "Tekrar dene": hangi kaynaklar yeniden sorulur, cevapları birleştirme (saf mantık)
+├── js/app.js         ~1075 satır Akışı yöneten ana dosya + ekrana çizim
+├── tests/index.html              Tarayıcıda çalışan otomatik testler (156 test)
 ├── tests/dokunma-testi.py        Telefon dokunma testi: düğmelere parmakla dokunur gibi dener (110 kontrol)
 ├── README.md                     GitHub'daki tanıtım sayfası
 ├── LICENSE                       MIT lisansı: başkaları kodu kullanabilir, adını korumak şartıyla
@@ -487,12 +489,19 @@ Varsayılan düzen tek sütundur. Sonuçlar arama kutusunun hizasında durur. Ek
 | **Timeline** sekmesi | Çekmece (sabitlenince sağ) | Her kaynak için zaman çubuğu (waterfall). Üstüne gelince ayrıntı | (a)(b)(c)(d) anları |
 | **Sources** sekmesi | Çekmece (sabitlenince sağ) | Kaynak bazında ayrıntılar: HTTP, ilk bayt, boyut, sonuç... İstekler sürerken canlı güncellenir | `updateRow()` |
 | **System log** sekmesi | Çekmece (sabitlenince sağ) | Her olayın zaman damgalı kaydı | `log()` |
+| **Tekrar dene (N)** | Özet satırında, yalnızca hata varsa | Yalnızca hata veren veya zaman aşımına uğrayan kaynakları yeniden sorar; Sources sekmesinde her hatalı satırda da var | `retry()`, `Retry.plan()`, `Retry.combine()` |
+| **Copy link** | ⋯ menüsü (yalnızca sonuç sayfasında) | `?q=...` bağlantısını kopyalar, altta kısa bir "Copied" bildirimi çıkar | `Share.shareUrl()`, `Share.copyText()` |
 | **How it works** | ⋯ menüsü ve alt bilgi | Yöntem açıklaması, açılır pencere (dialog) | `index.html`'de sabit metin |
 
 Ekran daraldıkça düzen kendini ayarlıyor (responsive tasarım):
 - **1280 pikselden dar:** sağ üst menü arama kutusunun üstüne kendi satırına geçer.
 - **720 pikselden dar** (telefon): çekmece alttan açılır; "Behind the scenes" düğmesi yalnızca simge olarak görünür. Puan rozeti başlığın üstüne küçük bir etiket olarak geçer.
 - Paneller sabitlenmişse: 1080 pikselden darda sonuçlar üstte, iki panel altta yan yana; 720 pikselden darda her şey alt alta.
+
+### Paylaşılabilir link ve "Tekrar dene" (Aşama 2c)
+**Link.** Arama yapılınca adres `index.html?q=turing+machine` olur. Bunu `history.pushState` yapar: sayfa yeniden yüklenmez, yalnızca adres çubuğu ve tarayıcı geçmişi değişir. Türkçe harfler adreste kodlanır (`yazılım` → `yaz%C4%B1l%C4%B1m`). Böyle bir adresle açılan sayfa aramayı kendiliğinden başlatır. Tarayıcının geri / ileri tuşları `popstate` olayını tetikler; o zaman adresteki arama (ya da ana sayfa) gösterilir ve geçmişe yeni kayıt eklenmez. Dil ve tema adresi değiştirmez. Sayfa dosya olarak (`file://`) açıldığında tarayıcı adres yazmayı reddederse hata yakalanır ve bu adım sessizce atlanır.
+
+**Tekrar dene.** Yalnızca hata veren veya zaman aşımına uğrayan kaynaklar yeniden sorulur; cevap vermiş kaynaklara yeni istek gitmez. Yeni cevaplar eski hatalı kayıtların yerine konur (`Retry.mergeRecs`), sonra normal aramadaki adımların aynısı yapılır: birleştirme, tekilleştirme, puana göre sıralama (`Retry.combine`). Puanlar yeniden hesaplanmaz; her sonuç, kendi kaynağı cevap verdiğinde aldığı puanı korur. İşlem Hattı'na "Retry" adımı eklenir; Zaman Çizelgesi'nde yeniden denenen kaynak, gerçekten sorulduğu anda görünür. GitHub "çok fazla istek" (hız sınırı) derse düğme 60 saniye pasif kalır ve kalan süreyi yazar.
 
 ### Sistem günlüğündeki renkler
 - **Açık renk:** genel bilgi (sorgu analizi, birleştirme, sıralama)
