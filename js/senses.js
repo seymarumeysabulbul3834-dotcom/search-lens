@@ -38,7 +38,9 @@
    7) Each meaning gets a short name from its description in each language
       (2 words at most; "Çok uluslu Amerikan teknoloji şirketi" → "teknoloji
       şirketi", "species of big cat" → "big cat"). Without a Turkish
-      description the Turkish name is the English one. Meanings whose names
+      description the Turkish name is the bracket of the Turkish Wikipedia
+      page's title ("Merkür (mitoloji)" → "mitoloji"); without that, the
+      English name. Meanings whose names
       share a word are merged (the better known stays); at most 4.
    8) The line is shown only when at least 2 meanings are left. One clear
       meaning ("Turing machine") → no line.
@@ -177,10 +179,15 @@
   const TAXON = /^\s*(species|subspecies|genus|subgenus|family|subfamily|superfamily|order|suborder|class|tribe)\s+of\b/i;
 
   /** One meaning from a candidate and its record: names and descriptions in both languages */
+  /** The part in brackets at the end of a Wikipedia page title: "Merkür (mitoloji)" → "mitoloji" ('' when none) */
+  const titleHint = (title) => { const m = String(title || '').match(/\(([^()]+)\)\s*$/); return m ? m[1].trim() : ''; };
+
   function meaning(c, info) {
     const en = info.desc.en || (TR_HINT.test(c.desc) ? '' : c.desc);
     const tr = info.desc.tr || (TR_HINT.test(c.desc) ? c.desc : '');
-    const nameEn = shortName(en || tr), nameTr = tr ? shortName(tr) : nameEn;
+    // Turkish name: the Turkish description; without one, the bracket of the Turkish Wikipedia
+    // page's title ("Merkür (mitoloji)" → "mitoloji"); without that, the English name
+    const nameEn = shortName(en || tr), nameTr = tr ? shortName(tr) : titleHint(info.page && info.page.tr) || nameEn;
     return { id: info.id, links: info.links, name: { tr: nameTr, en: nameEn }, desc: { tr: tr || en, en: en || tr },
       label: { tr: info.label.tr || c.label, en: info.label.en || c.label }, page: info.page, taxon: TAXON.test(en) };
   }
@@ -234,7 +241,7 @@
     return [String(query || '').trim()].concat(extra).join(' ').trim();
   }
 
-  const api = { MAX, MAX_IDS, MIN_LINKS, SHARE, candidates, entitiesUrl, entityInfo, parseEntities, rank, meaningOf, nameIn, descIn, page, queries, refine, shortName, isSecondary, nameMatches, idOf };
+  const api = { MAX, MAX_IDS, MIN_LINKS, SHARE, candidates, entitiesUrl, entityInfo, parseEntities, rank, meaningOf, nameIn, descIn, page, queries, refine, shortName, titleHint, isSecondary, nameMatches, idOf };
   global.Senses = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

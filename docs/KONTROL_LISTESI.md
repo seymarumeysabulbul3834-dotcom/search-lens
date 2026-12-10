@@ -15,7 +15,7 @@ Nasıl kullanılır:
 
 | # | Adım | Beklenen |
 |---|---|---|
-| [ ] 0.1 | `tests/index.html` dosyasına çift tıkla | Üstte yeşil bir kutu: "Tüm testler geçti (228/228)" |
+| [ ] 0.1 | `tests/index.html` dosyasına çift tıkla | Üstte yeşil bir kutu: "Tüm testler geçti (229/229)" |
 | [ ] 0.2 | Kırmızı test var mı bak | Hiç kırmızı (✗) satır yok |
 | [ ] 0.3 | Terminalde `python tests/dokunma-testi.py` çalıştır (Python 3 ve Google Chrome gerekir) | Son satır "230/230 checks passed". Telefon gibi dokunarak ⋯, "Perde arkası", "Filtrele", "Diğer ▾", puan, 👍 / 👎 ve "Bunu mu kastettin?" satırını (bir anlam, ana sayfa kartı, geri / ileri, ✕, anlamlı paylaşılan link) dener; her birinin açıldığını, en az 44×44 piksel olduğunu (veya 44 piksellik dokunma alanı olduğunu) ve üstünü başka bir katmanın örtmediğini kontrol eder |
 | [ ] 0.4 | Terminalde `python tests/duzen-testi.py` çalıştır (Python 3 ve Google Chrome gerekir, internet gerekmez; yaklaşık 8 dakika) | Son satır "798/798 screens passed". Sayfayı 320–1920 piksel arası 21 genişlikte, Türkçe + koyu ve İngilizce + açık temada, 19 durumda (ana sayfa, sonuçlar, puan açıklaması, BM25, çekmece sekmeleri, işaretli Değerlendirme sekmesi, sabit paneller, menüler, ayarlar, hata veren kaynak, bildirimler, "Bunu mu kastettin?" satırı, ana sayfa kartıyla seçili anlam, Kaynaklar'daki ek istek) açar; yana taşma, üst üste binme ve yazı kontrastını (en az 4,5:1) kontrol eder |
@@ -316,7 +316,7 @@ Bu maddeler canlı sitede (https) denenir; `index.html`'e çift tıklayarak (`fi
 
 | # | Adım | Beklenen |
 |---|---|---|
-| [ ] 22.1 | Türkçe arayüzde `mercury` ara | "Bunu mu kastettin? gezegen · kimyasal element · Roman god"; en bilinen önce, plak şirketi ve otomobil markası yok (az bilinen) |
+| [ ] 22.1 | Türkçe arayüzde `mercury` ara | "Bunu mu kastettin? gezegen · kimyasal element · mitoloji"; en bilinen önce, plak şirketi ve otomobil markası yok (az bilinen) |
 | [ ] 22.2 | Perde arkası → Kaynaklar ve Zaman Çizelgesi | 8 kaynağın altında ayrı bir satır: "Wikidata · anlamlar" (ek istek, "puanlanmaz, sayılmaz"); Genel Bakış'ta hâlâ "8/8" |
 | [ ] 22.3 | Sistem Günlüğü | "Anlamlar için ek istek → www.wikidata.org (… kayıt; puanlanmaz, kaynak sayısına girmez)" ve "Anlamlar ← HTTP 200 …" |
 | [ ] 22.4 | **gezegen**'e bas | Sonuçların üstünde sade kart: "Bu anlamın ana sayfası · Wikipedia (TR)", **Merkür**; günlükte "Daraltılmış arama: İngilizce kaynaklar “mercury planet”, Türkçe kaynaklar “mercury gezegen”" |

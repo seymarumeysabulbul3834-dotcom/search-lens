@@ -167,7 +167,7 @@ search-lens/
 ├── js/senses.js      ~240 satır  "Bunu mu kastettin?": çok anlamlı aramaların anlamları, bilinirlikleri, sayfaları (saf mantık)
 ├── js/pwa.js         ~65 satır   Telefona yüklenebilir uygulama: service worker kaydı, "Yeni sürüm hazır" bildirimi
 ├── js/app.js         ~1275 satır Akışı yöneten ana dosya + ekrana çizim
-├── tests/index.html              Tarayıcıda çalışan otomatik testler (228 test)
+├── tests/index.html              Tarayıcıda çalışan otomatik testler (229 test)
 ├── tests/dokunma-testi.py        Telefon dokunma testi: düğmelere parmakla dokunur gibi dener (230 kontrol)
 ├── tests/duzen-testi.py          Düzen testi: 21 genişlik × 2 görünüm × 19 durum; taşma, üst üste binme, kontrast (798 ekran)
 ├── manifest.json                 Uygulama bilgisi: ad, renkler, ikonlar (telefona yüklemek için)
@@ -556,7 +556,7 @@ En az 2 aday yoksa satır da ek istek de yoktur. Varsa **tek bir ek istek** yap�
 4. **Bilinirlik:** bir anlamın kaç Wikipedia'da sayfası olduğu (sitelink sayısı; Commons, Wikispecies, Vikisöz gibi Wikipedia olmayanlar sayılmaz). İngilizce açıklama da 2. kurala göre denetlenir.
 5. **Az bilinen elenir:** 10'dan az Wikipedia'da sayfası olan **veya** en bilinen anlamın sayısının **%20'sinden** azı olan. Eşik gerçek verilerle seçildi: jaguar'ın süper bilgisayarı (16'ya karşı 128), java'nın böcek cinsi (3) ve Java yazılım platformu (28'e karşı 149) elenir; mercury'nin gezegeni, elementi ve Roma tanrısı (251, 178, 85) kalır. Bedeli: Apple Records (38'e karşı 210) ve Mercury Records (40'a karşı 251) da elenir.
 6. **Sıra:** kalanlar bilinirliğe göre (en bilinen önce). Aynı adlı canlı grupları (tür / cins / familya …) tek anlam sayılır, en bilineni kalır (python: yılan cinsi ve yılan familyası → bir).
-7. **Kısa ad:** her dilde açıklamadan en çok 2 kelime ("Çok uluslu Amerikan teknoloji şirketi" → "teknoloji şirketi"; "species of big cat" → "big cat"). Türkçe arayüzde Türkçe açıklama varsa o, yoksa İngilizcesi. Ortak kelimesi olan anlamlar birleşir (daha bilinen kalır); en çok 4 anlam.
+7. **Kısa ad:** her dilde açıklamadan en çok 2 kelime ("Çok uluslu Amerikan teknoloji şirketi" → "teknoloji şirketi"; "species of big cat" → "big cat"). Türkçe arayüzde Türkçe açıklama varsa o; yoksa Türkçe Wikipedia sayfa adının sonundaki parantez ("Merkür (mitoloji)" → "mitoloji"); o da yoksa İngilizcesi. Ortak kelimesi olan anlamlar birleşir (daha bilinen kalır); en çok 4 anlam.
 8. **En az 2 anlam kalmazsa satır çıkmaz.** "Turing machine": kutu oyunu, müzik grubu ve tiyatro oyunu eser olduğu için sayılmaz, tek aday kalır.
 
 **Anlama dokununca:**
@@ -568,7 +568,7 @@ En az 2 aday yoksa satır da ek istek de yoktur. Varsa **tek bir ek istek** yap�
 
 Wikipedia'nın anlam ayrımı sayfaları işaret olarak **kullanılmadı**: denemelerde Türkçe Wikipedia neredeyse hiç döndürmedi, İngilizce Wikipedia "yüz" için başka bir kelimenin ("Yuz") sayfasını getirdi, Wikidata'da "Turing machine" için bile anlam ayrımı kaydı var.
 
-**Gerçek internette (Türkçe arayüz, 3b-2):** satır çıktı → apple (meyve · teknoloji şirketi), mercury (gezegen · kimyasal element · Roman god), python (programlama dili · reptiles · dragon), java (Endonezya adası · programlama dili), jaguar (kedi türü · car company); çıkmadı → Turing machine, yapay zeka, yüz, kristal, linux kernel. Ana sayfa kartı her anlamda doğru sayfayı buldu (Elma, Apple, Merkür, Cıva, Merkür (mitoloji), Python, Piton, Pithon (mitoloji), Cava, Java, Jaguar, Jaguar Cars). İlk 5 sonuç: "mercury planet", "python programming language", "java programming language" ve "jaguar car company"de doğru kayıt 1. sırada. Hâlâ zayıf: Türkçe açıklaması olmayan anlamlar Türkçe arayüzde İngilizce görünür (reptiles, dragon, Roman god, car company); python → "dragon" 47 Wikipedia'da sayfası olan gerçek bir anlam olduğu için kalıyor, ama sonuçları "Dragon Curve in Python" gibi; "python reptiles"de GitHub'daki "reptile" (örümcek program) projeleri öne çıkıyor; "yüz"ün sayı anlamı Wikidata'nın ilk 10 kaydında yok.
+**Gerçek internette (Türkçe arayüz, 3b-2):** satır çıktı → apple (meyve · teknoloji şirketi), mercury (gezegen · kimyasal element · mitoloji), python (programlama dili · reptiles · mitoloji), java (Endonezya adası · programlama dili), jaguar (kedi türü · car company); çıkmadı → Turing machine, yapay zeka, yüz, kristal, linux kernel. Ana sayfa kartı her anlamda doğru sayfayı buldu (Elma, Apple, Merkür, Cıva, Merkür (mitoloji), Python, Piton, Pithon (mitoloji), Cava, Java, Jaguar, Jaguar Cars). İlk 5 sonuç: "mercury planet", "python programming language", "java programming language" ve "jaguar car company"de doğru kayıt 1. sırada. Hâlâ zayıf: Türkçe açıklaması ve sayfa adında parantezi olmayan anlamlar Türkçe arayüzde İngilizce görünür (reptiles, car company; "Roman god" ve "dragon" artık "mitoloji"); python → "dragon" 47 Wikipedia'da sayfası olan gerçek bir anlam olduğu için kalıyor, ama sonuçları "Dragon Curve in Python" gibi; "python reptiles"de GitHub'daki "reptile" (örümcek program) projeleri öne çıkıyor; "yüz"ün sayı anlamı Wikidata'nın ilk 10 kaydında yok.
 
 ### Telefona yüklenebilir uygulama, PWA (Aşama 2f)
 **PWA (Progressive Web App)**, bir web sitesinin telefona uygulama gibi yüklenebilmesidir: ana ekranda simgesi olur, tarayıcı çubuğu olmadan tam ekran açılır. Üç parçası var:
@@ -672,7 +672,7 @@ Logo `assets/logo.svg`, sekme simgesi `assets/favicon.svg` dosyasında. Büyüte
 
 Bunları bilmek ve sunumda kendiliğinden söylemek, projeyi anladığını gösterir.
 
-1. **İsabet bir tahmin.** Metin eşleşmesi anlamı bilmez. "Apple" araması meyveyi mi şirketi mi kastediyor, bilemez; Aşama 3b'deki "Bunu mu kastettin?" satırı kullanıcıya seçtirir, ama anlamlar yalnızca Wikidata'nın ilk 10 kaydından gelir ve Türkçe açıklaması olmayan anlamların adı İngilizce kalır.
+1. **İsabet bir tahmin.** Metin eşleşmesi anlamı bilmez. "Apple" araması meyveyi mi şirketi mi kastediyor, bilemez; Aşama 3b'deki "Bunu mu kastettin?" satırı kullanıcıya seçtirir, ama anlamlar yalnızca Wikidata'nın ilk 10 kaydından gelir ve Türkçe açıklaması ve Türkçe sayfa adında parantezi olmayan anlamların adı İngilizce kalır.
 2. **Kaynak başına 10 sonuç.** Kaynakların 1.234 eşleşmesi olsa bile sadece ilk 10'u alınıyor ("Total matches" sütunu ile "Results" sütunu arasındaki fark).
 3. **Hız sınırları.** GitHub dakikada ~10, Stack Exchange günde ~300 isteğe izin veriyor (anahtarsız).
 4. **Ölçümler ağa bağlı.** Aynı arama yurt Wi-Fi'ında ve mobil veride çok farklı süreler verir. Ölçümler sunucunun değil, **senin bağlantının** da performansını yansıtır.

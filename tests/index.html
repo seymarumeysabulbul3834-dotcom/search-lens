@@ -1848,7 +1848,7 @@
     test('mercury: en bilinen önce (gezegen, element, Roma tanrısı); az bilinenler (plak şirketi %15, otomobil %10) elenir', () => {
       const m = SN.rank(SN.candidates(MERCURY, 'mercury', R), MERC_ENTS, R);
       eq(m.map((x) => x.id), ['Q308', 'Q925', 'Q1150']);
-      eq(m.map((x) => SN.nameIn(x, 'tr')), ['gezegen', 'kimyasal element', 'Roman god'], 'Türkçe açıklama yoksa İngilizcesi');
+      eq(m.map((x) => SN.nameIn(x, 'tr')), ['gezegen', 'kimyasal element', 'mitoloji'], 'Türkçe açıklama yoksa trwiki sayfa adının parantezi');
       eq(m.map((x) => SN.nameIn(x, 'en')), ['planet', 'chemical element', 'Roman god'], '"first" atılır');
       eq([SN.MIN_LINKS, SN.SHARE], [10, 0.2]);
     });
@@ -1885,7 +1885,7 @@
     test('Daraltılmış arama iki dilde: Türkçe kaynağa Türkçe kelime, İngilizcelere İngilizce kelime', () => {
       const m = SN.rank(SN.candidates(MERCURY, 'mercury', R), MERC_ENTS, R);
       eq(SN.queries('mercury', m[1], R), { tr: 'mercury kimyasal element', en: 'mercury chemical element' });
-      eq(SN.queries('mercury', m[2], R), { tr: 'mercury Roman god', en: 'mercury Roman god' }, 'Türkçesi yoksa ikisi aynı');
+      eq(SN.queries('mercury', m[2], R), { tr: 'mercury mitoloji', en: 'mercury Roman god' }, 'Türkçe kelime trwiki sayfa adından');
       const one = SN.meaningOf(MERC_ENTS.Q925);
       eq([SN.nameIn(one, 'tr'), SN.nameIn(one, 'en'), one.page.tr], ['kimyasal element', 'chemical element', 'Cıva'], 'linkten açılınca yalnız kaydından');
     });
@@ -1896,6 +1896,20 @@
       eq(SH.readSense('?q=a+b&from=a&sense=b&sid=Q1%3Cx'), { from: 'a', name: 'b' }, 'bozuk sid');
       ok(!SH.withQuery(u, 'mercury').includes('sid='), 'asıl aramaya dönünce kalkar');
       ok(!SH.withQuery(u, 'mercury gezegen', { from: 'mercury', name: 'gezegen' }).includes('sid='), 'kimliksiz anlam');
+    });
+    test('Türkçe ad, Türkçe açıklama yoksa trwiki sayfa adının parantezinden; o da yoksa İngilizce', () => {
+      eq(SN.titleHint('Merkür (mitoloji)'), 'mitoloji');
+      eq(SN.titleHint('Python (programlama dili)'), 'programlama dili');
+      eq(SN.titleHint('Jaguar Cars'), '');
+      eq(SN.titleHint('A (b) c'), '', 'parantez sonda değilse');
+      eq(SN.titleHint(''), '');
+      const c = [{ id: 'Q1', label: 'P', desc: '' }, { id: 'Q2', label: 'P', desc: '' }, { id: 'Q3', label: 'P', desc: '' }];
+      const m = SN.rank(c, SN.parseEntities({ entities: {
+        Q1: ent('Q1', 90, 'programlama dili', 'programming language', { tr: 'Python (programlama dili)' }),
+        Q2: ent('Q2', 60, '', 'dragon of Delphi killed by Apollo', { tr: 'Pithon (mitoloji)', en: 'Python (mythology)' }),
+        Q3: ent('Q3', 50, '', 'genus of reptiles', { tr: 'Piton' }) } }), R);
+      eq(m.map((x) => SN.nameIn(x, 'tr')), ['programlama dili', 'mitoloji', 'reptiles'], 'Türkçe açıklama önce; parantez; yoksa İngilizce');
+      eq(m.map((x) => SN.nameIn(x, 'en')), ['programming language', 'dragon', 'reptiles'], 'İngilizce arayüz değişmez');
     });
     test('Yeni metinler iki dilde', () => {
       ['senses.mainPage', 'extra.name', 'extra.note', 'extra.records', 'log.sensesRequest', 'log.sensesResponse', 'log.sensesCache', 'log.sensesError', 'log.senseQueries']
