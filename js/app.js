@@ -517,7 +517,9 @@
     log(t('log.done', { t: ms(total), ok: okRecs.length, n: recs.length }), 'ok');
     setStatus(() => t('status.done', { t: ms(total) }), 'done');
 
-    addHistory({ time: T.clock(), q: raw, total, unique: unique.length, precision: unique.length ? relevant / unique.length : null, ok: `${okRecs.length}/${recs.length}` });
+    state.last.doneAt = new Date();
+    saveSnapshot();                 // Phase 4b: before the history row, so the row finds its record
+    addHistory({ time: T.clock(state.last.doneAt), q: raw, total, unique: unique.length, precision: unique.length ? relevant / unique.length : null, ok: `${okRecs.length}/${recs.length}` });
 
     state.t0 = 0;
     state.busy = false;
@@ -651,6 +653,8 @@
     renderSenses();
     renderJudge();
     log(t('status.retried', { ok: okN, n: fresh.length }), okN ? 'ok' : 'err');
+    saveSnapshot(true);             // Phase 4b: the record follows the merged results
+    renderHistory();
     setStatus(() => t('status.retried', { ok: okN, n: fresh.length }), 'done');
 
     state.t0 = 0;
@@ -916,7 +920,10 @@
       ? esc(t('judge.insLine', { est: pct(est), real: pct(js.precision.value), n: js.precision.n })) + ' · ' +
         esc(t('judge.insAgree', { c: pct(js.classic.agree), b: pct(js.bm25.agree) }))
       : `<span class="muted">${esc(t('judge.hint'))}</span>`);
-    facts.push(`<button type="button" class="link-btn" data-measure-link>${esc(t('measure.link'))}</button>`);   // Phase 4a
+    // Phase 4a: measurement; Phase 4b: compare with the previous (different) search
+    const prev = cmp.curId ? C.previousOf(cmp.snaps, cmp.curId) : null;
+    facts.push(`<span class="ins-links"><button type="button" class="link-btn" data-measure-link>${esc(t('measure.link'))}</button>` +
+      (prev ? `<button type="button" class="link-btn" data-compare-link>${esc(t('compare.link'))}</button>` : '') + '</span>');
 
     body.innerHTML = `
       <ul class="ins-facts">${facts.map((f) => `<li>${f}</li>`).join('')}</ul>
@@ -1300,7 +1307,7 @@
     li.querySelector('.judge').classList.toggle('marked', !!m);
     li.dataset.sig = cardSig(x);
     log(t(m ? 'log.judged' : 'log.unjudged', { title: titleText(x), mark: m === 1 ? '+1' : '−1' }), 'dim');
-    if (L.total != null) renderInsights();
+    if (L.total != null) { saveSnapshot(true); renderInsights(); renderHistory(); }   // Phase 4b: real precision in the record
     renderJudge();
   }
   /** The same search again: marked results that came back get today's two scores */
@@ -1437,11 +1444,21 @@
     $('#tab-history').classList.toggle('is-empty', !has);   // hidden in the pinned left column when empty
     $('#recentHome').hidden = !has;
 
-    $('#historyBody').innerHTML = state.history.map((h, i) => `
-      <li><button type="button" data-i="${i}" title="${esc(t('history.again'))}">
+    // Phase 4b: a row whose search left a record gets a "Compare" box (older rows: none)
+    const full = cmp.sel.length >= 2;
+    const used = new Set();
+    $('#historyBody').innerHTML = state.history.map((h, i) => {
+      const s = snapOfRow(h);
+      const sid = s && !used.has(s.id) ? (used.add(s.id), s.id) : null;
+      const on = sid && cmp.sel.includes(sid);
+      return `
+      <li${sid ? ' class="has-cmp"' : ''}><button type="button" data-i="${i}" title="${esc(t('history.again'))}">
         <span class="h-q">${esc(h.q)}</span><span class="h-t">${ms(h.total)}</span>
         <span class="h-m">${esc(t('history.line', { n: num(h.unique), p: pct(h.precision), ok: h.ok, time: h.time }))}</span>
-      </button></li>`).join('');
+      </button>${sid ? `<label class="h-cmp"><input type="checkbox" data-sid="${esc(sid)}"${on ? ' checked' : ''}${full && !on ? ' disabled' : ''}
+        aria-label="${esc(t('compare.labelFor', { q: h.q }))}" /><span aria-hidden="true">${esc(t('compare.label'))}</span></label>` : ''}</li>`;
+    }).join('');
+    renderCompare();
     document.querySelectorAll('#historyBody button').forEach((b) => {
       b.onclick = () => runAgain(state.history[+b.dataset.i].q);
     });
@@ -1751,6 +1768,92 @@
     }, 300);
   });
 
+  // ---------- Phase 4b: comparing two searches (js/compare.js) ----------
+  // A finished search leaves a small record ("snapshot"); two records are drawn side by
+  // side in History. Nothing is asked again and the search on the screen is not touched.
+  const C = window.Compare;
+  const cmp = { snaps: C.load(window.localStorage), sel: [], curId: null };
+
+  /** Saves (or, with update, refreshes) the record of the search on the screen */
+  function saveSnapshot(update) {
+    const L = state.last;
+    if (!L || L.total == null) return;
+    const old = update ? cmp.snaps.find((s) => s.id === cmp.curId) : null;
+    if (update && !old) return;
+    const now = old ? new Date(old.time) : (L.doneAt || new Date());
+    const marks = window.Judge.summary(window.Judge.marksOf(state.judge, L.qa.normalized));
+    const snap = {
+      id: old ? old.id : 's' + now.getTime().toString(36) + Math.random().toString(36).slice(2, 6),
+      query: L.qa.raw,
+      lang: old ? old.lang : T.getLang(),
+      scoring: old ? old.scoring : state.method,
+      sense: state.sense ? { id: state.sense.id || '', name: state.sense.name } : null,
+      time: now.toISOString(),
+      total: L.recs.reduce((a, r) => a + (r.items ? r.items.length : 0), 0),
+      unique: L.unique.length,
+      relevant: L.relevant,
+      estPrecision: L.unique.length ? L.relevant / L.unique.length : null,
+      realPrecision: marks.precision.n ? marks.precision.value : null,
+      ms: L.total,
+      fromCache: L.recs.some((r) => r.cached),
+      perSource: L.recs.map((r) => ({ id: r.src.id, count: r.items ? r.items.length : 0, ms: r.end - r.start, ok: r.status === 'ok' })),
+      top: L.unique.slice(0, C.TOP).map((x) => ({ url: R.normalizeUrl(x.url), title: titleText(x), score: x.score, sourceId: x.sourceId }))
+    };
+    cmp.snaps = old ? C.update(cmp.snaps, snap) : C.add(cmp.snaps, snap);
+    cmp.curId = snap.id;
+    cmp.sel = cmp.sel.filter((id) => cmp.snaps.some((s) => s.id === id));
+    C.save(window.localStorage, cmp.snaps);
+  }
+
+  /** The record of a history row: same query, made at the same second */
+  const snapOfRow = (h) => cmp.snaps.find((s) => !s.sense && s.query === h.q && T.clock(new Date(s.time), s.lang) === h.time)
+    || cmp.snaps.find((s) => s.sense && s.query === h.q && T.clock(new Date(s.time), s.lang) === h.time) || null;
+
+  function renderCompare() {
+    const view = $('#compareView'), hint = $('#compareHint');
+    const two = C.pair(cmp.snaps, cmp.sel);
+    hint.textContent = cmp.sel.length === 1 ? t('compare.pick') : cmp.sel.length === 2 ? t('compare.max') : '';
+    hint.hidden = !hint.textContent;
+    if (!two) { view.hidden = true; view.innerHTML = ''; return; }
+    view.hidden = false;
+    view.innerHTML = C.tableHtml(two[0], two[1], {
+      t, esc, num, pct, ms, clock: T.clock, langName: (c) => T.NAMES[c] || c, scoringName: (m) => t('scoring.' + (m === 'bm25' ? 'bm25' : 'classic')),
+      srcName: (id) => (SOURCES.find((s) => s.id === id) || { name: id }).name, srcIds: SOURCES.map((s) => s.id), th: R.RELEVANT_THRESHOLD, norm: R.normalizeUrl
+    });
+  }
+
+  function closeCompare() {
+    cmp.sel = [];
+    renderHistory();
+    const first = $('#historyBody button');
+    if (first) first.focus();
+  }
+
+  /** Opens History with these two records side by side */
+  function openCompare(ids) {
+    cmp.sel = ids.slice(0, 2);
+    drawer.open('history');
+    renderHistory();
+    setTimeout(() => { const h = $('#cmpTitle'); if (h) { h.scrollIntoView({ block: 'nearest' }); h.focus(); } }, 300);   // after the slide-in
+  }
+
+  $('#historyBody').addEventListener('change', (e) => {
+    const box = e.target.closest('input[data-sid]');
+    if (!box) return;
+    const id = box.dataset.sid;
+    cmp.sel = box.checked ? cmp.sel.filter((x) => x !== id).concat(id).slice(0, 2) : cmp.sel.filter((x) => x !== id);
+    renderHistory();
+    const again = document.querySelector(`#historyBody input[data-sid="${id}"]`);
+    if (again) again.focus();
+    if (cmp.sel.length === 2) { const v = $('#compareView'); if (v.scrollIntoView) v.scrollIntoView({ block: 'nearest' }); }
+  });
+  $('#compareView').addEventListener('click', (e) => { if (e.target.closest('#cmpClose')) closeCompare(); });
+  $('#insBody').addEventListener('click', (e) => {
+    if (!e.target.closest('[data-compare-link]')) return;
+    const prev = C.previousOf(cmp.snaps, cmp.curId);
+    if (prev) openCompare([prev.id, cmp.curId]);
+  });
+
   function syncClear() { $('#clearQ').hidden = !$('#q').value; }
 
   // opts.fromUrl: came from the back / forward button, so the address is not written again
@@ -1914,7 +2017,12 @@
     window.Drawer.writeBool(window.Drawer.DETAILS_KEY, state.insightsOpen);
     renderInsights();
   });
-  $('#clearHistory').addEventListener('click', () => { state.history = []; store.set('al.history', []); renderHistory(); });
+  $('#clearHistory').addEventListener('click', () => {
+    state.history = []; store.set('al.history', []);
+    cmp.snaps = []; cmp.sel = []; cmp.curId = null; C.save(window.localStorage, []);   // Phase 4b: the records go too
+    renderHistory();
+    if (state.last && state.last.total != null) renderInsights();
+  });
   // Phase 3a: "Clear marks" asks first
   $('#clearJudge').addEventListener('click', () => {
     if (!window.confirm(t('judge.confirmClear'))) return;

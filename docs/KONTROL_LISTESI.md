@@ -15,12 +15,12 @@ Nasıl kullanılır:
 
 | # | Adım | Beklenen |
 |---|---|---|
-| [ ] 0.1 | `tests/index.html` dosyasına çift tıkla | Üstte yeşil bir kutu: "Tüm testler geçti (249/249)" |
+| [ ] 0.1 | `tests/index.html` dosyasına çift tıkla | Üstte yeşil bir kutu: "Tüm testler geçti (261/261)" |
 | [ ] 0.2 | Kırmızı test var mı bak | Hiç kırmızı (✗) satır yok |
 | [ ] 0.3 | Terminalde `python tests/dokunma-testi.py` çalıştır (Python 3 ve Google Chrome gerekir) | Son satır "275/275 checks passed". Telefon gibi dokunarak ⋯, "Perde arkası", "Filtrele", "Diğer ▾", puan, 👍 / 👎 ve "Bunu mu kastettin?" satırını (bir anlam, ana sayfa kartı, geri / ileri, ✕, anlamlı paylaşılan link) ve "Önizle" düğmesini dener; her birinin açıldığını, en az 44×44 piksel olduğunu (veya 44 piksellik dokunma alanı olduğunu) ve üstünü başka bir katmanın örtmediğini kontrol eder |
-| [ ] 0.4 | Terminalde `python tests/duzen-testi.py` çalıştır (Python 3 ve Google Chrome gerekir, internet gerekmez; yaklaşık 8 dakika) | Son satır "882/882 screens passed". Sayfayı 320–1920 piksel arası 21 genişlikte, Türkçe + koyu ve İngilizce + açık temada, 21 durumda (ana sayfa, sonuçlar, puan açıklaması, BM25, çekmece sekmeleri, işaretli Değerlendirme sekmesi, sabit paneller, menüler, ayarlar, hata veren kaynak, bildirimler, "Bunu mu kastettin?" satırı, ana sayfa kartıyla seçili anlam, Kaynaklar'daki ek istek, önizleme paneli / sonucun içindeki önizleme, bütün satırları açık ölçüm tablosu) açar; yana taşma, üst üste binme ve yazı kontrastını (en az 4,5:1) kontrol eder |
-| [ ] 0.5 | Terminalde `python tests/e2e/onizleme.py` gibi bir uçtan uca testi çalıştır (Python 3 ve Google Chrome gerekir, internet gerekmez) | Son satır "26/26 checks passed". `tests/e2e/` içinde 8 dosya var (link ve tekrar dene, geldikçe gösterme ve önbellek, BM25, sekmeler ve özet satırı, 👍 / 👎, PWA, önizleme, ölçüm); her biri sayfayı kullanıcı gibi kullanır, toplam 206 kontrol |
-| [ ] 0.6 | Terminalde `python tests/hepsini-calistir.py` çalıştır (yaklaşık 15 dakika; `--hizli` ile düzen testi atlanır, yaklaşık 3 dakika) | Birim, dokunma, düzen ve bütün uçtan uca testler sırayla çalışır; en sonda tek özet tablo ve "11/11 test dosyası geçti" |
+| [ ] 0.4 | Terminalde `python tests/duzen-testi.py` çalıştır (Python 3 ve Google Chrome gerekir, internet gerekmez; yaklaşık 8 dakika) | Son satır "924/924 screens passed". Sayfayı 320–1920 piksel arası 21 genişlikte, Türkçe + koyu ve İngilizce + açık temada, 22 durumda (ana sayfa, sonuçlar, puan açıklaması, BM25, çekmece sekmeleri, işaretli Değerlendirme sekmesi, sabit paneller, menüler, ayarlar, hata veren kaynak, bildirimler, "Bunu mu kastettin?" satırı, ana sayfa kartıyla seçili anlam, Kaynaklar'daki ek istek, önizleme paneli / sonucun içindeki önizleme, bütün satırları açık ölçüm tablosu, uzun adlı iki aramanın açık karşılaştırması) açar; yana taşma, üst üste binme ve yazı kontrastını (en az 4,5:1) kontrol eder |
+| [ ] 0.5 | Terminalde `python tests/e2e/onizleme.py` gibi bir uçtan uca testi çalıştır (Python 3 ve Google Chrome gerekir, internet gerekmez) | Son satır "26/26 checks passed". `tests/e2e/` içinde 9 dosya var (link ve tekrar dene, geldikçe gösterme ve önbellek, BM25, sekmeler ve özet satırı, 👍 / 👎, PWA, önizleme, ölçüm, karşılaştırma); her biri sayfayı kullanıcı gibi kullanır, toplam 234 kontrol |
+| [ ] 0.6 | Terminalde `python tests/hepsini-calistir.py` çalıştır (yaklaşık 15 dakika; `--hizli` ile düzen testi atlanır, yaklaşık 3 dakika) | Birim, dokunma, düzen ve bütün uçtan uca testler sırayla çalışır; en sonda tek özet tablo ve "12/12 test dosyası geçti" |
 
 Kırmızı satır varsa: o satırın adı hangi davranışın değiştiğini söyler. Bilerek yapılmış bir değişiklik mi, yoksa yanlışlıkla bozulan bir şey mi, karar ver.
 
@@ -361,6 +361,26 @@ Telefonda (gerçek telefon veya 320–430 piksel), internet açıkken.
 | [ ] 24.10 | Dili İngilizce yap | "Measurement", "Measure 5×", "Mean (ms)", "Std dev", "Success", "(stopped, 2/5 rounds)" |
 | [ ] 24.11 | Koyu temaya geç | Tablo okunaklı, yazılar soluk değil |
 | [ ] 24.12 | GitHub sınırı (girişsiz arama: dakikada 10): **1 dakika içinde 2 ölçüm yap** (5 + 5 ölçüm isteği + arama > 10) | Sınır aşılınca GitHub satırında "4/5" ve altında "1 sınır aşıldı"; ortalama yalnız başarılı turlardan |
+
+## 25. İki aramayı karşılaştırma, Aşama 4b
+
+Telefonda (gerçek telefon veya 320–430 piksel). Örnek deney: aynı kavram iki dilde, "Turing machine" ile "Turing makinesi".
+
+| # | Adım | Beklenen |
+|---|---|---|
+| [ ] 25.1 | `Turing machine` ara, bitince `Turing makinesi` ara | İki arama da sonuç verir |
+| [ ] 25.2 | "Ayrıntılar"ı aç | Alt satırda "Kaynak hızlarını 5 kez ölç" ile yan yana **Öncekiyle karşılaştır** |
+| [ ] 25.3 | **Öncekiyle karşılaştır**'a dokun | Perde arkası → Geçmiş açılır; üstte "“Turing machine” ile “Turing makinesi”" başlıklı karşılaştırma ve "Kapat ✕" |
+| [ ] 25.4 | Özet tablosuna bak | Satırlar: Sonuç sayısı, Tekil sonuç, İlgili (≥50), Tahmini isabet, Gerçek isabet ("—" olabilir), Süre, Puanlama, Dil. Daha iyi değer kalın ve ▲ ile; eşitse işaret yok. Sayılar Türkçe biçimde (1.234, %68) |
+| [ ] 25.5 | "Kaynak başına sonuç" | Her kaynak için A ve B çubukları, yanlarında sayılar yazılı (ör. Wikipedia (EN): A 10, B 0) |
+| [ ] 25.6 | "Ortak sonuçlar (ilk 10)" | "Ortak: … · Sadece A’da: … · Sadece B’de: …", "Benzerlik (Jaccard): %…" ve açıklaması; ortak sonuç varsa "3. → 1." gibi sıralar (gerçek internette bu ikili için ortak 0, %0 çıktı) |
+| [ ] 25.7 | Yana kaydırmayı dene | Sayfa ve karşılaştırma yana kaymaz |
+| [ ] 25.8 | "Kapat ✕", sonra geçmişte iki satırın **Karşılaştır** kutusuna dokun | Birinci kutuda "Karşılaştırmak için bir arama daha seç.", ikincide karşılaştırma açılır; kutular parmakla rahat işaretlenir |
+| [ ] 25.9 | Üçüncü bir arama yap (`kedi`), Geçmiş'e dön | Yeni satırın kutusu soluk (seçilemez); altta "En fazla iki arama seçilebilir…". Bir işareti kaldırınca açılır |
+| [ ] 25.10 | `Turing machine`'i yeniden ara (önbellekten gelir), onu ve `Turing makinesi`ni karşılaştır | Sürenin altında "önbellekten" ve "En az bir arama önbellekten geldi: süre karşılaştırması adil değil."; sürede ▲ yok. Eski `Turing machine` satırında kutu yok |
+| [ ] 25.11 | Çekmeceyi kapat | Sonuç listesi, puanlar, 👍 / 👎 ve adres karşılaştırmadan önceki gibi |
+| [ ] 25.12 | Dili İngilizce yap | "“…” vs “…”", "Results", "Similarity (Jaccard): 25%" gibi; kutular "Compare" |
+| [ ] 25.13 | Geçmiş → **Temizle** | Geçmiş, kutular ve karşılaştırma kaybolur |
 
 ## Sonraki aşamalarda eklenecek maddeler
 

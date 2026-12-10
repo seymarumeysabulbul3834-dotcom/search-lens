@@ -78,6 +78,7 @@
   <script src="../js/preview.js"></script>
   <script src="../js/stats.js"></script>
   <script src="../js/measure.js"></script>
+  <script src="../js/compare.js"></script>
 
   <script>
   (function () {
@@ -2091,6 +2092,107 @@
       eq(I.translate('en', 'measure.run'), 'Measure 5×');
       eq(I.translate('en', 'measure.round', { n: 3, total: 5 }), 'Round 3/5');
       eq(I.translate('tr', 'measure.note'), 'Std sapma küçükse kaynak tutarlıdır. İlk tur genelde daha yavaştır çünkü bağlantı ilk kez kurulur.');
+    });
+
+    // =====================================================================
+    group('28. İki aramayı karşılaştırma (compare.js)',
+      'Her bitmiş aramanın küçük bir kaydı tutulur (en fazla 20). İki kayıt yan yana çizilir; yeni istek yok. Ortak sonuçlar ilk 10\'un normalize adreslerinden, Jaccard = ortak / birleşim.');
+
+    const CM = window.Compare;
+    const tops = (urls) => urls.map((u, i) => ({ url: u, title: 'T' + u, score: 90 - i, sourceId: 'hn' }));
+    test('Jaccard: aynı listeler %100, ayrık listeler %0', () => {
+      const a = tops(['a', 'b', 'c']);
+      eq(CM.overlap(a, a).jaccard, 1);
+      eq(CM.overlap(a, tops(['x', 'y'])).jaccard, 0);
+      eq([CM.overlap(a, tops(['x', 'y'])).onlyA, CM.overlap(a, tops(['x', 'y'])).onlyB], [3, 2]);
+    });
+    test('Kısmi örtüşme: 4 ortak, 6 + 6 ayrı → 4 / 16 = %25; sıra A → B', () => {
+      const A = tops(['1', '2', '3', '4', 'a5', 'a6', 'a7', 'a8', 'a9', 'a10']);
+      const B = tops(['3', 'b2', '1', 'b4', 'b5', '2', 'b7', 'b8', '4', 'b10']);
+      const o = CM.overlap(A, B);
+      eq([o.common.length, o.onlyA, o.onlyB, o.union], [4, 6, 6, 16]);
+      eq(o.jaccard, 0.25);
+      eq(o.common.map((c) => [c.rankA, c.rankB]), [[1, 3], [2, 6], [3, 1], [4, 9]]);
+      eq(I.translate('tr', 'compare.rank', { a: 3, b: 1 }), '3. → 1.');
+    });
+    test('Boş listeler: Jaccard yok ("—"), sayılar 0', () => {
+      eq(CM.overlap([], []), { common: [], onlyA: 0, onlyB: 0, union: 0, jaccard: null });
+      eq(CM.overlap(undefined, tops(['a'])).jaccard, 0);
+    });
+    test('Yalnız ilk 10 sayılır; aynı adres iki kez sayılmaz', () => {
+      const many = tops(['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11']);
+      eq(CM.overlap(many, tops(['11'])).common.length, 0, '11. sonuç dışarıda');
+      eq(CM.overlap(tops(['a', 'a', 'b']), tops(['a'])).common.length, 1);
+    });
+    test('Normalize adresle eşleşme (http/https, www, sondaki /, #)', () => {
+      const A = [{ url: 'https://www.example.com/page/', title: 'P' }], B = [{ url: 'http://example.com/page#x', title: 'P' }];
+      eq(CM.overlap(A, B).common.length, 0, 'normalize etmeden farklı');
+      eq(CM.overlap(A, B, R.normalizeUrl).common.length, 1, 'normalize edince aynı');
+    });
+    const snapOf = (i, q, lang = 'tr', scoring = 'classic', extra = {}) => Object.assign({ id: 'id' + i, query: q, lang, scoring, sense: null, time: '2026-12-10T10:' + String(i).padStart(2, '0') + ':00Z' }, extra);
+    test('En fazla 20 kayıt; en eskisi silinir', () => {
+      let list = [];
+      for (let i = 0; i < 25; i++) list = CM.add(list, snapOf(i, 'q' + i));
+      eq(list.length, 20);
+      eq(list[0].id, 'id24');
+      eq(list[19].id, 'id5', 'id0 … id4 silindi');
+    });
+    test('Aynı sorgu + dil + puanlama tekrar aranınca eskisinin yerine yazılır', () => {
+      let list = CM.add([], snapOf(1, 'Turing'));
+      list = CM.add(list, snapOf(2, 'kedi'));
+      list = CM.add(list, snapOf(3, ' turing '));
+      eq(list.map((s) => s.id), ['id3', 'id2'], 'büyük/küçük harf ve boşluk aynı sorgu');
+      list = CM.add(list, snapOf(4, 'turing', 'en'));
+      list = CM.add(list, snapOf(5, 'turing', 'tr', 'bm25'));
+      list = CM.add(list, snapOf(6, 'turing', 'tr', 'classic', { sense: { id: 'Q1', name: 'x' } }));
+      eq(list.length, 5, 'başka dil, başka puanlama ve seçili anlam ayrı kayıt');
+    });
+    test('Seçilen iki kayıt: eskisi A; öncekiyle karşılaştırma farklı aramayı bulur', () => {
+      const list = [snapOf(3, 'c'), snapOf(1, 'a'), snapOf(2, 'b')];
+      eq(CM.pair(list, ['id3', 'id1']).map((s) => s.id), ['id1', 'id3']);
+      eq(CM.pair(list, ['id3']), null);
+      eq(CM.previousOf(list, 'id3').id, 'id2');
+      eq(CM.previousOf([snapOf(1, 'a')], 'id1'), null);
+    });
+    test('▲ hangi değerde: çok olan daha iyi; sürede az olan; eşitse veya eksikse yok', () => {
+      eq(CM.better(65, 47), 'a');
+      eq(CM.better(0.5, 0.68), 'b');
+      eq(CM.better(900, 1200, 'low'), 'a');
+      eq(CM.better(10, 10), null);
+      eq(CM.better(null, 0.5), null);
+    });
+    const full = (i, q, lang, extra) => snapOf(i, q, lang, 'classic', Object.assign({ total: 1234, unique: 65, relevant: 40, estPrecision: 0.615, realPrecision: null, ms: 1500, fromCache: false,
+      perSource: [{ id: 'wiki-tr', count: 8, ms: 300, ok: true }, { id: 'hn', count: 0, ms: 900, ok: false }], top: tops(['1', '2', '3']) }, extra));
+    const cFmt = (lang) => ({ t: (k, p) => I.translate(lang, k, p), esc: (x) => String(x), num: (n) => I.num(n, lang), pct: (x) => I.percent(x, lang), ms: (v) => I.duration(v, lang),
+      clock: () => '10:01:00', langName: (c) => I.NAMES[c], scoringName: (m) => I.translate(lang, 'scoring.' + m), srcName: (id) => ({ 'wiki-tr': 'Wikipedia (TR)', hn: 'Hacker News' })[id],
+      srcIds: ['wiki-tr', 'hn'], th: 50, norm: (u) => u });
+    test('Tablo (TR): başlık, satırlar, 1.234 / %68, ▲ kalın, önbellek notu ve "adil değil"', () => {
+      const A = full(1, 'Turing machine', 'en'), B = full(2, 'Turing makinesi', 'tr', { total: 980, unique: 47, estPrecision: 0.68, ms: 12, fromCache: true, top: tops(['3', '9']) });
+      const h = CM.tableHtml(A, B, cFmt('tr'));
+      ok(h.includes('“Turing machine” ile “Turing makinesi”'), 'başlık');
+      ['Sonuç sayısı', 'Tekil sonuç', 'İlgili (≥50)', 'Tahmini isabet', 'Gerçek isabet', 'Süre', 'Puanlama', 'Dil'].forEach((r) => ok(h.includes(r), r));
+      ok(h.includes('<b>1.234</b> <span class="cmp-up" aria-hidden="true">▲</span>'), 'çok sonuç: kalın + ▲, Türkçe binlik nokta');
+      ok(h.includes('<b>%68</b>'), 'tahmini isabette B daha iyi');
+      ok(h.includes('önbellekten') && h.includes('adil değil'), 'önbellek notu ve uyarı');
+      ok(!/Süre<\/th>[^]*?▲[^]*?Puanlama/.test(h), 'önbellek varken sürede ▲ yok');
+      ok(h.includes('Ortak: 1 · Sadece A’da: 2 · Sadece B’de: 1') && h.includes('Benzerlik (Jaccard): %25'), 'ortak ve Jaccard');
+      ok(h.includes('3. → 1.') && h.includes('İki aramanın ilk 10 sonucunun ne kadar örtüştüğü.'), 'sıra ve açıklama');
+      ok(h.includes('Hacker News: A —, B —'), 'hata veren kaynak "—"');
+    });
+    test('Tablo (EN): 1,234 / 68%, “A” vs “B”, süre ▲ az olanda', () => {
+      const A = full(1, 'cat', 'en'), B = full(2, 'kedi', 'en', { ms: 900, estPrecision: 0.68 });
+      const h = CM.tableHtml(A, B, cFmt('en'));
+      ok(h.includes('“cat” vs “kedi”') && h.includes('<b>68%</b>') && h.includes('Results') && h.includes('Similarity (Jaccard): 100%'), h.slice(0, 200));
+      ok(/Time<\/th><td class="cmp-v">[^<]*<\/td><td class="cmp-v"><b>900 ms<\/b> <span class="cmp-up"/.test(h), 'süre: B daha hızlı');
+      ok(!h.includes('not fair'), 'önbellek yok → uyarı yok');
+    });
+    test('Yeni metinler iki dilde', () => {
+      ['compare.label', 'compare.labelFor', 'compare.pick', 'compare.max', 'compare.title', 'compare.close', 'compare.caption', 'compare.metric', 'compare.row.total', 'compare.row.unique',
+       'compare.row.relevant', 'compare.row.est', 'compare.row.real', 'compare.row.time', 'compare.row.scoring', 'compare.row.lang', 'compare.better', 'compare.fromCache', 'compare.unfair',
+       'compare.perSource', 'compare.common', 'compare.counts', 'compare.jaccard', 'compare.jaccardNote', 'compare.rank', 'compare.noCommon', 'compare.link']
+        .forEach((k) => ok(EN[k] && TR[k] && EN[k] !== TR[k], k));
+      ok(EN['compare.srcRow'] && TR['compare.srcRow'], 'compare.srcRow (iki dilde aynı biçim)');
+      eq(I.translate('tr', 'compare.jaccardNote'), 'İki aramanın ilk 10 sonucunun ne kadar örtüştüğü. %100 = aynı sonuçlar, %0 = hiç ortak yok.');
     });
 
     // ---------------- Çalıştır ve göster ----------------

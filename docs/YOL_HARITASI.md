@@ -192,8 +192,14 @@ Her aşama ancak bunlar yapıldıktan sonra kapanır:
 - ✅ Gerçek internette ("Turing machine", 13,4 sn): GitHub 176 ms ★, Stack Overflow 263, Wikidata 436, Hacker News 442, Wikipedia (TR) 480, Wikipedia (EN) 569, Crossref 637 (std 439,5: en tutarsız), Open Library 941; hepsi 5/5
 - ✅ 10 yeni test, toplam 249 test; yeni uçtan uca test `tests/e2e/olcum.py` (35 kontrol); düzen testine ölçüm tablosu eklendi (21 durum, 882 ekran)
 
+### 4b: İki aramayı karşılaştırma ✅
+- ✅ Her bitmiş arama küçük bir kayıt bırakır (`js/compare.js`, localStorage `al.snapshots`, en fazla 20): sorgu, dil, puanlama, anlam, sayılar, tahmini ve gerçek isabet, süre, önbellekten mi, kaynak başına sayı, ilk 10 sonuç (normalize adres). Aynı sorgu + dil + puanlama (+ anlam) eskisinin yerine yazılır; 👍 / 👎 ve "Tekrar dene" kaydı günceller. `al.history` değişmedi
+- ✅ Geçmiş'te kaydı olan satırda "Karşılaştır" kutusu (44 piksel); ikinci kutuyla karşılaştırma açılır. İki seçim varken diğer kutular devre dışı (seçim kendiliğinden kaybolmaz). "Ayrıntılar"da "Öncekiyle karşılaştır"
+- ✅ Karşılaştırma: “A” ile “B”, özet tablosu (daha iyi değer kalın + ▲, renk yok; önbellekten gelen aramada sürede "önbellekten" notu ve "adil değil" uyarısı), kaynak başına A / B çubukları (sayılar yazılı), ilk 10'da ortak sonuçlar, Jaccard ve sıralar ("3. → 1."). Yalnız kayıtlardan çizilir: yeni istek yok, ekrandaki arama değişmez. Geçmiş temizlenince kayıtlar da silinir
+- ✅ Gerçek internette "Turing machine" ile "Turing makinesi": 79 / 41 tekil sonuç, tahmini isabet %68 / %24, ilk 10'da ortak 0 (Jaccard %0); Wikipedia (EN), Open Library ve Stack Overflow Türkçe sorguya sonuç vermedi
+- ✅ 12 yeni test, toplam 261 test; yeni uçtan uca test `tests/e2e/karsilastirma.py` (28 kontrol); düzen testine açık karşılaştırma eklendi (22 durum, 924 ekran)
+
 ### Sıradakiler
-- ⬜ İki aramayı yan yana karşılaştırma
 - ⬜ Sonuçları CSV olarak indirme
 
 ## Aşama 5: Görsel ve video sekmeleri ⬜

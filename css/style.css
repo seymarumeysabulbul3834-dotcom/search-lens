@@ -1207,3 +1207,51 @@ button, summary, a, select, label { touch-action: manipulation; }
 @media (max-width: 720px), (pointer: coarse) {
   .m-toggle { min-height: 44px; }
 }
+
+/* =========================================================================
+   Phase 4b: two searches side by side (Behind the scenes → History, js/compare.js)
+   A three-column table (measure | A | B) fits even a 320 px phone. The better
+   value: bold + ▲ (no colour). Bars: A in the accent, B in grey; the number
+   is always written next to them.
+   ========================================================================= */
+.history li.has-cmp { display: flex; align-items: center; gap: 4px; }
+.history li.has-cmp > button { flex: 1; min-width: 0; width: auto; margin-right: 0; }
+.h-cmp { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; min-width: 44px; padding: 0 4px; font-size: 0.76rem; color: var(--text-2); cursor: pointer; }
+.h-cmp input { width: 18px; height: 18px; margin: 0; accent-color: var(--plum); cursor: pointer; }
+.h-cmp input:disabled { cursor: not-allowed; }
+.cmp-hint { margin: 8px 0 0; }
+.cmp-hint:empty { display: none; }
+.compare { margin: 10px 0 14px; padding: 12px 14px 14px; border: 1px solid var(--border); border-radius: var(--radius-sm); min-width: 0; overflow-wrap: anywhere; }
+.cmp-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.cmp-title { margin: 0; font-size: 0.95rem; font-weight: 600; line-height: 1.35; min-width: 0; }
+.cmp-title:focus { outline: none; }
+.cmp-title:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.cmp-close { flex: none; min-height: 32px; }
+.cmp-meta { list-style: none; margin: 6px 0 8px; padding: 0; font-size: 0.74rem; color: var(--text-2); }
+.cmp-meta b { color: var(--text); margin-right: 4px; }
+.cmp-table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+.cmp-table th, .cmp-table td { padding: 6px 4px; border-top: 1px solid var(--border); text-align: left; vertical-align: top; }
+.cmp-table thead th { border-top: 0; font-size: 0.72rem; font-weight: 600; color: var(--text-2); }
+.cmp-table tbody th { font-weight: 400; color: var(--text-2); }
+.cmp-table .cmp-v { text-align: right; font-family: var(--mono); white-space: nowrap; }
+.cmp-v b { font-weight: 700; }
+.cmp-up { color: var(--text); }
+.cmp-note { display: block; font-family: var(--sans); font-size: 0.7rem; color: var(--text-2); white-space: normal; }
+.cmp-warn { margin: 6px 0 0; font-size: 0.76rem; color: var(--text-2); }
+.cmp-sub { margin: 14px 0 6px; font-size: 0.82rem; font-weight: 600; }
+.cmp-src { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.cmp-src-row { display: grid; grid-template-columns: minmax(0, 7.5em) 1fr; gap: 1px 8px; align-items: center; font-size: 0.76rem; }
+.cmp-src-name { grid-row: span 2; overflow-wrap: anywhere; }
+.cmp-bar-row { display: grid; grid-template-columns: 1.1em 1fr 2.6em; align-items: center; gap: 6px; }
+.cmp-side { font-family: var(--mono); font-size: 0.7rem; color: var(--text-2); }
+.cmp-track { height: 6px; border-radius: 3px; background: var(--border); overflow: hidden; }
+.cmp-bar { display: block; height: 100%; border-radius: 3px; }
+.cmp-bar.a { background: var(--plum); }
+.cmp-bar.b { background: var(--text-2); }
+.cmp-n { font-family: var(--mono); font-weight: 500; text-align: right; }
+.cmp-counts, .cmp-jac { margin: 0 0 6px; font-size: 0.78rem; }
+.cmp-jac-note { display: block; color: var(--text-2); font-size: 0.74rem; }
+.cmp-common { margin: 4px 0 0; padding-left: 1.4em; font-size: 0.78rem; }
+.cmp-common li { margin: 2px 0; }
+.cmp-rank { font-family: var(--mono); color: var(--text-2); white-space: nowrap; }
+.ins-links { display: inline-flex; flex-wrap: wrap; gap: 0 14px; }

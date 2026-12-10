@@ -6,7 +6,8 @@ Opens index.html in Chrome at 21 screen widths (320 → 1920 px), in Turkish + d
 theme and English + light theme, in every state of the page (home, results, open
 score, BM25, drawer tabs, the "Evaluation" tab with 👍 / 👎 marks, pinned
 panels, menus, settings, failed source, "no internet" and "new version"
-notices, the preview, and the measurement table of Phase 4a with all its rows open). In each one it checks that:
+notices, the preview, the measurement table of Phase 4a with all its rows open,
+and an open comparison of two searches with long names, Phase 4b). In each one it checks that:
 
   1. nothing sticks out sideways (no horizontal scroll, no element past the edge),
   2. the top-menu buttons do not overlap the logo, the search box or the status,
@@ -57,6 +58,7 @@ STATES = {
     'sensesrc': 'mode=results&senses=1&drawer=1&tab=sources',
     'preview':  'mode=results&pv=1',
     'measure':  'mode=results&drawer=1&tab=sources&measure=1',
+    'compare':  'mode=results&cmp=1&drawer=1&tab=history',
 }
 
 # Runs in every frame before the page's own scripts: sample answers + the measurement
@@ -113,6 +115,22 @@ SCRIPT = r"""
     localStorage.setItem('al.history', JSON.stringify(P.get('hist') ? [{ time: '10:01:02', q, total: 812, unique: 79, precision: 0.68, ok: '8/8' }, { time: '09:55:10', q: 'yapay zekâ', total: 640, unique: 65, precision: 0.65, ok: '8/8' }] : []));
     localStorage.setItem('al.judgments', '{}');
     sessionStorage.clear();
+    if (P.get('cmp')) {       // Phase 4b: two saved searches with long names, their history rows (same time) and a meaning
+      const at = (h, m, s) => new Date(2026, 11, 10, h, m, s);
+      const ids = ['wiki-tr', 'wiki-en', 'wikidata', 'hn', 'openlibrary', 'github', 'stackoverflow', 'crossref'];
+      const top = (p) => Array.from({ length: 10 }, (_, i) => ({ url: 'https://example.org/' + (i % 3 ? p : 'shared') + '/' + i, title: (i % 3 ? p : 'Shared') + ' result with a very long title Supercalifragilisticexpialidocious ' + i, score: 95 - i * 4, sourceId: ids[i % 8] }));
+      const snap = (id, query, d, lang, scoring, extra) => Object.assign({ id, query, lang, scoring, sense: null, time: d.toISOString(), total: 12345, unique: 1234, relevant: 987, estPrecision: 0.684, realPrecision: null,
+        ms: 1834.5, fromCache: false, perSource: ids.map((x, i) => ({ id: x, count: (i * 7) % 11, ms: 300 + i * 90, ok: x !== 'github' })), top: top(id) }, extra);
+      const qa = 'Turing machine Supercalifragilisticexpialidocious halting problem', qb = 'Turing makinesi ve durma problemi üzerine çok uzun bir arama cümlesi';
+      localStorage.setItem('al.snapshots', JSON.stringify([
+        snap('fxB', qb, at(10, 5, 6), P.get('lang'), 'bm25', { sense: { id: 'Q1', name: 'hesaplama modeli' }, fromCache: true, realPrecision: 0.75, ms: 14.2 }),
+        snap('fxA', qa, at(10, 1, 2), P.get('lang'), 'classic')]));
+      localStorage.setItem('al.history', JSON.stringify([{ time: '10:05:06', q: qb, total: 14.2, unique: 1234, precision: 0.68, ok: '8/8' }, { time: '10:01:02', q: qa, total: 1834.5, unique: 1234, precision: 0.68, ok: '7/8' }]));
+      // The 42 frames share this storage: each one's own search would add a history row and push the two rows
+      // above out of the 15-row list of a frame that starts later. So these two keys stay as written here.
+      const set = Storage.prototype.setItem;
+      Storage.prototype.setItem = function (k, v) { if (k === 'al.history' || k === 'al.snapshots') return; return set.call(this, k, v); };
+    }
     if (P.get('measure')) {   // Phase 4a: a finished measurement (8 sources × 5 rounds, one limit, one error, large values)
       const ids = ['wiki-tr', 'wiki-en', 'wikidata', 'hn', 'openlibrary', 'github', 'stackoverflow', 'crossref'], rounds = [];
       for (let r = 1; r <= 5; r++) ids.forEach((id, i) => {
@@ -195,6 +213,7 @@ SCRIPT = r"""
       pvInline: !!document.querySelector('#results .pv-inline:not([hidden]) .pv-wiki'),
       pvOverlap: (() => { const p = $('#preview'), m = $('#main'); return !!p && !p.hidden && getComputedStyle(p).display !== 'none' && hit(p.getBoundingClientRect(), m.getBoundingClientRect()); })(),
       panelWide: matchMedia(window.Preview.PANEL_MEDIA).matches,
+      cmpOn: !!document.querySelector('#compareView:not([hidden]) .cmp-table'), cmpFits: (() => { const v = $('#compareView'), b = $('#drawerBody'); if (!v || v.hidden || !b) return null; const r = v.getBoundingClientRect(), br = b.getBoundingClientRect(); return r.left >= br.left - 1 && r.right <= br.right + 1 && v.scrollWidth <= v.clientWidth + 1; })(),
       mRows: document.querySelectorAll('#measureOut tr.m-row').length, mMore: document.querySelectorAll('#measureOut tr.m-more:not([hidden])').length,
       mFits: (() => { const t = $('#measureOut table'), b = $('#drawerBody'); if (!t || !b) return null; const r = t.getBoundingClientRect(), br = b.getBoundingClientRect(); return r.width > 0 && r.left >= br.left - 1 && r.right <= br.right + 1; })() };
     parent.postMessage(out, '*');
@@ -211,6 +230,7 @@ SCRIPT = r"""
       if (P.get('details')) $('#insToggle').click();
       if (P.get('menu')) $('#' + P.get('menu')).click();
       if (P.get('update')) $('#updateBar').hidden = false;
+      if (P.get('cmp')) ['fxA', 'fxB'].forEach((id) => { const b = document.querySelector(`#historyBody input[data-sid="${id}"]`); if (b) b.click(); });   // Phase 4b: the comparison open
       if (P.get('measure') && $('#measureMore')) $('#measureMore').click();   // Phase 4a: Median / Fastest / Slowest open too
       if (P.get('pv')) {             // Phase 3c: the panel (wide screen: keyboard on the first result) or the button inside it
         // (a frame without focus gets no focus events, so the wide screen uses the mouse: rests on the first result)
@@ -266,8 +286,9 @@ def problems(r):
         if r['w'] < 1360 and not r.get('pvInline'): out.append('the preview inside the result is missing')
         if r.get('pvOverlap'): out.append('the preview panel covers the results')
     if r['k'] not in ('senses', 'sense', 'sensesrc') and (r.get('senses') or r.get('senseOn')): out.append('meaning line shown where it should not be')
+    if r['k'] == 'compare' and not (r.get('cmpOn') and r.get('cmpFits')): out.append(f"comparison: shown {r.get('cmpOn')}, fits {r.get('cmpFits')}")
     if r['k'] == 'measure' and not (r.get('mRows') == 8 and r.get('mMore') == 8 and r.get('mFits')): out.append(f"measurement table: rows {r.get('mRows')}, open {r.get('mMore')}, fits {r.get('mFits')}")
-    if r['k'] in ('drawer', 'overview', 'timeline', 'judge', 'measure') and not (dr.get('open') and dr.get('fits')): out.append(f'drawer does not fit: {dr}')
+    if r['k'] in ('drawer', 'overview', 'timeline', 'judge', 'measure', 'compare') and not (dr.get('open') and dr.get('fits')): out.append(f'drawer does not fit: {dr}')
     if r['k'] == 'pin' and r['w'] > 1080 and not (dr.get('pinned') and dr['left'] >= 0 and dr['right'] <= r['w']): out.append(f'pinned panel off screen: {dr}')
     if r['k'] == 'notices' and r['notices'] != [True, True]: out.append(f"notices not shown: {r['notices']}")
     out += ['low contrast ' + b for b in r['contrast']['bad']]

@@ -168,12 +168,13 @@ search-lens/
 ├── js/preview.js     ~100 satır  Önizleme: 400 ms bekleme kuralı, Wikipedia sayfa özetini okuma (saf mantık)
 ├── js/stats.js       ~60 satır   Ölçüm istatistiği: ortalama, örneklem std sapması, medyan, en küçük, en büyük (saf mantık)
 ├── js/measure.js     ~195 satır  Ölçüm laboratuvarı: aynı arama 5 kez, önbelleksiz; kaynak başına hız tablosu
+├── js/compare.js     ~160 satır  İki aramayı karşılaştırma: arama kayıtları, ortak sonuçlar (Jaccard), karşılaştırma görünümü
 ├── js/pwa.js         ~65 satır   Telefona yüklenebilir uygulama: service worker kaydı, "Yeni sürüm hazır" bildirimi
 ├── js/app.js         ~1900 satır Akışı yöneten ana dosya + ekrana çizim
-├── tests/index.html              Tarayıcıda çalışan otomatik testler (249 test)
+├── tests/index.html              Tarayıcıda çalışan otomatik testler (261 test)
 ├── tests/dokunma-testi.py        Telefon dokunma testi: düğmelere parmakla dokunur gibi dener (275 kontrol)
-├── tests/duzen-testi.py          Düzen testi: 21 genişlik × 2 görünüm × 21 durum; taşma, üst üste binme, kontrast (882 ekran)
-├── tests/e2e/                    Uçtan uca testler: sayfayı kullanıcı gibi kullanır, internetsiz (8 dosya, 206 kontrol; ortak.py = ortak yardımcılar)
+├── tests/duzen-testi.py          Düzen testi: 21 genişlik × 2 görünüm × 22 durum; taşma, üst üste binme, kontrast (924 ekran)
+├── tests/e2e/                    Uçtan uca testler: sayfayı kullanıcı gibi kullanır, internetsiz (9 dosya, 234 kontrol; ortak.py = ortak yardımcılar)
 ├── tests/hepsini-calistir.py     Bütün testleri sırayla çalıştırıp tek özet verir
 ├── manifest.json                 Uygulama bilgisi: ad, renkler, ikonlar (telefona yüklemek için)
 ├── sw.js                         Service worker: site dosyalarını internetsiz açılabilsin diye saklar
