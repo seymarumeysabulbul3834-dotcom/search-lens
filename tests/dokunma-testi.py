@@ -52,6 +52,9 @@ MOCK = r"""
       case 'tr.wikipedia.org': case 'en.wikipedia.org':
         return { query: { searchinfo: { totalhits: 2345 }, search: T.map((t, i) => ({ title: t, snippet: 'The ' + q + ' is a model of computation ' + i, wordcount: 9000 - i * 700, timestamp: '2026-12-01T10:00:00Z' })) } };
       case 'www.wikidata.org':
+        if (url.searchParams.get('action') === 'wbgetentities')   // Phase 3b-2: the extra request (how well known, Wikipedia pages)
+          return { entities: Object.fromEntries(url.searchParams.get('ids').split('|').map((id, i) => [id, { id, labels: {}, descriptions: { en: { value: ['planet', 'chemical element', 'Roman god'][i] || 'x' } },
+            sitelinks: Object.fromEntries(Array.from({ length: 90 - i * 20 }, (_, k) => ['w' + 'abcdefghijklmnopqrstuvwxyz'[k % 26] + 'abcdefghijklmnopqrstuvwxyz'[Math.floor(k / 26)] + 'wiki', { title: 'T' }]).concat([['enwiki', { title: 'Mercury ' + i }]])) }])) };
         if (url.searchParams.get('search') === 'mercury')   // Phase 3b: several meanings → "Did you mean?"
           return { search: ['planet', 'chemical element', 'Roman god'].map((d, i) => ({ id: 'Q' + (300 + i), label: 'Mercury', description: d, concepturi: 'https://www.wikidata.org/wiki/Q' + (300 + i) })) };
         return { search: T.slice(0, 6).map((t, i) => ({ id: 'Q' + (100 + i), label: t, description: 'concept related to ' + q, concepturi: 'https://www.wikidata.org/wiki/Q' + (100 + i) })) };
@@ -275,13 +278,15 @@ def run_case(c, w, lang, theme):
     c.js("document.getElementById('q').value = 'mercury'; document.getElementById('searchForm').requestSubmit()")
     wait(c, "!!document.querySelector('#sysStatus.done') && !document.getElementById('senses').hidden")
     check('"Did you mean?" line with 3 meanings', c.js("document.querySelectorAll('#senses .sense-btn').length") == 3, 'not 3')
+    check('"Did you mean?": the extra request is in Behind the scenes, the 8 sources stay 8', c.js("!!document.getElementById('row-wd-senses') && document.querySelectorAll('#srcBody .src-item').length === 9 && document.getElementById('kpis').textContent.includes('8/8')"), c.js("document.getElementById('kpis').textContent.slice(0, 120)"))
     check('"Did you mean?" line: no sideways scroll', c.js("document.documentElement.scrollWidth <= document.documentElement.clientWidth"), 'scrolls')
     first = '#senses .sense-btn'
     c.js(f"document.querySelector({json.dumps(first)}).scrollIntoView({{ block: 'center' }})")
     time.sleep(0.3)
     probe_and_tap(c, 'Meaning "planet"', first, "document.getElementById('q').value === 'mercury planet'", min_size=0, area44=True)
     wait(c, "!!document.querySelector('#sysStatus.done') && !!document.getElementById('senseClear')")
-    check('Meaning: "Meaning: planet ✕" on top, address has it', c.js("!!document.getElementById('senseClear') && /sense=planet/.test(location.search) && /from=mercury/.test(location.search)"), c.js("location.search"))
+    check('Meaning: "Meaning: planet ✕" on top, address has it', c.js("!!document.getElementById('senseClear') && /sense=planet/.test(location.search) && /from=mercury/.test(location.search) && /sid=Q300/.test(location.search)"), c.js("location.search"))
+    check('Meaning: its main page card above the results', c.js("!document.getElementById('senseCard').hidden && document.querySelector('#senseCard .sc-title').href === 'https://en.wikipedia.org/wiki/Mercury_0'"), 'no card')
     c.js("history.back()")
     wait(c, "!!document.querySelector('#sysStatus.done') && document.getElementById('q').value === 'mercury' && document.querySelectorAll('#senses .sense-btn').length === 3")
     check('Meaning: the back button returns to "mercury" and its line', c.js("document.getElementById('q').value === 'mercury' && !document.getElementById('senseClear')"), c.js("document.getElementById('q').value"))
@@ -293,6 +298,13 @@ def run_case(c, w, lang, theme):
     probe_and_tap(c, 'Meaning ✕', '#senseClear', "document.getElementById('q').value === 'mercury'", min_size=0, area44=True)
     wait(c, "!!document.querySelector('#sysStatus.done') && document.querySelectorAll('#senses .sense-btn').length === 3")
     check('Meaning ✕: back to "mercury", the address has no meaning', c.js("!document.getElementById('senseClear') && !/sense=/.test(location.search)"), c.js("location.search"))
+
+    # Phase 3b-2: a shared link with the meaning (?…&sid=) opens the same narrowed search, its card and the extra request
+    c.call('Page.navigate', url=PAGE + f'?q=mercury+planet&from=mercury&sense=planet&sid=Q300#lang={lang}&theme={theme}')
+    time.sleep(0.5)
+    wait(c, "!!document.querySelector('#sysStatus.done') && !!document.getElementById('senseClear')")
+    check('Meaning from a link: chip, main page card, extra request in Behind the scenes (9 rows)', c.js(
+        "!!document.getElementById('senseClear') && !document.getElementById('senseCard').hidden && !!document.getElementById('row-wd-senses') && document.querySelectorAll('#srcBody .src-item').length === 9"), 'missing')
 
 
 def main():

@@ -54,6 +54,7 @@ STATES = {
     'notices':  'mode=results&offline=1&update=1',
     'senses':   'mode=results&senses=1',
     'sense':    'mode=results&senses=1&pick=1',
+    'sensesrc': 'mode=results&senses=1&drawer=1&tab=sources',
 }
 
 # Runs in every frame before the page's own scripts: sample answers + the measurement
@@ -66,11 +67,15 @@ SCRIPT = r"""
   const T = [q, q + ' (disambiguation)', 'History of ' + q, 'Universal ' + q,
     'A very long title about ' + q + ' that keeps going to test wrapping on narrow phone screens with Supercalifragilisticexpialidocious words',
     'Alan Turing', 'Halting problem', 'Lambda calculus', 'Automata theory', 'Busy beaver'];
-  const body = (host) => {
+  const body = (host, url) => {
     switch (host) {
       case 'tr.wikipedia.org': case 'en.wikipedia.org':
         return { query: { searchinfo: { totalhits: 2345 }, search: T.map((t, i) => ({ title: t, snippet: 'The <span class="searchmatch">' + q + '</span> is a model of computation ' + i, wordcount: 9000 - i * 700, timestamp: '2026-12-01T10:00:00Z' })) } };
       case 'www.wikidata.org':   // the first one was found by another name (grey "matched name" line)
+        if (P.get('senses') && new URL(url).searchParams.get('action') === 'wbgetentities')   // Phase 3b-2: the extra request
+          return { entities: Object.fromEntries(new URL(url).searchParams.get('ids').split('|').map((id, i) => [id, { id, labels: {}, descriptions: {},
+            sitelinks: Object.fromEntries(Array.from({ length: 80 - i * 10 }, (_, k) => ['w' + 'abcdefghijklmnopqrstuvwxyz'[k % 26] + 'abcdefghijklmnopqrstuvwxyz'[Math.floor(k / 26)] + 'wiki', { title: 'T' }])
+              .concat([['enwiki', { title: 'A very long Wikipedia page title for the meaning Supercalifragilisticexpialidocious ' + i }]])) }])) };
         if (P.get('senses'))     // several records named like the query → the "Did you mean?" line (one very long word)
           return { search: ['Supercalifragilisticexpialidocious computation model', 'electromechanical cipher machine', 'programming language', 'chemical element', 'board game']
             .map((d, i) => ({ id: 'Q' + (200 + i), label: q, description: d, concepturi: 'https://www.wikidata.org/wiki/Q' + (200 + i) })) };
@@ -91,7 +96,7 @@ SCRIPT = r"""
   };
   const delay = { 'www.wikidata.org': 260, 'openlibrary.org': 620, 'api.github.com': 410, 'api.crossref.org': 900 };
   window.fetch = (url, opts) => new Promise((resolve, reject) => {
-    const host = new URL(url).hostname, d = body(host);
+    const host = new URL(url).hostname, d = body(host, url);
     const tm = setTimeout(() => resolve(new Response(JSON.stringify(d), { status: d.__status || 200, headers: { 'content-type': 'application/json' } })), delay[host] || 120);
     if (opts && opts.signal) opts.signal.addEventListener('abort', () => { clearTimeout(tm); reject(new DOMException('Aborted', 'AbortError')); });
   });
@@ -172,7 +177,7 @@ SCRIPT = r"""
       drawer: d ? { open: d.classList.contains('open'), pinned: document.body.classList.contains('is-pinned'),
         fits: dr.left >= -1 && dr.right <= W + 1 && dr.top >= -1 && dr.bottom <= innerHeight + 1, left: Math.round(dr.left), right: Math.round(dr.right) } : null,
       notices: [n1 && !n1.hidden, n2 && !n2.hidden], judgeTables: document.querySelectorAll('#tab-judge table.conf').length,
-      senses: document.querySelectorAll('#senses:not([hidden]) .sense-btn').length, senseOn: !!document.querySelector('#senses:not([hidden]) #senseClear') };
+      senses: document.querySelectorAll('#senses:not([hidden]) .sense-btn').length, senseOn: !!document.querySelector('#senses:not([hidden]) #senseClear'), senseCard: !!document.querySelector('#senseCard:not([hidden]) .sc-title'), extraRow: !!document.getElementById('row-wd-senses') };
     parent.postMessage(out, '*');
   }
   addEventListener('load', () => {
@@ -227,7 +232,9 @@ def problems(r):
     if r['k'] == 'judge' and not r.get('judgeTables'): out.append('Evaluation tab has no tables')
     if r['k'] == 'senses' and r.get('senses') != 4: out.append(f"\"Did you mean?\" line has {r.get('senses')} meanings, not 4")
     if r['k'] == 'sense' and not r.get('senseOn'): out.append('"Meaning: … ✕" is missing')
-    if r['k'] not in ('senses', 'sense') and (r.get('senses') or r.get('senseOn')): out.append('meaning line shown where it should not be')
+    if r['k'] == 'sense' and not r.get('senseCard'): out.append('the meaning\'s main page card is missing')
+    if r['k'] == 'sensesrc' and not r.get('extraRow'): out.append('the extra request is missing from Sources')
+    if r['k'] not in ('senses', 'sense', 'sensesrc') and (r.get('senses') or r.get('senseOn')): out.append('meaning line shown where it should not be')
     if r['k'] in ('drawer', 'overview', 'timeline', 'judge') and not (dr.get('open') and dr.get('fits')): out.append(f'drawer does not fit: {dr}')
     if r['k'] == 'pin' and r['w'] > 1080 and not (dr.get('pinned') and dr['left'] >= 0 and dr['right'] <= r['w']): out.append(f'pinned panel off screen: {dr}')
     if r['k'] == 'notices' and r['notices'] != [True, True]: out.append(f"notices not shown: {r['notices']}")

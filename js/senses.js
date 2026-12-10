@@ -2,9 +2,9 @@
    senses.js — "Did you mean?" for searches with several meanings (Phase 3b)
    -------------------------------------------------------------------------
    "apple" can be the fruit, the technology company or the record label.
-   The meanings come from the Wikidata answer of the same search (no extra
-   request). The rule, step by step:
+   Two steps:
 
+   A) candidates(): from the Wikidata answer of the same search (no request)
    1) Candidates: Wikidata records whose name is the query itself, after
       lower case and Turkish letters are folded. "Name" = the record's label
       or the name Wikidata says it matched (match.text: "elma" was found by
@@ -13,27 +13,44 @@
    2) Secondary records are left out: people's names (given / family name),
       disambiguation and list pages, records without a description, creative
       works (album, song, single, film, book, novel, board game, band,
-      theatre play, webcomic…), small places (village, town, commune…),
+      theatre play, webcomic…), small places (village, town, settlement…),
       ships, roller coasters, trademarks, and anything whose description starts
       with a year ("1978 air-to-air missile family", "2024 song by…").
    3) A record found by its own name beats one found only by an alias: when
       any candidate matched by name, the alias-only ones go ("Linux" found by
       its alias "Linux kernel" goes, "Linux çekirdeği" stays).
-   4) Each meaning gets a short name from its description (2 words at most;
-      "Çok uluslu Amerikan teknoloji şirketi" → "teknoloji şirketi",
-      "American record label" → "record label"). Meanings whose short names
-      share a word are merged (the first one stays), at most 4 are kept.
-   5) The line is shown only when at least 2 meanings are left. One clear
-      meaning ("Turing machine": the computation model; the board game, the
-      band and the play are creative works) → no line.
+   Fewer than 2 candidates → no line and no extra request.
+
+   B) rank(): after ONE extra Wikidata request (Phase 3b-2: wbgetentities for
+      the candidates' ids, props=labels|descriptions|sitelinks, languages=tr|en)
+   4) How well known a meaning is = how many Wikipedias have a page on it
+      (its Wikipedia sitelinks; Commons, Wikispecies, Wikiquote… not counted).
+      The English description is checked against 2) too.
+   5) Too little known → left out: fewer than MIN_LINKS (10) Wikipedias, or
+      fewer than SHARE (20 %) of the best known meaning's count. Tried on real
+      data: jaguar's supercomputer (16 against 128), java's insect genus (3)
+      and the Java software platform (28 against 149) go; the planet, the
+      element and the Roman god of "mercury" (251, 178, 85) stay.
+   6) The rest are sorted by that count (best known first). Animal and plant
+      groups with the same name (species / genus / family of …) count as one
+      meaning: the best known stays (python: the snake genus and the snake
+      family → one).
+   7) Each meaning gets a short name from its description in each language
+      (2 words at most; "Çok uluslu Amerikan teknoloji şirketi" → "teknoloji
+      şirketi", "species of big cat" → "big cat"). Without a Turkish
+      description the Turkish name is the English one. Meanings whose names
+      share a word are merged (the better known stays); at most 4.
+   8) The line is shown only when at least 2 meanings are left. One clear
+      meaning ("Turing machine") → no line.
 
    Wikipedia's disambiguation pages are NOT used as a signal: in the tests
    Turkish Wikipedia almost never returned one, English Wikipedia returned
    "Yuz can refer to…" for "yüz" (another word), and Wikidata even has a
    disambiguation record for "Turing machine".
 
-   Choosing a meaning searches again for "query + short name"
-   ("apple teknoloji şirketi"); refine() builds that text.
+   Choosing a meaning: queries() gives the narrowed search in both languages
+   ("apple" + "meyve" for Turkish Wikipedia, "apple" + "edible fruit" for the
+   English sources), page() the meaning's own Wikipedia page.
 
    Pure functions; tests/index.html checks them.
    ========================================================================= */
@@ -52,7 +69,7 @@
     'disambiguation', 'anlam ayrımı', 'wikimedia', 'list of', 'liste maddesi',
     '\\balbum', '\\bsong\\b', '\\bsingle\\b', '\\bfilm\\b', '\\bmovie\\b', 'film directed', 'çıkışlı film', '\\bbook\\b', 'kitab', '\\bnovel', 'romanı', '\\broman$', 'board game',
     '\\bband\\b', 'theatrical', 'theatre', 'play by', 'webcomic', '\\bstrip\\b', 'episode', 'television series', 'tv series', 'video game', 'painting', 'sculpture', 'poem', 'stüdyo albüm',
-    'commune', 'komün', 'village', '\\bköy', 'hamlet', '\\btown\\b', 'kasaba', 'unincorporated community', 'census-designated', 'neighborhood', 'mahalle',
+    'commune', 'komün', 'village', '\\bköy', 'hamlet', '\\btown\\b', 'kasaba', 'human settlement', 'yerleşim', 'unincorporated community', 'census-designated', 'neighborhood', 'mahalle',
     '\\bship\\b', 'torpedo boat', 'destroyer', 'submarine', 'roller coaster', 'trademark', 'ticari marka', 'scientific article', 'bilimsel makale', '\\barticle\\b'
   ].join('|'), 'i');
 
@@ -103,36 +120,112 @@
     return words.join(' ').replace(/[.:]+$/, '').trim();
   }
 
+  const MAX_IDS = 8;        // at most this many candidates go into the extra request
+  const MIN_LINKS = 10;     // 5) a meaning needs a page in at least 10 Wikipedias…
+  const SHARE = 0.2;        //    …and at least 20 % of the best known meaning's count
+
+  /** The Wikidata id of a result (from its address): "https://www.wikidata.org/wiki/Q89" → "Q89" */
+  const idOf = (it) => { const m = String((it && it.url) || '').match(/\/(Q\d+)$/); return m ? m[1] : ''; };
+
   /**
-   * detect(items, query, R) → [{ name, desc, label }]   (0, or 2 to 4 meanings)
-   *   items : Wikidata results as sources.js reads them: { title, snippet, matchText, matchType }
-   *   query : what was typed
-   *   R     : window.Ranking (tokenize)
+   * A) candidates(items, query, R) → [{ id, label, desc }]   (steps 1–3, at most MAX_IDS)
+   *   items : Wikidata results as sources.js reads them: { title, url, snippet, matchText, matchType }
    */
-  function detect(items, query, R) {
+  function candidates(items, query, R) {
     const q = fold(query, R);
     if (!q) return [];
-    // 1) + 2)
     let cands = (items || []).map((it) => {
       const byLabel = nameMatches(it.title, q, R);
       const byMatch = !!it.matchText && nameMatches(it.matchText, q, R);
       return { it, byName: byLabel || (byMatch && it.matchType !== 'alias'), ok: byLabel || byMatch };
-    }).filter((c) => c.ok && !isSecondary(c.it.snippet));
-    // 3)
+    }).filter((c) => c.ok && idOf(c.it) && !isSecondary(c.it.snippet));
     if (cands.some((c) => c.byName)) cands = cands.filter((c) => c.byName);
-    // 4)
+    const seen = new Set();
+    return cands.filter((c) => !seen.has(idOf(c.it)) && seen.add(idOf(c.it)))
+      .slice(0, MAX_IDS).map((c) => ({ id: idOf(c.it), label: c.it.title, desc: c.it.snippet }));
+  }
+
+  /** The address of the extra request (one request for all the candidates) */
+  const entitiesUrl = (ids) => 'https://www.wikidata.org/w/api.php?action=wbgetentities&ids=' + ids.map(encodeURIComponent).join('|') +
+    '&props=labels|descriptions|sitelinks&languages=tr|en&format=json&origin=*';
+
+  // Sitelinks that are not a Wikipedia
+  const NOT_WIKIPEDIA = new Set(['commonswiki', 'specieswiki', 'metawiki', 'mediawikiwiki', 'wikidatawiki', 'sourceswiki', 'wikimaniawiki', 'outreachwiki', 'foundationwiki', 'incubatorwiki', 'wikifunctionswiki']);
+  const isWikipedia = (site) => /^[a-z_]+wiki$/.test(site) && !NOT_WIKIPEDIA.has(site);
+
+  /** What is kept from one record of the answer: { id, label, desc, links, page } (small, so it can be cached) */
+  function entityInfo(e) {
+    if (!e || !e.id || e.missing !== undefined) return null;
+    const val = (o, l) => (o && o[l] && o[l].value ? String(o[l].value) : '');
+    const sl = e.sitelinks || {};
+    const title = (site) => (sl[site] && sl[site].title ? String(sl[site].title) : '');
+    return {
+      id: String(e.id),
+      label: { tr: val(e.labels, 'tr'), en: val(e.labels, 'en') },
+      desc: { tr: val(e.descriptions, 'tr'), en: val(e.descriptions, 'en') },
+      links: Object.keys(sl).filter(isWikipedia).length,
+      page: { tr: title('trwiki'), en: title('enwiki') }
+    };
+  }
+  /** All the records of a wbgetentities answer → { id: info } */
+  function parseEntities(data) {
+    const out = {};
+    Object.values((data && data.entities) || {}).forEach((e) => { const i = entityInfo(e); if (i) out[i.id] = i; });
+    return out;
+  }
+
+  const TAXON = /^\s*(species|subspecies|genus|subgenus|family|subfamily|superfamily|order|suborder|class|tribe)\s+of\b/i;
+
+  /** One meaning from a candidate and its record: names and descriptions in both languages */
+  function meaning(c, info) {
+    const en = info.desc.en || (TR_HINT.test(c.desc) ? '' : c.desc);
+    const tr = info.desc.tr || (TR_HINT.test(c.desc) ? c.desc : '');
+    const nameEn = shortName(en || tr), nameTr = tr ? shortName(tr) : nameEn;
+    return { id: info.id, links: info.links, name: { tr: nameTr, en: nameEn }, desc: { tr: tr || en, en: en || tr },
+      label: { tr: info.label.tr || c.label, en: info.label.en || c.label }, page: info.page, taxon: TAXON.test(en) };
+  }
+
+  /** A meaning from its record alone (a link opened with ?sid=: no search answer around it) */
+  const meaningOf = (info) => meaning({ label: '', desc: '' }, info);
+
+  /**
+   * B) rank(cands, infos, R) → [{ id, links, name: {tr, en}, desc: {tr, en}, label, page: {tr, en} }]
+   *    0, or 2 to MAX meanings, best known first (steps 4–8)
+   */
+  function rank(cands, infos, R) {
+    let list = (cands || []).map((c) => (infos && infos[c.id] ? meaning(c, infos[c.id]) : null))
+      .filter((m) => m && !isSecondary(m.desc.en) && m.links >= MIN_LINKS);
+    list.sort((a, b) => b.links - a.links);
+    const top = list.length ? list[0].links : 0;
+    list = list.filter((m) => m.links >= SHARE * top);
     const out = [];
-    for (const c of cands) {
-      const name = shortName(c.it.snippet);
-      if (!name) continue;
-      const words = new Set(fold(name, R).split(' ').filter((w) => w.length >= 3));
-      const dup = out.some((o) => fold(o.name, R).split(' ').some((w) => words.has(w)) || fold(o.name, R) === fold(name, R));
-      if (!dup) out.push({ name, desc: c.it.snippet, label: c.it.title });
+    let taxon = false;
+    const wordsOf = (m) => new Set([m.name.tr, m.name.en].join(' ').split(' ').map((w) => fold(w, R)).filter((w) => w.length >= 3));
+    for (const m of list) {
+      if (!m.name.en && !m.name.tr) continue;
+      if (m.taxon && taxon) continue;
+      const w = wordsOf(m);
+      if (out.some((o) => [...wordsOf(o)].some((x) => w.has(x)))) continue;
+      if (m.taxon) taxon = true;
+      out.push(m);
       if (out.length === MAX) break;
     }
-    // 5)
     return out.length >= 2 ? out : [];
   }
+
+  /** The name / description in the interface language */
+  const nameIn = (m, lang) => (m && m.name ? (lang === 'tr' ? m.name.tr : m.name.en) || m.name.en || m.name.tr : '');
+  const descIn = (m, lang) => (m && m.desc ? (lang === 'tr' ? m.desc.tr : m.desc.en) || m.desc.en || m.desc.tr : '');
+
+  /** The meaning's own Wikipedia page: the interface language's, else the other → { lang, title, url } or null */
+  function page(m, lang) {
+    const p = (m && m.page) || {};
+    const l = p[lang] ? lang : p[lang === 'tr' ? 'en' : 'tr'] ? (lang === 'tr' ? 'en' : 'tr') : '';
+    return l ? { lang: l, title: p[l], url: `https://${l}.wikipedia.org/wiki/${encodeURIComponent(p[l].replace(/ /g, '_'))}` } : null;
+  }
+
+  /** The narrowed search in both languages: { tr: "apple meyve", en: "apple edible fruit" } */
+  const queries = (from, m, R) => ({ tr: refine(from, nameIn(m, 'tr'), R), en: refine(from, nameIn(m, 'en'), R) });
 
   /** The narrowed search: "apple" + "meyve" → "apple meyve" (words already in the query are not repeated) */
   function refine(query, name, R) {
@@ -141,7 +234,7 @@
     return [String(query || '').trim()].concat(extra).join(' ').trim();
   }
 
-  const api = { MAX, detect, refine, shortName, isSecondary, nameMatches };
+  const api = { MAX, MAX_IDS, MIN_LINKS, SHARE, candidates, entitiesUrl, entityInfo, parseEntities, rank, meaningOf, nameIn, descIn, page, queries, refine, shortName, isSecondary, nameMatches, idOf };
   global.Senses = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

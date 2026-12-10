@@ -1716,39 +1716,44 @@
     });
 
     group('24. Çok anlamlı aramalar: "Bunu mu kastettin?" (senses.js)',
-      'Anlamlar aynı aramanın Wikidata cevabından gelir: adı aramanın kendisi olan, açıklaması farklı kayıtlar. İsim, anlam ayrımı, eser, köy, gemi gibi ikincil kayıtlar sayılmaz; en az 2 anlam kalırsa satır çıkar, en çok 4.');
+      'Adaylar aynı aramanın Wikidata cevabından gelir: adı aramanın kendisi olan kayıtlar. İsim, anlam ayrımı, eser, köy, gemi gibi ikincil kayıtlar sayılmaz; adıyla bulunan kayıt varsa yalnız takma adla bulunanlar düşer. En az 2 aday yoksa ek istek de yapılmaz.');
 
     const SN = window.Senses;
-    const wd = (title, snippet, matchText = '', matchType = '') => ({ title, snippet, matchText, matchType });
+    let qn = 1;
+    const wd = (title, snippet, matchText = '', matchType = '', id = 'Q' + (qn++)) => ({ title, snippet, matchText, matchType, url: 'https://www.wikidata.org/wiki/' + id });
     const APPLE = [
-      wd('Apple Inc.', 'Amerikan teknoloji şirketi'),
-      wd('elma', 'gülgillerden bir meyve', 'apple', 'label'),
+      wd('Apple Inc.', 'Amerikan teknoloji şirketi', '', '', 'Q312'),
+      wd('elma', 'gülgillerden bir meyve', 'apple', 'label', 'Q89'),
       wd('Apple', 'family name'),
-      wd('Apple Records', 'British record label'),
+      wd('Apple Records', 'British record label', '', '', 'Q213710'),
       wd('Apple', 'Wikimedia anlam ayrımı sayfası'),
       wd('Apple', '1980 film by Menahem Golan')
     ];
-    test('apple: şirket, meyve, plak şirketi (isim, anlam ayrımı, film sayılmaz)', () => {
-      eq(SN.detect(APPLE, 'apple', R).map((s) => s.name), ['teknoloji şirketi', 'meyve', 'record label']);
-      eq(SN.detect(APPLE, '  APPLE ', R).length, 3, 'büyük harf ve boşluk fark etmez');
+    const ids = (list) => list.map((c) => c.id);
+    test('apple: şirket, meyve, plak şirketi aday (isim, anlam ayrımı, film sayılmaz)', () => {
+      eq(ids(SN.candidates(APPLE, 'apple', R)), ['Q312', 'Q89', 'Q213710']);
+      eq(SN.candidates(APPLE, '  APPLE ', R).length, 3, 'büyük harf ve boşluk fark etmez');
+      eq(SN.candidates(APPLE, 'apple', R)[1], { id: 'Q89', label: 'elma', desc: 'gülgillerden bir meyve' });
     });
-    test('Tek açık anlam → satır yok (Turing machine; linux kernel)', () => {
-      eq(SN.detect([wd('Turing makinesi', 'soyut hesaplama modeli', 'Turing machine', 'label'), wd('Turing Machine', 'board game'),
-        wd('Turing Machine', 'American band'), wd('Turing machine', 'Wikimedia disambiguation page')], 'Turing machine', R), []);
-      eq(SN.detect([wd('Linux çekirdeği', 'özgür ve açık kaynaklı işletim sistemi çekirdeği', 'Linux kernel', 'label'),
-        wd('Linux', 'Unix benzeri işletim sistemleri ailesi', 'Linux kernel', 'alias')], 'linux kernel', R), [], 'yalnız takma adla bulunan kayıt düşer');
-      eq(SN.detect([], 'apple', R), []);
-      eq(SN.detect(APPLE, '', R), []);
+    test('Tek açık anlam → tek aday (Turing machine; linux kernel)', () => {
+      eq(SN.candidates([wd('Turing makinesi', 'soyut hesaplama modeli', 'Turing machine', 'label'), wd('Turing Machine', 'board game'),
+        wd('Turing Machine', 'American band'), wd('Turing machine', 'Wikimedia disambiguation page')], 'Turing machine', R).length, 1);
+      eq(SN.candidates([wd('Linux çekirdeği', 'özgür ve açık kaynaklı işletim sistemi çekirdeği', 'Linux kernel', 'label'),
+        wd('Linux', 'Unix benzeri işletim sistemleri ailesi', 'Linux kernel', 'alias')], 'linux kernel', R).length, 1, 'yalnız takma adla bulunan kayıt düşer');
+      eq(SN.candidates([], 'apple', R), []);
+      eq(SN.candidates(APPLE, '', R), []);
     });
     test('Takma adla bulunan kayıt, adıyla bulunan varken sayılmaz; yalnız takma adlılar varsa sayılır', () => {
-      eq(SN.detect([wd('X', 'programlama dili', 'zed', 'label'), wd('Y', 'kimyasal element', 'zed', 'alias')], 'zed', R).length, 0);
-      eq(SN.detect([wd('X', 'programlama dili', 'zed', 'alias'), wd('Y', 'kimyasal element', 'zed', 'alias')], 'zed', R).map((s) => s.name), ['programlama dili', 'kimyasal element']);
+      eq(SN.candidates([wd('X', 'programlama dili', 'zed', 'label'), wd('Y', 'kimyasal element', 'zed', 'alias')], 'zed', R).length, 1);
+      eq(SN.candidates([wd('X', 'programlama dili', 'zed', 'alias'), wd('Y', 'kimyasal element', 'zed', 'alias')], 'zed', R).length, 2);
     });
-    test('En çok 4 anlam; ortak kelimesi olan anlamlar birleşir', () => {
-      const many = ['gezegen', 'kimyasal element', 'Roma tanrısı', 'uzay programı', 'araba markası', 'plak şirketi'].map((d) => wd('Mercury', d));
-      eq(SN.detect(many, 'mercury', R).length, SN.MAX);
-      eq(SN.MAX, 4);
-      eq(SN.detect([wd('Apple Inc.', 'Amerikan teknoloji şirketi'), wd('Apple Records', 'İngiliz plak şirketi')], 'apple', R).map((s) => s.name), [], '"şirketi" ortak → tek anlam → satır yok');
+    test('En çok 8 aday ek isteğe gider; aynı kayıt iki kez sayılmaz; adresi olmayan sayılmaz', () => {
+      const many = Array.from({ length: 12 }, (_, i) => wd('Mercury', 'anlam ' + i));
+      eq(SN.candidates(many, 'mercury', R).length, SN.MAX_IDS);
+      eq(SN.MAX_IDS, 8);
+      eq(SN.candidates([wd('Mercury', 'gezegen', '', '', 'Q308'), wd('Mercury', 'gezegen', '', '', 'Q308')], 'mercury', R).length, 1);
+      eq(SN.candidates([{ title: 'Mercury', snippet: 'gezegen', url: 'https://example.com/x' }], 'mercury', R), []);
+      eq(SN.idOf({ url: 'https://www.wikidata.org/wiki/Q42' }), 'Q42');
     });
     test('İkincil kayıtlar: isim, liste, eser, köy, gemi, yılla başlayan, boş açıklama', () => {
       ['family name', 'erkek ismi', 'Wikimedia list article', '2015 studio album by X', 'single by Y', 'board game', 'village in Poland', 'Fransa\'da komün',
@@ -1793,17 +1798,110 @@
       eq(SH.readSense(''), null);
       ok(SH.shareUrl('https://x.github.io/search-lens/?lang=tr#h', 'apple meyve', { from: 'apple', name: 'meyve' }).includes('sense=meyve'));
     });
-    test('Anlam satırı puanı değiştirmez (senses.js puanlamaya dokunmaz)', () => {
-      const before = R.scoreWithMatch ? JSON.stringify(Object.keys(R).sort()) : '';
-      SN.detect(APPLE, 'apple', R);
-      eq(before, R.scoreWithMatch ? JSON.stringify(Object.keys(R).sort()) : '');
-      eq(SN.detect(APPLE, 'apple', R), SN.detect(APPLE, 'apple', R), 'aynı girdi → aynı çıktı');
+    test('Adayları bulmak puanlamaya dokunmaz; aynı girdi → aynı çıktı', () => {
+      const before = JSON.stringify(Object.keys(R).sort());
+      SN.candidates(APPLE, 'apple', R);
+      eq(JSON.stringify(Object.keys(R).sort()), before);
+      eq(SN.candidates(APPLE, 'apple', R), SN.candidates(APPLE, 'apple', R));
     });
     test('Yeni metinler iki dilde', () => {
       ['senses.ask', 'senses.active', 'senses.clear', 'log.sense', 'log.senseClear'].forEach((k) => ok(EN[k] && TR[k] && EN[k] !== TR[k], k));
       eq(I.translate('tr', 'senses.ask'), 'Bunu mu kastettin?');
       eq(I.translate('en', 'senses.active'), 'Meaning:');
       eq(I.translate('tr', 'senses.clear', { q: 'apple' }), 'Anlamı kaldır, “apple” aramasına dön');
+    });
+
+    group('25. Anlamların bilinirliği ve sayfası (senses.js, share.js)',
+      'Tek ek istek (wbgetentities): her anlamın kaç Wikipedia\'da sayfası var. 10\'dan az veya en bilinen anlamın %20\'sinden az olan elenir, kalanlar bilinirliğe göre sıralanır. Ad ve açıklama arayüz dilinde (Türkçesi yoksa İngilizce). Anlama dokununca: kendi Wikipedia sayfası ve iki dilde daraltılmış arama.');
+
+    // wbgetentities answer: links = Wikipedia count (+ Commons, which is not counted)
+    const ent = (id, links, tr, en, pages = {}) => {
+      const sitelinks = { commonswiki: { site: 'commonswiki', title: 'Category:X' } };
+      const L = 'abcdefghijklmnopqrstuvwxyz';
+      for (let i = 0; i < links; i++) sitelinks['w' + L[i % 26] + L[Math.floor(i / 26) % 26] + L[Math.floor(i / 676) % 26] + 'wiki'] = { title: 'T' };   // "waaawiki", "wbaawiki"…
+      if (pages.tr) sitelinks.trwiki = { site: 'trwiki', title: pages.tr };
+      if (pages.en) sitelinks.enwiki = { site: 'enwiki', title: pages.en };
+      const d = {};
+      if (tr) d.tr = { language: 'tr', value: tr };
+      if (en) d.en = { language: 'en', value: en };
+      return { id, labels: {}, descriptions: d, sitelinks };
+    };
+    const MERCURY = [wd('Mercury Records', 'American record label', '', '', 'Q165745'), wd('Merkür', 'gezegen', 'Mercury', 'label', 'Q308'),
+      wd('Mercury', 'automobile marque of the Ford Motor Company', '', '', 'Q613883'), wd('cıva', 'kimyasal element', 'mercury', 'label', 'Q925'),
+      wd('Merkür', 'Roman god of trade', 'Mercury', 'label', 'Q1150')];
+    const MERC_ENTS = SN.parseEntities({ entities: {
+      Q165745: ent('Q165745', 38, '', 'American record label', { en: 'Mercury Records' }),
+      Q308: ent('Q308', 249, 'Güneş\'e en yakın gezegen', 'first planet from the Sun', { tr: 'Merkür', en: 'Mercury (planet)' }),
+      Q613883: ent('Q613883', 25, '', 'automobile marque of the Ford Motor Company', { en: 'Mercury (automobile)' }),
+      Q925: ent('Q925', 176, 'Atom numarası 80 olan kimyasal element', 'chemical element with symbol Hg', { tr: 'Cıva', en: 'Mercury (element)' }),
+      Q1150: ent('Q1150', 83, '', 'Roman god of trade, merchants, thieves and travelers', { tr: 'Merkür (mitoloji)', en: 'Mercury (mythology)' }) } });
+
+    test('Bilinirlik: yalnız Wikipedia sayfaları sayılır (Commons sayılmaz); ad, açıklama, sayfalar', () => {
+      const i = MERC_ENTS.Q308;
+      eq(i.links, 251, '249 + trwiki + enwiki');
+      eq(i.page, { tr: 'Merkür', en: 'Mercury (planet)' });
+      eq(i.desc.tr, 'Güneş\'e en yakın gezegen');
+      eq(SN.entityInfo({ id: 'Q1', missing: '' }), null, 'bulunamayan kayıt');
+      eq(SN.parseEntities(null), {});
+      eq(SN.entitiesUrl(['Q1', 'Q2']), 'https://www.wikidata.org/w/api.php?action=wbgetentities&ids=Q1|Q2&props=labels|descriptions|sitelinks&languages=tr|en&format=json&origin=*');
+    });
+    test('mercury: en bilinen önce (gezegen, element, Roma tanrısı); az bilinenler (plak şirketi %15, otomobil %10) elenir', () => {
+      const m = SN.rank(SN.candidates(MERCURY, 'mercury', R), MERC_ENTS, R);
+      eq(m.map((x) => x.id), ['Q308', 'Q925', 'Q1150']);
+      eq(m.map((x) => SN.nameIn(x, 'tr')), ['gezegen', 'kimyasal element', 'Roman god'], 'Türkçe açıklama yoksa İngilizcesi');
+      eq(m.map((x) => SN.nameIn(x, 'en')), ['planet', 'chemical element', 'Roman god'], '"first" atılır');
+      eq([SN.MIN_LINKS, SN.SHARE], [10, 0.2]);
+    });
+    test('Eşik: 10 Wikipedia\'dan az olan elenir; en az 2 anlam kalmazsa satır yok', () => {
+      const c = [{ id: 'Q1', label: 'X', desc: 'programming language' }, { id: 'Q2', label: 'X', desc: 'island' }];
+      eq(SN.rank(c, SN.parseEntities({ entities: { Q1: ent('Q1', 12, '', 'programming language'), Q2: ent('Q2', 10, '', 'island') } }), R).length, 2);
+      eq(SN.rank(c, SN.parseEntities({ entities: { Q1: ent('Q1', 12, '', 'programming language'), Q2: ent('Q2', 9, '', 'island') } }), R), [], '9 < 10');
+      eq(SN.rank(c, SN.parseEntities({ entities: { Q1: ent('Q1', 200, '', 'programming language'), Q2: ent('Q2', 39, '', 'island') } }), R), [], '39 < %20 × 200');
+      eq(SN.rank(c, {}, R), [], 'ek istek başarısız → satır yok');
+    });
+    test('Aynı adlı canlı grupları tek anlam (python: cins ve familya → en bilineni); İngilizce açıklaması ikincil olan düşer', () => {
+      const c = ['Q1', 'Q2', 'Q3', 'Q4'].map((id) => ({ id, label: 'Python', desc: '' }));
+      const m = SN.rank(c, SN.parseEntities({ entities: { Q1: ent('Q1', 120, 'programlama dili', 'general-purpose programming language'),
+        Q2: ent('Q2', 63, '', 'genus of reptiles'), Q3: ent('Q3', 77, '', 'family of snakes'), Q4: ent('Q4', 50, '', '1978 air-to-air missile family') } }), R);
+      eq(m.map((x) => SN.nameIn(x, 'en')), ['programming language', 'snakes']);
+    });
+    test('En çok 4 anlam; ortak kelimeli anlamlar birleşir (daha bilinen kalır)', () => {
+      const d = ['planet', 'chemical element', 'Roman god', 'space program', 'car brand', 'record label'];
+      const c = d.map((x, i) => ({ id: 'Q' + (i + 1), label: 'M', desc: x }));
+      const E = {}; d.forEach((x, i) => { E['Q' + (i + 1)] = ent('Q' + (i + 1), 100 - i, '', x); });
+      eq(SN.rank(c, SN.parseEntities({ entities: E }), R).length, SN.MAX);
+      const c2 = [{ id: 'Q1', label: 'A', desc: '' }, { id: 'Q2', label: 'A', desc: '' }];
+      eq(SN.rank(c2, SN.parseEntities({ entities: { Q1: ent('Q1', 50, 'İngiliz plak şirketi', 'record label'), Q2: ent('Q2', 90, 'teknoloji şirketi', 'technology company') } }), R), [], '"şirketi" ortak → tek anlam');
+    });
+    test('Ana sayfa: arayüz dilindeki Wikipedia, yoksa öbürü', () => {
+      const [planet] = SN.rank(SN.candidates(MERCURY, 'mercury', R), MERC_ENTS, R);
+      eq(SN.page(planet, 'tr'), { lang: 'tr', title: 'Merkür', url: 'https://tr.wikipedia.org/wiki/Merk%C3%BCr' });
+      eq(SN.page(planet, 'en').url, 'https://en.wikipedia.org/wiki/Mercury_(planet)');
+      eq(SN.page({ page: { tr: '', en: 'Mercury Records' } }, 'tr').lang, 'en', 'Türkçe sayfa yoksa İngilizce');
+      eq(SN.page({ page: { tr: '', en: '' } }, 'tr'), null);
+      eq(SN.descIn(planet, 'tr'), 'Güneş\'e en yakın gezegen');
+      eq(SN.descIn(planet, 'en'), 'first planet from the Sun');
+    });
+    test('Daraltılmış arama iki dilde: Türkçe kaynağa Türkçe kelime, İngilizcelere İngilizce kelime', () => {
+      const m = SN.rank(SN.candidates(MERCURY, 'mercury', R), MERC_ENTS, R);
+      eq(SN.queries('mercury', m[1], R), { tr: 'mercury kimyasal element', en: 'mercury chemical element' });
+      eq(SN.queries('mercury', m[2], R), { tr: 'mercury Roman god', en: 'mercury Roman god' }, 'Türkçesi yoksa ikisi aynı');
+      const one = SN.meaningOf(MERC_ENTS.Q925);
+      eq([SN.nameIn(one, 'tr'), SN.nameIn(one, 'en'), one.page.tr], ['kimyasal element', 'chemical element', 'Cıva'], 'linkten açılınca yalnız kaydından');
+    });
+    test('Adres: anlamın Wikidata kimliği (sid) yazılır, okunur; bozuk kimlik yok sayılır', () => {
+      const u = SH.withQuery('https://x.github.io/search-lens/', 'mercury gezegen', { from: 'mercury', name: 'gezegen', id: 'Q308' });
+      ok(u.includes('sid=Q308'));
+      eq(SH.readSense(new URL(u).search), { from: 'mercury', name: 'gezegen', id: 'Q308' });
+      eq(SH.readSense('?q=a+b&from=a&sense=b&sid=Q1%3Cx'), { from: 'a', name: 'b' }, 'bozuk sid');
+      ok(!SH.withQuery(u, 'mercury').includes('sid='), 'asıl aramaya dönünce kalkar');
+      ok(!SH.withQuery(u, 'mercury gezegen', { from: 'mercury', name: 'gezegen' }).includes('sid='), 'kimliksiz anlam');
+    });
+    test('Yeni metinler iki dilde', () => {
+      ['senses.mainPage', 'extra.name', 'extra.note', 'extra.records', 'log.sensesRequest', 'log.sensesResponse', 'log.sensesCache', 'log.sensesError', 'log.senseQueries']
+        .forEach((k) => ok(EN[k] && TR[k] && EN[k] !== TR[k], k));
+      eq(I.translate('tr', 'senses.mainPage'), 'Bu anlamın ana sayfası');
+      eq(I.translate('en', 'log.senseQueries', { en: 'apple edible fruit', tr: 'apple meyve' }), 'Narrowed search: English sources “apple edible fruit”, Turkish sources “apple meyve”');
     });
 
     // ---------------- Çalıştır ve göster ----------------

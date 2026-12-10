@@ -60,8 +60,9 @@
     // Search Insights details open? Phase 2a: one line by default; the choice is remembered.
     insightsOpen: window.Drawer.readBool(window.Drawer.DETAILS_KEY, false),
     judge: window.Judge.load(window.localStorage),   // Phase 3a: the user's 👍 / 👎 marks
-    sense: null,         // Phase 3b: the meaning this search is narrowed to: { from, name }
+    sense: null,         // Phase 3b: the meaning this search is narrowed to: { from, name, id, m (the meaning, when known) }
     senses: [],          // Phase 3b: meanings found for this search (shown as "Did you mean?")
+    searchId: 0,         // Phase 3b-2: grows with every search (a late answer of an old search is ignored)
     last: null,          // all data of the most recent search
     filter: 'all',
     busy: false,
@@ -81,6 +82,12 @@
 
   // Phase 2d: answers are kept for 10 minutes per source + simplified query (js/cache.js)
   const cache = window.SourceCache.create({ storage: window.SourceCache.sessionStore() });
+
+  // Phase 3b-2: the one extra Wikidata request for "Did you mean?" (wbgetentities).
+  // It is shown in "Behind the scenes" like a source, but it is not one of the 8 sources:
+  // it has no results, is not scored and is not counted ("8/8", times, precision).
+  const EXTRA = { id: 'wd-senses', host: 'www.wikidata.org', color: '#00927F', extra: true, get name() { return t('extra.name'); } };
+  const senseMemo = new Map();   // id → { info, t }: records already fetched on this page
   /** "just now" / "3 min ago": how old a cached answer is */
   function cacheAge(savedAt) {
     const m = Math.floor((Date.now() - savedAt) / 60000);
@@ -211,8 +218,19 @@
    */
   function applyScoring(recs, qa) {
     const items = recs.flatMap((r) => r.items || []);
-    // Phase 3a: both scores are kept on every result, so 👍 / 👎 can be compared with both methods
-    const res = window.BM25.scoreAll(items, qa, R);
+    // Phase 3a: both scores are kept on every result, so 👍 / 👎 can be compared with both methods.
+    // Phase 3b-2: every result is scored against the query its source was asked; a search
+    // narrowed to a meaning asks Turkish Wikipedia in Turkish and the others in English, so
+    // BM25 runs once per query. A normal search has one query: exactly as before.
+    const groups = new Map();
+    recs.forEach((r) => {
+      const q = r.qa || qa;
+      if (!groups.has(q.normalized)) groups.set(q.normalized, { qa: q, items: [] });
+      groups.get(q.normalized).items.push(...(r.items || []));
+    });
+    const scored = new Map();
+    groups.forEach((g) => { window.BM25.scoreAll(g.items, g.qa, R).forEach((x, i) => scored.set(g.items[i], x)); });
+    const res = items.map((it) => scored.get(it));
     items.forEach((it, i) => { it.bm25Score = res[i].score; });
     if (state.method === 'bm25') {
       items.forEach((it, i) => { it.score = res[i].score; it.raw = res[i].raw; it.breakdown = res[i].breakdown; it.matchedUsed = res[i].matchedUsed; it.method = 'bm25'; });
@@ -234,7 +252,7 @@
     const ctx = { uiLang: T.getLang() };
     const url = src.buildUrl(qa.raw, ctx);
     const cacheId = cacheIdOf(src, qa.raw);
-    const rec = { src, url, status: 'pending', start: performance.now() - t0 };
+    const rec = { src, url, qa, status: 'pending', start: performance.now() - t0 };   // 3b-2: qa = the query this source was asked
 
     // Phase 2d: a fresh answer in the cache → no request. Marked "cached"; its (tiny)
     // time is not a network time and is left out of the network figures.
@@ -348,14 +366,16 @@
     if (!raw || state.busy) return;
     const active = SOURCES.filter((s) => state.enabled.has(s.id));
     if (!active.length) { alertInline('error.noSource'); $('#settings').open = true; return; }
+    // Phase 3b: a search narrowed to one meaning keeps the original search and the meaning
+    const os = opts.sense;
+    const sense = os && os.from && os.name ? { from: os.from, name: os.name, id: os.id || '', m: os.m || (os.id && senseMemo.has(os.id) ? senseMemo.get(os.id).info : null) } : null;
     // PWA: no internet and not every source is in the cache → a plain message, no search
-    const qaNet = R.analyzeQuery(raw);
-    const allCached = !opts.noCache && active.every((s) => cache.get(cacheIdOf(s, raw), qaNet.normalized));
+    const allCached = !opts.noCache && active.every((s) => { const q = sourceQuery(s, raw, sense); return cache.get(cacheIdOf(s, q), R.analyzeQuery(q).normalized); });
     if (window.PWA.offlineBlocked(navigator.onLine, allCached)) { showOffline(); return; }
     hideOffline();
-    // Phase 3b: a search narrowed to one meaning keeps the original search and the meaning
-    state.sense = opts.sense && opts.sense.from && opts.sense.name ? { from: opts.sense.from, name: opts.sense.name } : null;
+    state.sense = sense;
     state.senses = [];
+    const searchId = ++state.searchId;
     if (!opts.fromUrl) window.Share.push(raw, false, state.sense);   // Phase 2c: address becomes ?q=... (skipped silently on file://)
 
     state.busy = true;
@@ -377,6 +397,15 @@
       const elapsed = performance.now() - t0;
       setStatus(() => t('status.searchingTime', { t: ms(elapsed) }), 'busy');
     }, 50);
+
+    // Phase 3b-2: a meaning from a link or the back button: its record first (memory, cache or one request)
+    let extra = [];
+    if (sense && sense.id && !sense.m) {
+      const got = await getEntities([sense.id], t0);
+      extra = [got.rec];
+      sense.m = got.infos[sense.id] ? window.Senses.meaningOf(got.infos[sense.id]) : null;
+      mark = performance.now();   // the pipeline's stages start after it (the timeline shows the request)
+    }
 
     // 1) Query analysis
     const qa = R.analyzeQuery(raw);
@@ -410,7 +439,13 @@
       updateRow(rec);
       scheduleLive();
     };
-    const promises = active.map((src) => runSource(src, qa, t0, timeoutMs, onDone, { cache: !opts.noCache }));
+    // Phase 3b-2: narrowed to a meaning → Turkish sources get its Turkish words, the others its English words
+    if (sense && sense.m) {
+      const qs = window.Senses.queries(sense.from, sense.m, R);
+      log(t('log.senseQueries', { en: qs.en, tr: qs.tr }), 'dim');
+    }
+    const qaOf = (src) => { const q = sourceQuery(src, raw, sense); return q === raw ? qa : R.analyzeQuery(q); };
+    const promises = active.map((src) => runSource(src, qaOf(src), t0, timeoutMs, onDone, { cache: !opts.noCache }));
     stage('dispatch', { n: active.length });
     const recs = await Promise.all(promises);
     const netWall = performance.now() - netStart;
@@ -439,7 +474,7 @@
     const fastest = netOk.slice().sort((a, b) => (a.end - a.start) - (b.end - b.start))[0];
     const slowest = netOk.slice().sort((a, b) => (b.end - b.start) - (a.end - a.start))[0];
 
-    state.last = { qa, recs, unique, removed, relevant, netWall, sumDur, fastest, slowest, stages, okCount: okRecs.length, t0, firstAt };
+    state.last = { qa, recs, extra, unique, removed, relevant, netWall, sumDur, fastest, slowest, stages, okCount: okRecs.length, t0, firstAt };
     state.pending = null;
     state.retryUntil = window.Retry.cooldownUntil(recs, Date.now(), state.retryUntil);   // Phase 2c: rate limit → 60 s wait
 
@@ -449,8 +484,8 @@
     const reading = isReading();
     renderResults(reading ? { live: true } : {});
     state.sortPending = reading && !sortedOnScreen();
-    renderWaterfall(recs);
-    renderSourceTable(recs);
+    renderWaterfall(withExtra(state.last));     // Phase 3b-2: + the extra request, when there was one
+    renderSourceTable(withExtra(state.last));
     stage('render');
 
     const total = performance.now() - t0;
@@ -458,11 +493,13 @@
     renderKpis();
     renderPipeline();
     refreshJudge();
-    findSenses();
     renderResultStats();
     renderInsights();
-    renderSenses();
     renderJudge();
+    // Phase 3b-2: "Did you mean?" may need one more request; the 8 sources' figures above are already final
+    await findSenses(searchId);
+    if (searchId !== state.searchId) return;
+    renderSenses();
     clearInterval(ticker);
     log(t('log.done', { t: ms(total), ok: okRecs.length, n: recs.length }), 'ok');
     setStatus(() => t('status.done', { t: ms(total) }), 'done');
@@ -568,7 +605,7 @@
     syncRetry();
 
     const mark = performance.now();
-    const fresh = await Promise.all(targets.map((r) => runSource(r.src, L.qa, t0, timeoutMs, (rec) => {
+    const fresh = await Promise.all(targets.map((r) => runSource(r.src, r.qa || L.qa, t0, timeoutMs, (rec) => {
       state.retryPending.delete(rec.src.id);
       updateRow(rec);
     }, { cache: false })));   // asked again over the network; a successful answer goes into the cache
@@ -590,12 +627,12 @@
 
     $('#tooltip').hidden = true;
     renderResults();
-    renderWaterfall(L.recs);
-    renderSourceTable(L.recs);
     renderKpis();
     renderPipeline();
     refreshJudge();
-    findSenses();
+    await findSenses(state.searchId);
+    renderWaterfall(withExtra(L));
+    renderSourceTable(withExtra(L));
     renderResultStats();
     renderInsights();
     renderSenses();
@@ -675,6 +712,7 @@
   // "Details" button; the full summary opens below it.
   /** While a search runs: only the "Searching N sources…" line, no verdict or details */
   function resetInsights() {
+    $('#senseCard').hidden = true;
     $('#insVerdict').hidden = true;
     $('#insToggle').hidden = true;
     $('#insBody').hidden = true;
@@ -683,24 +721,113 @@
   }
 
   // ---------- Phase 3b: "Did you mean?" (js/senses.js) ----------
-  /** Meanings from this search's Wikidata answer (none when it is already narrowed, or Wikidata failed) */
-  function findSenses() {
-    const L = state.last;
-    const wd = L && L.recs.find((r) => r.src.id === 'wikidata' && r.status === 'ok');
-    state.senses = !state.sense && wd ? window.Senses.detect(wd.items, L.qa.raw, R) : [];
+  /** The 8 sources' records + the extra request (Behind the scenes only) */
+  const withExtra = (L) => L.recs.concat(L.extra || []);
+
+  /** The query a source is asked: narrowed to a meaning, Turkish sources get its Turkish words, the others its English words */
+  function sourceQuery(src, raw, sense) {
+    if (!sense || !sense.m) return raw;
+    const qs = window.Senses.queries(sense.from, sense.m, R);
+    const turkish = src.id === 'wiki-tr' || (src.id === 'wikidata' && window.Sources.wikidataLang(sense.from, T.getLang()) === 'tr');
+    return turkish ? qs.tr : qs.en;
   }
-  function renderSenses() {
-    const box = $('#senses');
+
+  /**
+   * Phase 3b-2: the records of these ids (labels, descriptions, sitelinks), with ONE request.
+   * From this page's memory or the cache when every id is there. → { rec (for Behind the scenes), infos }
+   */
+  async function getEntities(ids, t0) {
+    const url = window.Senses.entitiesUrl(ids);
+    const key = ids.slice().sort().join('|');
+    const rec = { src: EXTRA, url, status: 'pending', start: performance.now() - t0, items: [], extra: true };
+    const done = (infos) => { rec.count = Object.keys(infos).length; rec.end = performance.now() - t0; return { rec, infos }; };
+    if (ids.every((id) => senseMemo.has(id))) {
+      const infos = {};
+      ids.forEach((id) => { infos[id] = senseMemo.get(id).info; });
+      Object.assign(rec, { status: 'ok', cached: true, cachedAt: Math.min(...ids.map((id) => senseMemo.get(id).t)) });
+      log(t('log.sensesCache', { n: ids.length, age: cacheAge(rec.cachedAt) }), 'ok');
+      return done(infos);
+    }
+    const hit = cache.get(EXTRA.id, key);
+    if (hit) {
+      Object.keys(hit.v.infos || {}).forEach((id) => senseMemo.set(id, { info: hit.v.infos[id], t: hit.t }));
+      Object.assign(rec, { status: 'ok', cached: true, cachedAt: hit.t, http: hit.v.http, bytes: hit.v.bytes });
+      log(t('log.sensesCache', { n: ids.length, age: cacheAge(hit.t) }), 'ok');
+      return done(hit.v.infos || {});
+    }
+    log(t('log.sensesRequest', { host: EXTRA.host, n: ids.length }), 'req');
+    const ctrl = new AbortController();
+    const timeoutMs = Number($('#timeout').value);
+    const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+    try {
+      const res = await fetch(url, { signal: ctrl.signal });
+      rec.headersAt = performance.now() - t0;
+      rec.http = res.status;
+      const text = await res.text();
+      rec.bodyAt = performance.now() - t0;
+      rec.bytes = new Blob([text]).size;
+      if (!res.ok) { const e = new Error(`HTTP ${res.status}`); e.info = { key: 'error.http', params: { code: res.status } }; throw e; }
+      const infos = window.Senses.parseEntities(JSON.parse(text));
+      const now = Date.now();
+      Object.keys(infos).forEach((id) => senseMemo.set(id, { info: infos[id], t: now }));
+      cache.set(EXTRA.id, key, { infos, http: rec.http, bytes: rec.bytes });
+      rec.status = 'ok';
+      const out = done(infos);
+      log(t('log.sensesResponse', { http: rec.http, size: kb(rec.bytes), n: rec.count, t: ms(rec.end - rec.start) }), 'ok');
+      rec.net = readResourceTiming(url);
+      return out;
+    } catch (err) {
+      rec.status = err.name === 'AbortError' ? 'timeout' : 'error';
+      rec.errorInfo = err.name === 'AbortError' ? { key: 'error.timeout', params: { s: timeoutMs / 1000 } }
+        : err.info || (err.message === 'Failed to fetch' ? { key: 'error.network' } : { raw: err.message });
+      log(t('log.sensesError', { error: errText(rec.errorInfo) }), 'err');
+      rec.net = readResourceTiming(url);
+      return done({});
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  /** Meanings for this search: candidates from its Wikidata answer, then (2 or more) one extra request */
+  async function findSenses(searchId) {
     const L = state.last;
+    state.senses = [];
+    if (!L || state.sense) return;
+    const wd = L.recs.find((r) => r.src.id === 'wikidata' && r.status === 'ok');
+    const cands = wd ? window.Senses.candidates(wd.items, L.qa.raw, R) : [];
+    if (cands.length < 2) return;
+    const got = await getEntities(cands.map((c) => c.id), L.t0);
+    if (searchId !== state.searchId || state.last !== L) return;   // a newer search started meanwhile
+    L.extra = [got.rec];
+    state.senses = window.Senses.rank(cands, got.infos, R);
+    renderWaterfall(withExtra(L));
+    renderSourceTable(withExtra(L));
+  }
+
+  function renderSenses() {
+    const box = $('#senses'), card = $('#senseCard');
+    const L = state.last, lang = T.getLang();
+    card.hidden = true; card.innerHTML = '';
     if (!L || L.total == null || (!state.sense && !state.senses.length)) { box.hidden = true; box.innerHTML = ''; return; }
     box.hidden = false;
     if (state.sense) {
+      const m = state.sense.m;
+      const name = (m && window.Senses.nameIn(m, lang)) || state.sense.name;
       box.innerHTML = `<span class="sense-label">${esc(t('senses.active'))}</span>
-        <span class="sense-on">${esc(state.sense.name)}<button type="button" class="sense-x" id="senseClear" aria-label="${esc(t('senses.clear', { q: state.sense.from }))}" title="${esc(t('senses.clear', { q: state.sense.from }))}">${ICON.x}</button></span>`;
+        <span class="sense-on">${esc(name)}<button type="button" class="sense-x" id="senseClear" aria-label="${esc(t('senses.clear', { q: state.sense.from }))}" title="${esc(t('senses.clear', { q: state.sense.from }))}">${ICON.x}</button></span>`;
+      // Phase 3b-2: the meaning's own Wikipedia page, above the results (not scored, not counted)
+      const pg = m && window.Senses.page(m, lang);
+      if (pg) {
+        const src = SOURCES.find((x) => x.id === (pg.lang === 'tr' ? 'wiki-tr' : 'wiki-en'));
+        card.innerHTML = `<div class="sc-label">${esc(t('senses.mainPage'))}<span class="r-dot" aria-hidden="true">·</span><i class="sw" style="background:${src.color}"></i>${esc(src.name)}</div>
+          <a class="sc-title" href="${esc(pg.url)}" target="_blank" rel="noopener noreferrer">${esc(pg.title)}</a>
+          ${window.Senses.descIn(m, lang) ? `<p class="sc-desc">${esc(window.Senses.descIn(m, lang))}</p>` : ''}`;
+        card.hidden = false;
+      }
       return;
     }
-    box.innerHTML = `<span class="sense-label">${esc(t('senses.ask'))}</span>` + state.senses.map((s, i) =>
-      `${i ? '<span class="sense-dot" aria-hidden="true">·</span>' : ''}<button type="button" class="sense-btn" data-sense="${i}" title="${esc(s.desc)}">${esc(s.name)}</button>`).join('');
+    box.innerHTML = `<span class="sense-label">${esc(t('senses.ask'))}</span>` + state.senses.map((m, i) =>
+      `${i ? '<span class="sense-dot" aria-hidden="true">·</span>' : ''}<button type="button" class="sense-btn" data-sense="${i}" title="${esc(window.Senses.descIn(m, lang))}">${esc(window.Senses.nameIn(m, lang))}</button>`).join('');
   }
   $('#senses').addEventListener('click', (e) => {
     if (state.busy) return;
@@ -713,13 +840,13 @@
     }
     const b = e.target.closest('.sense-btn');
     if (!b || !L) return;
-    const s = state.senses[+b.dataset.sense];
-    if (!s) return;
-    const from = L.qa.raw;
-    const q = window.Senses.refine(from, s.name, R);
-    log(t('log.sense', { name: s.name, q }), 'dim');
+    const m = state.senses[+b.dataset.sense];
+    if (!m) return;
+    const from = L.qa.raw, name = window.Senses.nameIn(m, T.getLang());
+    const q = window.Senses.refine(from, name, R);
+    log(t('log.sense', { name, q }), 'dim');
     $('#q').value = q; syncClear();
-    search(q, { sense: { from, name: s.name } });
+    search(q, { sense: { from, name, id: m.id, m } });
   });
 
   function renderInsights() {
@@ -883,6 +1010,7 @@
   }
 
   function rowHtml(r) {
+    if (r.extra) return extraRowHtml(r);   // Phase 3b-2
     if (state.retryPending && state.retryPending.has(r.src.id)) return pendingInner(r.src);   // being retried
     const n = r.items.length;
     const avg = n ? r.items.reduce((a, b) => a + b.score, 0) / n : null;
@@ -908,6 +1036,26 @@
         ${cell('src.avgScore', avg == null ? '—' : avg.toFixed(0))}
         ${cell('src.relevant', pct(rel))}
         ${r.serverMs != null ? cell('src.server', esc(t('unit.ms', { v: r.serverMs }))) : ''}
+      </div>`;
+  }
+
+  /** Phase 3b-2: the extra request for "Did you mean?": not a source, no results, not scored or counted */
+  function extraRowHtml(r) {
+    const cell = (key, value) => `<div>${esc(t(key))}<b>${value}</b></div>`;
+    return `
+      <div class="src-top">
+        <i class="sw" style="background:${r.src.color}"></i>
+        <span class="src-name">${esc(r.src.name)}<small>${esc(r.src.host)}</small></span>
+        <span class="src-time">${ms(r.end - r.start)}</span>
+        ${statusBadge(r)}
+      </div>
+      <div class="src-note">${esc(t('extra.note'))}${r.cached ? ' ' + esc(t('src.cachedNote', { age: cacheAge(r.cachedAt) })) : ''}</div>
+      ${r.errorInfo ? `<div class="err-text">${esc(errText(r.errorInfo))}</div>` : ''}
+      <div class="src-grid">
+        ${cell('src.http', r.http ?? '—')}
+        ${cell('src.firstByte', r.headersAt ? ms(r.headersAt - r.start) : '—')}
+        ${cell('src.size', kb(r.bytes))}
+        ${cell('extra.records', r.count ?? 0)}
       </div>`;
   }
 
@@ -1362,7 +1510,7 @@
     Object.assign(L, { unique: c.unique, removed: c.removed, relevant: c.relevant });
     $('#tooltip').hidden = true;
     renderResults();
-    renderSourceTable(L.recs);
+    renderSourceTable(withExtra(L));
     renderKpis();
     renderResultStats();
     renderInsights();
@@ -1526,8 +1674,8 @@
     } else if (state.last && state.last.total != null) {
       $('#tooltip').hidden = true;
       renderResults();
-      renderWaterfall(state.last.recs);
-      renderSourceTable(state.last.recs);
+      renderWaterfall(withExtra(state.last));
+      renderSourceTable(withExtra(state.last));
       renderKpis();
       renderPipeline();
       renderResultStats();

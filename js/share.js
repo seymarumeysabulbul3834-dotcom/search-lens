@@ -28,20 +28,21 @@
 
   /**
    * Phase 3b: a search narrowed to one meaning also keeps the original search
-   * and the meaning:  ?q=apple+meyve&from=apple&sense=meyve
+   * and the meaning:  ?q=apple+meyve&from=apple&sense=meyve&sid=Q89 (Phase 3b-2: sid = its Wikidata id)
    * "?..." → { from, name }, or null when it is an ordinary search.
    */
   function readSense(search) {
     try {
       const p = new URLSearchParams(search || '');
       const from = (p.get('from') || '').trim().slice(0, MAX), name = (p.get('sense') || '').trim().slice(0, 100);
-      return from && name && p.get('q') ? { from, name } : null;
+      const id = /^Q\d{1,12}$/.test(p.get('sid') || '') ? p.get('sid') : '';   // Phase 3b-2: the meaning's Wikidata id
+      return from && name && p.get('q') ? (id ? { from, name, id } : { from, name }) : null;
     } catch (e) { return null; }
   }
 
   /**
    * The same address with ?q set to the query (or removed when the query is empty).
-   * sense ({ from, name }) adds &from=…&sense=…; without it they are removed.
+   * sense ({ from, name, id }) adds &from=…&sense=…&sid=…; without it they are removed.
    * Other parameters and the #hash stay. null when the address cannot be read.
    */
   function withQuery(href, q, sense) {
@@ -52,7 +53,8 @@
       if (q && sense && sense.from && sense.name) {
         u.searchParams.set('from', String(sense.from).slice(0, MAX));
         u.searchParams.set('sense', String(sense.name).slice(0, 100));
-      } else { u.searchParams.delete('from'); u.searchParams.delete('sense'); }
+        if (/^Q\d{1,12}$/.test(sense.id || '')) u.searchParams.set('sid', sense.id); else u.searchParams.delete('sid');
+      } else { u.searchParams.delete('from'); u.searchParams.delete('sense'); u.searchParams.delete('sid'); }
       return u.toString();
     } catch (e) { return null; }
   }

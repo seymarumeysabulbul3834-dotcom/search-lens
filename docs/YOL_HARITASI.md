@@ -156,6 +156,15 @@ Her aşama ancak bunlar yapıldıktan sonra kapanır:
 - ✅ Gerçek internette 10 arama (Türkçe arayüz): satır çıktı → apple, mercury, python, java, jaguar; çıkmadı → Turing machine, yapay zeka, yüz, kristal, linux kernel. İyi: "jaguar car company", "jaguar supercomputer", "python reptiles", "python programlama dili", "mercury record label", "mercury automobile marque" (doğru kayıt 1. sırada). Zayıf: Türkçe anlam kelimeleri İngilizce kaynaklarla eşleşmiyor ("apple meyve" ilk 5'te elma yok, "mercury gezegen" ilk 5'te Merkür yok). Gereksiz anlamlar: python → "dragon", java → "software products" ve "insects". Eksik: "yüz" (sayı, yüzmek; Wikidata'nın ilk 10 kaydında yok)
 - ✅ 11 yeni test, toplam 219 test; dokunma testine anlam satırı eklendi (bir anlam, geri / ileri, ✕; 215 kontrol); düzen testine iki durum eklendi (satır ve seçili anlam; 18 durum, 756 ekran)
 
+### 3b-2: Anlamların bilinirliği, ana sayfası ve iki dilde arama ✅
+- ✅ Satır çıkacaksa tek ek istek: Wikidata `wbgetentities` (adayların kimlikleri, labels | descriptions | sitelinks, tr | en)
+- ✅ Bilinirlik = Wikipedia sitelink sayısı. 10'dan az veya en bilinenin %20'sinden az olan elenir; kalanlar bilinirliğe göre sıralanır; aynı adlı canlı grupları tek anlam; en az 2 anlam yoksa satır yok. Eşik gerçek verilerle seçildi ve `docs/PROJE_ACIKLAMASI.md`'de yazılı
+- ✅ Anlam adları: Türkçe arayüzde Türkçe açıklama varsa o, yoksa İngilizce
+- ✅ Anlama dokununca: sonuçların üstünde sade "Bu anlamın ana sayfası" kartı (arayüz dilindeki Wikipedia, yoksa öbürü); Wikipedia (TR) Türkçe kelimeyle, İngilizce kaynaklar İngilizce kelimeyle aranır; her sonuç kendi kaynağının sorgusuyla puanlanır (puanlama dosyaları değişmedi). Adreste anlamın kimliği (`sid`); link ve geri düğmesiyle de çalışır
+- ✅ Ek istek önbelleğe girer; Perde arkası'nda Kaynaklar, Zaman Çizelgesi ve Sistem Günlüğü'nde ayrı satır olarak görünür; puanlamaya ve 8 kaynağın sayımına girmez
+- ✅ Gerçek internette 10 arama, önce → sonra: mercury "record label · gezegen · automobile marque · kimyasal element" → "gezegen · kimyasal element · Roman god"; java 4 anlam → "Endonezya adası · programlama dili"; jaguar 3 → "kedi türü · car company"; apple 3 → "meyve · teknoloji şirketi" (Apple Records elendi); python "programlama dili · reptiles · dragon" (değişmedi). "mercury gezegen" ilk 5'te Merkür yoktu → 1. sırada Mercury (planet) + Merkür kartı; "apple meyve" elma yoktu → Elma kartı ve elma meyvesi üzerine makaleler. Hâlâ zayıf: İngilizce kalan anlam adları (reptiles, dragon, Roman god, car company), python → dragon sonuçları, "yüz"ün eksik anlamları
+- ✅ 9 yeni test, toplam 228 test (eski 5 test yeni kurala göre yeniden yazıldı); dokunma testine ana sayfa kartı, ek istek satırı ve anlamlı paylaşılan link eklendi (230 kontrol); düzen testine Kaynaklar'da ek istek durumu eklendi (19 durum, 798 ekran)
+
 ### Sıradakiler
 - ⬜ Fareyle üstüne gelince önizleme
 

@@ -15,10 +15,10 @@ Nasıl kullanılır:
 
 | # | Adım | Beklenen |
 |---|---|---|
-| [ ] 0.1 | `tests/index.html` dosyasına çift tıkla | Üstte yeşil bir kutu: "Tüm testler geçti (219/219)" |
+| [ ] 0.1 | `tests/index.html` dosyasına çift tıkla | Üstte yeşil bir kutu: "Tüm testler geçti (228/228)" |
 | [ ] 0.2 | Kırmızı test var mı bak | Hiç kırmızı (✗) satır yok |
-| [ ] 0.3 | Terminalde `python tests/dokunma-testi.py` çalıştır (Python 3 ve Google Chrome gerekir) | Son satır "215/215 checks passed". Telefon gibi dokunarak ⋯, "Perde arkası", "Filtrele", "Diğer ▾", puan, 👍 / 👎 ve "Bunu mu kastettin?" satırını (bir anlam, geri / ileri, ✕) dener; her birinin açıldığını, en az 44×44 piksel olduğunu (veya 44 piksellik dokunma alanı olduğunu) ve üstünü başka bir katmanın örtmediğini kontrol eder |
-| [ ] 0.4 | Terminalde `python tests/duzen-testi.py` çalıştır (Python 3 ve Google Chrome gerekir, internet gerekmez; yaklaşık 8 dakika) | Son satır "756/756 screens passed". Sayfayı 320–1920 piksel arası 21 genişlikte, Türkçe + koyu ve İngilizce + açık temada, 18 durumda (ana sayfa, sonuçlar, puan açıklaması, BM25, çekmece sekmeleri, işaretli Değerlendirme sekmesi, sabit paneller, menüler, ayarlar, hata veren kaynak, bildirimler, "Bunu mu kastettin?" satırı, seçili anlam) açar; yana taşma, üst üste binme ve yazı kontrastını (en az 4,5:1) kontrol eder |
+| [ ] 0.3 | Terminalde `python tests/dokunma-testi.py` çalıştır (Python 3 ve Google Chrome gerekir) | Son satır "230/230 checks passed". Telefon gibi dokunarak ⋯, "Perde arkası", "Filtrele", "Diğer ▾", puan, 👍 / 👎 ve "Bunu mu kastettin?" satırını (bir anlam, ana sayfa kartı, geri / ileri, ✕, anlamlı paylaşılan link) dener; her birinin açıldığını, en az 44×44 piksel olduğunu (veya 44 piksellik dokunma alanı olduğunu) ve üstünü başka bir katmanın örtmediğini kontrol eder |
+| [ ] 0.4 | Terminalde `python tests/duzen-testi.py` çalıştır (Python 3 ve Google Chrome gerekir, internet gerekmez; yaklaşık 8 dakika) | Son satır "798/798 screens passed". Sayfayı 320–1920 piksel arası 21 genişlikte, Türkçe + koyu ve İngilizce + açık temada, 19 durumda (ana sayfa, sonuçlar, puan açıklaması, BM25, çekmece sekmeleri, işaretli Değerlendirme sekmesi, sabit paneller, menüler, ayarlar, hata veren kaynak, bildirimler, "Bunu mu kastettin?" satırı, ana sayfa kartıyla seçili anlam, Kaynaklar'daki ek istek) açar; yana taşma, üst üste binme ve yazı kontrastını (en az 4,5:1) kontrol eder |
 
 Kırmızı satır varsa: o satırın adı hangi davranışın değiştiğini söyler. Bilerek yapılmış bir değişiklik mi, yoksa yanlışlıkla bozulan bir şey mi, karar ver.
 
@@ -302,15 +302,29 @@ Bu maddeler canlı sitede (https) denenir; `index.html`'e çift tıklayarak (`fi
 
 | # | Adım | Beklenen |
 |---|---|---|
-| [ ] 21.1 | Türkçe arayüzde `apple` ara | Özet satırının altında küçük, soluk tek satır: "Bunu mu kastettin? teknoloji şirketi · meyve · record label" |
+| [ ] 21.1 | Türkçe arayüzde `apple` ara | Özet satırının altında küçük, soluk tek satır: "Bunu mu kastettin? meyve · teknoloji şirketi" (3b-2'den beri en bilinen önce) |
 | [ ] 21.2 | `Turing machine`, `yapay zeka`, `linux kernel` ara | Bu satır çıkmaz (tek açık anlam) |
-| [ ] 21.3 | `apple` aramasında **meyve**'ye bas | Yeni arama "apple meyve"; üstte "Anlam: meyve ✕"; adres `?q=apple+meyve&from=apple&sense=meyve` |
+| [ ] 21.3 | `apple` aramasında **meyve**'ye bas | Yeni arama "apple meyve"; üstte "Anlam: meyve ✕"; adres `?q=apple+meyve&from=apple&sense=meyve&sid=Q89` |
 | [ ] 21.4 | Tarayıcının geri düğmesi, sonra ileri | Geri: "apple" ve anlam satırı; ileri: yine "Anlam: meyve ✕" |
 | [ ] 21.5 | ✕'e bas | "apple" aramasına döner, adreste `from` / `sense` kalmaz |
 | [ ] 21.6 | "Linki kopyala" (anlam seçiliyken), linki yeni sekmede aç | Aynı arama ve "Anlam: meyve ✕" açılır |
 | [ ] 21.7 | Dili İngilizce yap | "Did you mean?" / "Meaning:"; anlamlar Wikidata'nın İngilizce açıklamalarından |
 | [ ] 21.8 | Telefonda (320 px) `mercury` ara | Satır alta kayar, yana taşmaz; anlamlara ve ✕'e parmakla rahat basılır |
 | [ ] 21.9 | Bir anlam seçip Filtrele → Puanlama'yı değiştir | Puanlar eskisi gibi hesaplanır; anlam yalnızca aramaya eklenen kelimelerdir |
+
+## 22. Anlamların bilinirliği ve ana sayfası, Aşama 3b-2
+
+| # | Adım | Beklenen |
+|---|---|---|
+| [ ] 22.1 | Türkçe arayüzde `mercury` ara | "Bunu mu kastettin? gezegen · kimyasal element · Roman god"; en bilinen önce, plak şirketi ve otomobil markası yok (az bilinen) |
+| [ ] 22.2 | Perde arkası → Kaynaklar ve Zaman Çizelgesi | 8 kaynağın altında ayrı bir satır: "Wikidata · anlamlar" (ek istek, "puanlanmaz, sayılmaz"); Genel Bakış'ta hâlâ "8/8" |
+| [ ] 22.3 | Sistem Günlüğü | "Anlamlar için ek istek → www.wikidata.org (… kayıt; puanlanmaz, kaynak sayısına girmez)" ve "Anlamlar ← HTTP 200 …" |
+| [ ] 22.4 | **gezegen**'e bas | Sonuçların üstünde sade kart: "Bu anlamın ana sayfası · Wikipedia (TR)", **Merkür**; günlükte "Daraltılmış arama: İngilizce kaynaklar “mercury planet”, Türkçe kaynaklar “mercury gezegen”" |
+| [ ] 22.5 | Kartın başlığına bas | tr.wikipedia.org'da Merkür sayfası yeni sekmede açılır |
+| [ ] 22.6 | Dili İngilizce yap | Kart "Main page for this meaning · Wikipedia (EN)", Mercury (planet); anlam adı "planet" |
+| [ ] 22.7 | Linki kopyala, yeni sekmede aç | Aynı daraltılmış arama ve kart; Kaynaklar'da ek istek satırı (bu kez yalnız o anlamın kaydı) |
+| [ ] 22.8 | 10 dakika içinde aynı `mercury` aramasını tekrar yap | Ek istek satırında "önbellek"; ağ isteği yapılmaz |
+| [ ] 22.9 | `Turing machine` ara | Satır yok, ek istek de yok (Kaynaklar'da 8 satır) |
 
 ## Sonraki aşamalarda eklenecek maddeler
 
