@@ -137,7 +137,7 @@ Her aşama ancak bunlar yapıldıktan sonra kapanır:
 
 **2e ve 2f, v1.3 olarak yayınlandı; Aşama 2 kapandı:** `main` dalına fast-forward ile birleştirildi, `v1.3` sürüm etiketi verildi ("SearchLens v1.3: Türkçe Wikidata, BM25 seçeneği, telefona yüklenebilir uygulama"). 197 otomatik test, dokunma testi (110 kontrol) ve düzen testi (630 ekran) `main` üzerinde de geçiyor. Service worker sürümü: `2026-12-10`. Lighthouse ölçümü ve elle kontrol açık madde olarak kaldı.
 
-## Aşama 3: Akıllı arama ⏳
+## Aşama 3: Akıllı arama ✅
 
 ### 3a: 👍 / 👎 ile gerçek isabet ✅
 - ✅ Her sonuçta puanın yanında küçük 👍 (ilgili) / 👎 (ilgisiz) düğmeleri: çizgi simge, soluk gri; seçilince vurgu rengi; tekrar basınca işaret kalkar. Masaüstünde sonucun üstüne gelince / odaklanınca belirginleşir; telefonda her zaman görünür, dokunma alanı 44 piksel
@@ -175,8 +175,11 @@ Her aşama ancak bunlar yapıldıktan sonra kapanır:
 - ✅ 10 yeni test, toplam 239 test; dokunma testine "Önizle" düğmesi eklendi (275 kontrol); düzen testine önizleme durumu eklendi (20 durum, 840 ekran)
 - ✅ Test düzeltmesi: uçtan uca "e2e2d" denemesi bazen 33/34 veriyordu. Sebep testteydi (sabit süreli gecikme yavaş makinede yetişmiyordu; açılış araması bitmeden "Yeniden ara"ya basılıyordu); test, kaynakları elle bırakan ve durumları bekleyen hâle getirildi, uygulama kodu değişmedi
 
-### Sıradakiler
-- ⬜ (Aşama 3 için yeni madde onayla eklenecek)
+### Aşama 3'ün kapanışı
+- ✅ Uçtan uca testler projeye taşındı (`tests/e2e/`, 7 dosya, 171 kontrol, internetsiz); `tests/hepsini-calistir.py` bütün testleri tek komutla çalıştırıp tek özet verir
+- ⬜ Elle kontrol (KONTROL_LISTESI 20–23, özellikle gerçek telefonda 👍 / 👎, "Bunu mu kastettin?" ve "Önizle")
+
+**3a, 3b, 3b-2 ve 3c, v1.4 olarak yayınlandı; Aşama 3 kapandı:** `main` dalına fast-forward ile birleştirildi, `v1.4` sürüm etiketi verildi ("SearchLens v1.4: gerçek isabet, Bunu mu kastettin?, önizleme"). `main` üzerinde `tests/hepsini-calistir.py`: 10/10 test dosyası geçti (239 birim testi, dokunma testi 275 kontrol, düzen testi 840 ekran, uçtan uca 171 kontrol). Service worker sürümü: `2026-12-10-v1.4` (v1.3'teki telefonlarda "Yeni sürüm hazır" çıkar). Elle kontrol açık madde olarak kaldı.
 
 ## Aşama 4: Ölçüm laboratuvarı ⬜
 - ⬜ Aynı aramayı 5 kez çalıştırıp ortalama ve standart sapma
