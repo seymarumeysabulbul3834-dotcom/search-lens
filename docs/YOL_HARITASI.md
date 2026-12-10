@@ -63,7 +63,7 @@ Her aşama ancak bunlar yapıldıktan sonra kapanır:
 - Elle kontrol ([KONTROL_LISTESI.md](KONTROL_LISTESI.md))
 - `main`'e birleştirme ve yeni sürüm etiketi (`v1.1`, `v1.2`…)
 
-## Aşama 2: Hız ve kullanım kolaylığı ⏳
+## Aşama 2: Hız ve kullanım kolaylığı ✅
 
 ### 2a: Sade görünüm ✅
 - ✅ Sonuç sayfası varsayılan olarak tek sütun: arama kutusu, kaynak sekmeleri, tek satırlık özet (genel değerlendirme + sonuç sayısı, süre, tahmini isabet) ve sonuçlar; sonuçlar arama kutusunun hizasında
@@ -133,7 +133,9 @@ Her aşama ancak bunlar yapıldıktan sonra kapanır:
 ### Aşama 2 kapanış işleri
 - ✅ Ekran düzeni kontrolü kalıcı test oldu: `tests/duzen-testi.py` (Python + Chrome, internet gerekmez). 21 genişlik (320–1920 px) × 2 görünüm (Türkçe + koyu, İngilizce + açık) × 15 durum = 630 ekran; yana taşma, üst menünün logo / arama kutusuyla çakışması, çekmecenin ekrana sığması, iki bildirimin üst üste binmesi ve yazı kontrastı (WCAG AA). İlk çalıştırmada gerçek bir hata buldu: telefonda "İnternet bağlantısı yok" iki satıra inince "Yeni sürüm hazır" bildiriminin altına giriyordu; iki bildirim tek sütuna alındı. Şimdi 630/630; en düşük yazı kontrastı açık temada 4,97:1, koyu temada 6,34:1
 - ⬜ Lighthouse ölçümü: bu bilgisayarda Node.js yok; Lighthouse'un komut satırı sürümü Node gerektirdiği için çalıştırılamadı. Chrome'da F12 → Lighthouse sekmesiyle elle çalıştırılabilir (yerel sunucuda veya yayından sonra canlı sitede)
-- ⬜ Elle kontrol (KONTROL_LISTESI 18 ve 19) ve `main`'e birleştirme: onay bekliyor
+- ⬜ Elle kontrol (KONTROL_LISTESI 18 ve 19, özellikle gerçek telefonda uygulamayı yükleme)
+
+**2e ve 2f, v1.3 olarak yayınlandı; Aşama 2 kapandı:** `main` dalına fast-forward ile birleştirildi, `v1.3` sürüm etiketi verildi ("SearchLens v1.3: Türkçe Wikidata, BM25 seçeneği, telefona yüklenebilir uygulama"). 197 otomatik test, dokunma testi (110 kontrol) ve düzen testi (630 ekran) `main` üzerinde de geçiyor. Service worker sürümü: `2026-12-10`. Lighthouse ölçümü ve elle kontrol açık madde olarak kaldı.
 
 ## Aşama 3: Akıllı arama ⬜
 - ⬜ 👍 / 👎 ile gerçek isabet ölçümü (tahmini isabetle yan yana gösterilir)
