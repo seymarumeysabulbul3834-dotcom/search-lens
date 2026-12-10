@@ -15,10 +15,10 @@ Nasıl kullanılır:
 
 | # | Adım | Beklenen |
 |---|---|---|
-| [ ] 0.1 | `tests/index.html` dosyasına çift tıkla | Üstte yeşil bir kutu: "Tüm testler geçti (197/197)" |
+| [ ] 0.1 | `tests/index.html` dosyasına çift tıkla | Üstte yeşil bir kutu: "Tüm testler geçti (208/208)" |
 | [ ] 0.2 | Kırmızı test var mı bak | Hiç kırmızı (✗) satır yok |
-| [ ] 0.3 | Terminalde `python tests/dokunma-testi.py` çalıştır (Python 3 ve Google Chrome gerekir) | Son satır "110/110 checks passed". Telefon gibi dokunarak ⋯, "Perde arkası", "Filtrele", "Diğer ▾" ve puan düğmelerini dener; her birinin açıldığını, en az 44×44 piksel olduğunu ve üstünü başka bir katmanın örtmediğini kontrol eder |
-| [ ] 0.4 | Terminalde `python tests/duzen-testi.py` çalıştır (Python 3 ve Google Chrome gerekir, internet gerekmez; yaklaşık 6 dakika) | Son satır "630/630 screens passed". Sayfayı 320–1920 piksel arası 21 genişlikte, Türkçe + koyu ve İngilizce + açık temada, 15 durumda (ana sayfa, sonuçlar, puan açıklaması, BM25, çekmece sekmeleri, sabit paneller, menüler, ayarlar, hata veren kaynak, bildirimler) açar; yana taşma, üst üste binme ve yazı kontrastını (en az 4,5:1) kontrol eder |
+| [ ] 0.3 | Terminalde `python tests/dokunma-testi.py` çalıştır (Python 3 ve Google Chrome gerekir) | Son satır "155/155 checks passed". Telefon gibi dokunarak ⋯, "Perde arkası", "Filtrele", "Diğer ▾", puan ve 👍 / 👎 düğmelerini dener; her birinin açıldığını, en az 44×44 piksel olduğunu (veya 44 piksellik dokunma alanı olduğunu) ve üstünü başka bir katmanın örtmediğini kontrol eder |
+| [ ] 0.4 | Terminalde `python tests/duzen-testi.py` çalıştır (Python 3 ve Google Chrome gerekir, internet gerekmez; yaklaşık 7 dakika) | Son satır "672/672 screens passed". Sayfayı 320–1920 piksel arası 21 genişlikte, Türkçe + koyu ve İngilizce + açık temada, 16 durumda (ana sayfa, sonuçlar, puan açıklaması, BM25, çekmece sekmeleri, işaretli Değerlendirme sekmesi, sabit paneller, menüler, ayarlar, hata veren kaynak, bildirimler) açar; yana taşma, üst üste binme ve yazı kontrastını (en az 4,5:1) kontrol eder |
 
 Kırmızı satır varsa: o satırın adı hangi davranışın değiştiğini söyler. Bilerek yapılmış bir değişiklik mi, yoksa yanlışlıkla bozulan bir şey mi, karar ver.
 
@@ -282,6 +282,21 @@ Bu maddeler canlı sitede (https) denenir; `index.html`'e çift tıklayarak (`fi
 | [ ] 19.6 | İnterneti aç | Mesaj kaybolur; arama normal çalışır |
 | [ ] 19.7 | `index.html`'e çift tıklayarak aç, F12 → Console | Service worker ile ilgili kırmızı hata yok |
 | [ ] 19.8 | Yeni bir sürüm yayınlandıktan sonra siteyi aç (veya sekmeye geri dön) | Altta "Yeni sürüm hazır · Yenile"; "Yenile"ye basınca sayfa bir kez yenilenir, bildirim kaybolur |
+
+## 20. Gerçek isabet: 👍 / 👎, Aşama 3a
+
+| # | Adım | Beklenen |
+|---|---|---|
+| [ ] 20.1 | Masaüstünde bir arama yap | Her sonucun puanının yanında soluk gri 👍 ve 👎 simgeleri (emoji değil, çizgi simge); fareyle sonucun üstüne gelince belirginleşir |
+| [ ] 20.2 | Telefonda (360 px) aynı arama | Simgeler her zaman görünür, küçük; parmakla rahat basılır |
+| [ ] 20.3 | Bir sonuçta 👍'ye bas | Simge vurgu rengine döner; puanlar ve sıra değişmez |
+| [ ] 20.4 | Aynı 👍'ye tekrar bas | İşaret kalkar |
+| [ ] 20.5 | "Ayrıntılar"ı aç (hiç işaret yokken, sonra işaretleyince) | Önce "Sonuçları 👍/👎 ile işaretleyerek gerçek isabeti ölç."; işaretleyince "Tahmini isabet %… · Gerçek isabet %… (N işaretli sonuçtan) · Puanlamanın sana uyumu: Klasik %… · BM25 %…" |
+| [ ] 20.6 | Perde arkası → **Değerlendirme** | "Bu arama", "Bütün işaretli aramalar" (her biri için Klasik ve BM25'in 2 × 2 tablosu: Puan ≥ 50 / < 50 × Sen: ilgili / ilgisiz), işaretli aramaların listesi |
+| [ ] 20.7 | Sayfayı yenile, aynı aramayı yap (büyük/küçük harf farkıyla da) | İşaretler yerinde |
+| [ ] 20.8 | Filtrele → Puanlama: BM25 | İşaretler yerinde; Değerlendirme'deki sayılar değişmez (iki yöntem her zaman hesaplanır) |
+| [ ] 20.9 | Dili İngilizce yap | Değerlendirme sekmesi ve düğme adları İngilizce ("Relevant", "Not relevant", "Evaluation") |
+| [ ] 20.10 | **İşaretleri temizle** → önce İptal, sonra Tamam | İptal: hiçbir şey silinmez. Tamam: bütün işaretler silinir, simgeler normale döner |
 
 ## Sonraki aşamalarda eklenecek maddeler
 

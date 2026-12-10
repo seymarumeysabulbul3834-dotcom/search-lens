@@ -1074,3 +1074,38 @@ button, summary, a, select, label { touch-action: manipulation; }
 }
 .notice-btn:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; border-radius: 4px; }
 .r-match { margin: 2px 0 0; font-size: 0.8rem; color: var(--text-2); overflow-wrap: anywhere; }
+
+/* =========================================================================
+   Phase 3a: 👍 / 👎 next to the score, and the "Evaluation" tab
+   ========================================================================= */
+.r-head > .r-title { margin-right: auto; }           /* score and the two buttons stay together on the right */
+.r-head > .judge { margin-left: -6px; }
+.judge { flex: none; display: inline-flex; gap: 2px; margin-top: 2px; transition: opacity 150ms var(--ease); }
+.jbtn {
+  position: relative; z-index: 1; display: inline-flex; align-items: center; justify-content: center;
+  width: 28px; height: 26px; padding: 0; border: 0; border-radius: 999px; background: none; color: var(--text-2); cursor: pointer;
+}
+.jbtn::before { content: ""; position: absolute; inset: -9px -8px; }   /* 28 × 26 visible, 44 × 44 to tap */
+.jbtn .icon { width: 15px; height: 15px; }
+.jbtn.down .icon { transform: scale(1, -1); }
+.jbtn:hover { color: var(--text); background: var(--surface-2); }
+.jbtn.on { color: var(--plum); background: var(--plum-tint); }
+.jbtn:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+/* Desktop: faint until the result is under the mouse or has focus; a marked result keeps them clear */
+@media (hover: hover) {
+  .judge:not(.marked) { opacity: 0.4; }
+  .result:hover .judge, .result:focus-within .judge { opacity: 1; }
+}
+
+.judge-block { margin: 0 0 18px; }
+.judge-sub { margin: 0 0 6px; font-size: 0.86rem; font-weight: 600; color: var(--text); }   /* no capitals: it can hold the query */
+.judge-line { margin: 0 0 10px; font-size: 0.86rem; }
+.judge-tables { display: flex; flex-wrap: wrap; gap: 12px 20px; }
+.conf { border-collapse: collapse; font-size: 0.8rem; }
+.conf caption { text-align: left; font-weight: 600; padding-bottom: 4px; color: var(--text); }
+.conf th, .conf td { padding: 4px 8px; border: 1px solid var(--border); text-align: center; }
+.conf th { font-weight: 500; color: var(--text-2); }
+.conf thead th:first-child { border: 0; }
+.conf td { font-family: var(--mono); min-width: 40px; }
+.conf td.ok { color: var(--text); background: var(--surface-2); }
+.conf td.no { color: var(--text-2); }

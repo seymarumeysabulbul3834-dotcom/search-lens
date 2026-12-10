@@ -13,7 +13,9 @@ For each button it checks that:
   3. a tap opens what it should open.
 
 Buttons: "⋯" (home and results), "Behind the scenes", "Filter", "More ▾",
-the score of the first result. Widths 320, 360 and 390 px, Turkish + light
+the score of the first result, and 👍 / 👎 of the second result (Phase 3a:
+always visible on a phone, 44 px tap area, a second tap takes the mark away,
+the scores do not change). Widths 320, 360 and 390 px, Turkish + light
 theme and English + dark theme.
 
 The page does NOT go to the internet: the sources get fixed sample answers,
@@ -243,6 +245,21 @@ def run_case(c, w, lang, theme):
     c.key('Escape', 27)
     probe_and_tap(c, 'Score of the first result', '#results .score', "document.querySelector('#results .score').getAttribute('aria-expanded') === 'true' && !document.querySelector('#results .why').hidden",
                   min_size=0, area44=True)
+
+    # Phase 3a: 👍 / 👎 on the second result
+    scores = "[...document.querySelectorAll('#results .score')].map(b => b.textContent).join(',')"
+    before = c.js(scores)
+    up, down = '#results .result:nth-child(2) .jbtn.up', '#results .result:nth-child(2) .jbtn.down'
+    c.js(f"document.querySelector({json.dumps(up)}).scrollIntoView({{ block: 'center' }})")   # the open score above can push it down
+    time.sleep(0.3)
+    check('👍 / 👎 always visible on a phone', c.js(f"getComputedStyle(document.querySelector({json.dumps(up)}).parentElement).opacity") == '1', 'faint')
+    pressed = lambda sel: f"document.querySelector({json.dumps(sel)}).getAttribute('aria-pressed') === 'true'"
+    probe_and_tap(c, '👍 of the second result', up, pressed(up), min_size=0, area44=True)
+    p = c.js(PROBE + f'({json.dumps(up)})')
+    c.tap(p['x'], p['y'])
+    check('👍: a second tap takes the mark away', c.js(f"!({pressed(up)})"), 'still marked')
+    probe_and_tap(c, '👎 of the second result', down, f"{pressed(down)} && !({pressed(up)})", min_size=0, area44=True)
+    check('👍 / 👎: the scores and their order did not change', c.js(scores) == before, 'scores changed')
 
 
 def main():

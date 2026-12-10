@@ -163,11 +163,12 @@ search-lens/
 ├── js/retry.js       ~80 satır   "Tekrar dene": hangi kaynaklar yeniden sorulur, cevapları birleştirme (saf mantık)
 ├── js/cache.js       ~105 satır  Önbellek: kaynak + sadeleştirilmiş sorgu başına cevap; 10 dakika, en çok 30 kayıt (saf mantık)
 ├── js/stream.js      ~60 satır   Geldikçe gösterme: yeni sonucun ekranda nereye gireceği, liste zıplamadan (saf mantık)
+├── js/judge.js       ~160 satır  👍 / 👎: gerçek isabet ve puanlamanın kullanıcıyla uyumu (saf mantık)
 ├── js/pwa.js         ~65 satır   Telefona yüklenebilir uygulama: service worker kaydı, "Yeni sürüm hazır" bildirimi
 ├── js/app.js         ~1275 satır Akışı yöneten ana dosya + ekrana çizim
-├── tests/index.html              Tarayıcıda çalışan otomatik testler (197 test)
-├── tests/dokunma-testi.py        Telefon dokunma testi: düğmelere parmakla dokunur gibi dener (110 kontrol)
-├── tests/duzen-testi.py          Düzen testi: 21 genişlik × 2 görünüm × 15 durum; taşma, üst üste binme, kontrast (630 ekran)
+├── tests/index.html              Tarayıcıda çalışan otomatik testler (208 test)
+├── tests/dokunma-testi.py        Telefon dokunma testi: düğmelere parmakla dokunur gibi dener (155 kontrol)
+├── tests/duzen-testi.py          Düzen testi: 21 genişlik × 2 görünüm × 16 durum; taşma, üst üste binme, kontrast (672 ekran)
 ├── manifest.json                 Uygulama bilgisi: ad, renkler, ikonlar (telefona yüklemek için)
 ├── sw.js                         Service worker: site dosyalarını internetsiz açılabilsin diye saklar
 ├── assets/icons/                 Uygulama ikonları (192, 512, maskable 512, iPhone için 180 px)
@@ -533,6 +534,14 @@ Ekran daraldıkça düzen kendini ayarlıyor (responsive tasarım):
 
 **Önbellek.** Her kaynağın başarılı cevabı "kaynak + sadeleştirilmiş sorgu" anahtarıyla (ör. `github|turing machine`) 10 dakika saklanır; en çok 30 kayıt tutulur, en eskisi silinir. Bellekte ve `sessionStorage`'da durur (sekme yenilenince kalır, yeni sekme boş başlar; tarayıcı izin vermezse yalnızca bellek). Hata veren kaynak saklanmaz, her seferinde yeniden sorulur. Saklanan şey kaynağın kendi cevabıdır (puanlamadan önceki sonuçlar); puan aynı fonksiyonla yeniden hesaplanır, bu yüzden önbellekten gelen sonuç ağdan gelenle aynı puanı alır. Önbellekten gelen kaynak Kaynaklar sekmesinde gri "önbellek" etiketiyle, Zaman Çizelgesi'nde küçük boş bir işaretle gösterilir; ağ süresi gibi sayılmaz: paralel hızlanmaya, en hızlı / en yavaş kaynağa girmez. ⋯ menüsündeki **Yeniden ara (önbelleksiz)** bütün kaynakları ağdan yeniden sorar. "Tekrar dene" ile gelen başarılı cevaplar da önbelleğe girer.
 
+### Gerçek isabet: 👍 / 👎 (Aşama 3a)
+Tahmini isabet metin eşleşmesine dayanır. Gerçek isabeti ölçmek için kullanıcı sonuçları işaretler: puanın yanındaki 👍 "ilgili", 👎 "ilgisiz" demektir; aynı düğmeye tekrar basınca işaret kalkar. İşaretler **puanı ve sırayı değiştirmez**, yalnızca ölçülür (`js/judge.js`, saf fonksiyonlar).
+- **Saklama:** `localStorage` → `al.judgments`. Anahtar: sadeleştirilmiş sorgu (ör. `turing machine`) + sonucun sadeleştirilmiş adresi. Aynı arama yeniden yapılınca işaretler yerinde durur. Her işaretle sonucun iki puanı da (Klasik ve BM25) saklanır, aynı arama tekrar yapılınca yenilenir; böylece bütün işaretli aramaların toplamı yeni arama yapmadan hesaplanır. En çok 200 arama tutulur.
+- **Gerçek isabet** = 👍 / (👍 + 👎).
+- **Puanlamanın doğruluğu:** Puanın tahmini (puan ≥ 50 → ilgili) kullanıcının kararıyla karşılaştırılır. **Doğru pozitif**: puan ilgili dedi, kullanıcı da. **Yanlış pozitif**: puan ilgili dedi, kullanıcı ilgisiz. **Yanlış negatif**: puan ilgisiz dedi, kullanıcı ilgili. **Doğru negatif**: ikisi de ilgisiz. **Uyum oranı** = (doğru pozitif + doğru negatif) / işaretli sonuç. Bu, hangi yöntem seçili olursa olsun hem Klasik hem BM25 puanıyla hesaplanır.
+- **Nerede görünür?** "Ayrıntılar"da bu arama için tek satır; Perde arkası → **Değerlendirme** sekmesinde bu arama ve bütün işaretli aramalar için iki yöntemin 2 × 2 tablosu, işaretli aramaların listesi (tıklayınca arama yeniden yapılır) ve "İşaretleri temizle" (onay sorar).
+- **Dikkat:** Yalnızca ilk sonuçları işaretlemek iki yöntemi ayırmaz; ilk sonuçların çoğu iki yöntemde de 50'nin üstündedir, bu durumda uyum oranı gerçek isabete eşit çıkar. Yöntemleri karşılaştırmak için puanı düşük sonuçları da işaretlemek gerekir.
+
 ### Telefona yüklenebilir uygulama, PWA (Aşama 2f)
 **PWA (Progressive Web App)**, bir web sitesinin telefona uygulama gibi yüklenebilmesidir: ana ekranda simgesi olur, tarayıcı çubuğu olmadan tam ekran açılır. Üç parçası var:
 - **`manifest.json`**: Uygulamanın adı, renkleri, ikonları ve nasıl açılacağı (`display: standalone`). `start_url` ve `scope` "./" olduğu için site GitHub Pages'in alt klasöründe (`/search-lens/`) de doğru çalışır. **Maskable** ikon, Android'in ikonu daire veya yuvarlak kare biçiminde kesmesine göre logoyu ortada, kenarlardan uzak tutar.
@@ -652,7 +661,7 @@ Kolaydan zora:
 - [ ] Sonuçları CSV olarak indirme düğmesi
 - [ ] Kaynak başına sonuç sayısını (10) ekrandan ayarlanabilir yapmak
 - [ ] Aynı sorguyu 5 kez çalıştırıp **ortalama ve standart sapma** göstermek (bilimsel ölçüm)
-- [ ] Kullanıcının sonuçlara 👍/👎 vermesi ve **gerçek precision** hesabı
+- [x] Kullanıcının sonuçlara 👍/👎 vermesi ve **gerçek precision** hesabı (Aşama 3a)
 - [x] BM25 gibi bilinen bir bilgi erişimi algoritmasını puanlama seçeneği olarak eklemek (Aşama 2e; bkz. bölüm 7 sonu)
 - [ ] Geçmiş aramaların sürelerini zaman içinde gösteren bir çizgi grafik
 

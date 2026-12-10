@@ -4,8 +4,9 @@ duzen-testi.py — SearchLens layout test (screen widths, overflow, overlap, con
 ====================================================================================
 Opens index.html in Chrome at 21 screen widths (320 → 1920 px), in Turkish + dark
 theme and English + light theme, in every state of the page (home, results, open
-score, BM25, drawer tabs, pinned panels, menus, settings, failed source, "no
-internet" and "new version" notices). In each one it checks that:
+score, BM25, drawer tabs, the "Evaluation" tab with 👍 / 👎 marks, pinned
+panels, menus, settings, failed source, "no internet" and "new version"
+notices). In each one it checks that:
 
   1. nothing sticks out sideways (no horizontal scroll, no element past the edge),
   2. the top-menu buttons do not overlap the logo, the search box or the status,
@@ -37,12 +38,13 @@ LOOKS = [('tr', 'dark'), ('en', 'light')]
 STATES = {
     'home':     'mode=home&hist=1',
     'results':  'mode=results',
-    'why':      'mode=results&why=1&details=1',
+    'why':      'mode=results&why=1&details=1&marks=1',
     'bm25':     'mode=results&bm25=1&why=1',
     'drawer':   'mode=results&drawer=1&tab=sources',
     'overview': 'mode=results&drawer=1&tab=overview',
     'timeline': 'mode=results&drawer=1&tab=timeline',
-    'pin':      'mode=results&pin=1',
+    'judge':    'mode=results&drawer=1&tab=judge&marks=1',
+    'pin':      'mode=results&pin=1&marks=1',
     'retry':    'mode=results&fail=1',
     'more':     'mode=results&menu=moreBtn',
     'sources':  'mode=results&menu=moreSrcBtn',
@@ -94,6 +96,7 @@ SCRIPT = r"""
     localStorage.setItem('al.lang', P.get('lang')); localStorage.setItem('al.theme', P.get('theme'));
     localStorage.setItem('al.scoring', JSON.stringify(P.get('bm25') ? 'bm25' : 'classic'));
     localStorage.setItem('al.history', JSON.stringify(P.get('hist') ? [{ time: '10:01:02', q, total: 812, unique: 79, precision: 0.68, ok: '8/8' }, { time: '09:55:10', q: 'yapay zekâ', total: 640, unique: 65, precision: 0.65, ok: '8/8' }] : []));
+    localStorage.setItem('al.judgments', '{}');
     sessionStorage.clear();
   } catch (e) {}
   addEventListener('DOMContentLoaded', () => {
@@ -163,12 +166,14 @@ SCRIPT = r"""
       overflowPx: document.documentElement.scrollWidth - W, offenders: wide.slice(0, 6), contrast: contrast(),
       drawer: d ? { open: d.classList.contains('open'), pinned: document.body.classList.contains('is-pinned'),
         fits: dr.left >= -1 && dr.right <= W + 1 && dr.top >= -1 && dr.bottom <= innerHeight + 1, left: Math.round(dr.left), right: Math.round(dr.right) } : null,
-      notices: [n1 && !n1.hidden, n2 && !n2.hidden] };
+      notices: [n1 && !n1.hidden, n2 && !n2.hidden], judgeTables: document.querySelectorAll('#tab-judge table.conf').length };
     parent.postMessage(out, '*');
   }
   addEventListener('load', () => {
     const $ = (s) => document.querySelector(s);
     const after = () => {
+      // 👍 / 👎 on the first three results (the "Evaluation" tab then has numbers and tables)
+      if (P.get('marks')) document.querySelectorAll('#results .result').forEach((li, i) => { if (i < 3) li.querySelector(i === 1 ? '.jbtn.down' : '.jbtn.up').click(); });
       if (P.get('why')) { const b = $('.score'); if (b) b.click(); }
       if (P.get('set')) $('#settings').open = true;
       if (P.get('drawer')) $('#openDrawer').click();
@@ -208,7 +213,8 @@ def problems(r):
     if r['overflowPx'] > 0: out.append(f"scrolls sideways by {r['overflowPx']} px")
     out += r['offenders']
     dr = r['drawer'] or {}
-    if r['k'] in ('drawer', 'overview', 'timeline') and not (dr.get('open') and dr.get('fits')): out.append(f'drawer does not fit: {dr}')
+    if r['k'] == 'judge' and not r.get('judgeTables'): out.append('Evaluation tab has no tables')
+    if r['k'] in ('drawer', 'overview', 'timeline', 'judge') and not (dr.get('open') and dr.get('fits')): out.append(f'drawer does not fit: {dr}')
     if r['k'] == 'pin' and r['w'] > 1080 and not (dr.get('pinned') and dr['left'] >= 0 and dr['right'] <= r['w']): out.append(f'pinned panel off screen: {dr}')
     if r['k'] == 'notices' and r['notices'] != [True, True]: out.append(f"notices not shown: {r['notices']}")
     out += ['low contrast ' + b for b in r['contrast']['bad']]

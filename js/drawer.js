@@ -20,8 +20,8 @@
 (function (global) {
   'use strict';
 
-  const TABS = ['overview', 'pipeline', 'timeline', 'sources', 'log', 'history'];
-  const SIDE_TABS = ['overview', 'pipeline', 'history'];   // go to the left column when pinned
+  const TABS = ['overview', 'pipeline', 'timeline', 'sources', 'log', 'judge', 'history'];   // Phase 3a: + Evaluation
+  const SIDE_TABS = ['overview', 'pipeline', 'judge', 'history'];   // go to the left column when pinned
   const PIN_KEY = 'al.pinPanels';
   const DETAILS_KEY = 'al.insightsDetails';                 // Search Insights details open?
   const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -37,7 +37,7 @@
     try { global.localStorage.setItem(key, String(!!value)); } catch (e) { /* storage unavailable */ }
   }
 
-  /** Tabs shown inside the drawer: all six, or only the right-column ones when pinned */
+  /** Tabs shown inside the drawer: all of them, or only the right-column ones when pinned */
   function drawerTabs(pinned) {
     return pinned ? TABS.filter((t) => SIDE_TABS.indexOf(t) < 0) : TABS.slice();
   }

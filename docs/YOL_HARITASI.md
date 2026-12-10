@@ -137,8 +137,18 @@ Her aşama ancak bunlar yapıldıktan sonra kapanır:
 
 **2e ve 2f, v1.3 olarak yayınlandı; Aşama 2 kapandı:** `main` dalına fast-forward ile birleştirildi, `v1.3` sürüm etiketi verildi ("SearchLens v1.3: Türkçe Wikidata, BM25 seçeneği, telefona yüklenebilir uygulama"). 197 otomatik test, dokunma testi (110 kontrol) ve düzen testi (630 ekran) `main` üzerinde de geçiyor. Service worker sürümü: `2026-12-10`. Lighthouse ölçümü ve elle kontrol açık madde olarak kaldı.
 
-## Aşama 3: Akıllı arama ⬜
-- ⬜ 👍 / 👎 ile gerçek isabet ölçümü (tahmini isabetle yan yana gösterilir)
+## Aşama 3: Akıllı arama ⏳
+
+### 3a: 👍 / 👎 ile gerçek isabet ✅
+- ✅ Her sonuçta puanın yanında küçük 👍 (ilgili) / 👎 (ilgisiz) düğmeleri: çizgi simge, soluk gri; seçilince vurgu rengi; tekrar basınca işaret kalkar. Masaüstünde sonucun üstüne gelince / odaklanınca belirginleşir; telefonda her zaman görünür, dokunma alanı 44 piksel
+- ✅ İşaretler `localStorage`'da (`al.judgments`; anahtar: sadeleştirilmiş sorgu + sonucun adresi); aynı arama tekrar yapılınca yerinde durur. Puanı ve sırayı değiştirmez
+- ✅ `js/judge.js` (saf): gerçek isabet = 👍 / (👍 + 👎); puanın tahmini (≥ 50) ile kullanıcının kararı: doğru / yanlış pozitif / negatif ve uyum oranı; Klasik ve BM25 için ayrı ayrı (seçili yöntemden bağımsız); bu arama ve bütün işaretli aramalar için ayrı
+- ✅ "Ayrıntılar"da: "Tahmini isabet %70 · Gerçek isabet %90 (10 işaretli sonuçtan) · Puanlamanın sana uyumu: Klasik %90 · BM25 %90"; işaret yoksa kısa ipucu
+- ✅ Perde arkası → **Değerlendirme** sekmesi: bu arama ve toplam için iki yöntemin 2 × 2 tablosu, işaretli aramaların listesi, "İşaretleri temizle" (onay sorar). Paneller sabitlenince sol sütuna geçer
+- ✅ Gerçek internette "Turing machine", ilk 10 sonuç Claude tarafından işaretlendi: 9 ilgili, 1 ilgisiz ("Turing machine gallery", Wikidata'da resim galerisi). Gerçek isabet %90, tahmini isabet %70 (bütün liste). Uyum: Klasik %90, BM25 %90. İlk 10 sonucun hepsi iki yöntemde de 50'nin üstünde olduğu için iki yöntem burada ayrışmıyor; ayrışması için düşük puanlı sonuçların da işaretlenmesi gerekir
+- ✅ 11 yeni test, toplam 208 test (mevcut iki çekmece testinde sekme sayısı 6 → 7 olarak güncellendi); dokunma testine 👍 / 👎 eklendi (155 kontrol); düzen testine işaretli Değerlendirme sekmesi eklendi (16 durum, 672 ekran)
+
+### Sıradakiler
 - ⬜ Çok anlamlı aramalarda (ör. "Apple") seçenek sunma
 - ⬜ Fareyle üstüne gelince önizleme
 

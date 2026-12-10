@@ -10,7 +10,7 @@ SearchLens is a transparent **meta-search engine**. When you type a query and pr
 - **How many milliseconds** each one took, split into waiting, download and processing time
 - **How many results** each source returned, and how many total matches it has
 - A **relevance score (0–100)** for every result, with a breakdown of how it was calculated
-- An **estimated precision** (the share of relevant results)
+- An **estimated precision** (the share of relevant results), and a **real precision** from your own 👍 / 👎 marks
 - The duration of every **pipeline stage**
 - A live **system log** in a terminal-style panel
 - **Search history**, so you can compare searches
@@ -22,10 +22,11 @@ SearchLens is a transparent **meta-search engine**. When you type a query and pr
 - **Results as they arrive**: every source's results appear as soon as it answers ("23 results · waiting for 3 sources"); the list does not jump while you read (scrolled down or a result in focus), and the full sort is done when it will not move what you look at. *Time to first result* is in the Overview
 - A short **cache** (10 minutes, at most 30 answers, kept per source): repeating a search or going back is instant. Answers from the cache are marked "cache" in Behind the scenes and are not counted as network time. **Search again (no cache)** is in the **⋯** menu
 - **Retry** for sources that failed: only the sources that gave an error or ran out of time are asked again, and their results are merged into the list (after GitHub's rate limit it waits 60 seconds and shows the seconds left)
+- **👍 / 👎 on every result**: mark a result relevant or not. The marks are remembered per search, never change the scores or the order, and give the *real precision* and how often each scoring method (Classic and BM25) guessed the same as you. **Details** shows it for the current search; **Behind the scenes → Evaluation** shows the totals, a 2 × 2 table for each method, the marked searches and **Clear marks**
 - **Installable on phones** (PWA): "Add to Home screen" gives SearchLens its own icon and a full-screen window. The site's own files are kept for offline opening (network first, so nobody is stuck on an old version); a search without internet shows a plain "No internet connection" notice, and a new release shows "New version ready · Reload"
 - Two **scoring methods** under **Filter → Scoring**: *Classic* (the default) and *BM25*, a standard information-retrieval formula. Switching re-scores the same results without a new search, and the score breakdown explains BM25 term by term. A comparison on real searches is in `docs/PUANLAMA_KARSILASTIRMA.md` (Turkish)
 
-The home page is a clean, centered search page. After a search, the results page is a single, calm column: the source tabs, a one-line summary (Strong / Mixed / Weak results, result count, time, estimated precision) and the results. Everything else (overview, processing pipeline, timeline, source report, system log, history) lives in a **Behind the scenes** drawer that slides in from the right (from the bottom on phones). **Pin panels to the sides** brings back the detailed three-column layout.
+The home page is a clean, centered search page. After a search, the results page is a single, calm column: the source tabs, a one-line summary (Strong / Mixed / Weak results, result count, time, estimated precision) and the results. Everything else (overview, processing pipeline, timeline, source report, system log, evaluation, history) lives in a **Behind the scenes** drawer that slides in from the right (from the bottom on phones). **Pin panels to the sides** brings back the detailed three-column layout.
 
 The design is calm on purpose: an off-white page, grey text and one soft accent colour (light and dark themes, every text at least 4.5:1 contrast). A result shows its source and address, title and a two-line snippet; the score is a small number that opens the score breakdown. Sort and "Relevant only" are behind **Filter**, less common sources behind **More**, and language, theme and help behind the **⋯** menu.
 
@@ -59,6 +60,7 @@ search-lens/
 ├── js/retry.js       → "Retry": which sources to ask again, merging their answers
 ├── js/cache.js       → Cache of the sources' answers (10 minutes, 30 entries, memory + sessionStorage)
 ├── js/stream.js      → Results as they arrive: where a new result goes without moving the list
+├── js/judge.js       → 👍 / 👎: real precision and how well each scoring method guessed
 ├── js/pwa.js         → Installable app: registers the service worker, "New version ready" notice
 ├── manifest.json     → App name, colours and icons (for installing on a phone)
 ├── sw.js             → Service worker: keeps the site's own files for offline opening (never the API answers)
@@ -85,11 +87,11 @@ Texts live in `js/lang/en.js` and `js/lang/tr.js`. To change a text, edit it the
 
 Open `tests/index.html` in a browser (double-click). No installation or internet connection is needed. It checks the query analysis, the relevance score, deduplication, reading the 8 sources' responses, the language system, the shareable link, the merging of retried sources, the cache and the placing of results as they arrive.
 
-Current status: **197 / 197 tests pass.**
+Current status: **208 / 208 tests pass.**
 
-Touch test for phones: `python tests/dokunma-testi.py` (needs Python 3 and Google Chrome). It opens the page as a phone (320, 360 and 390 px, touch emulation), taps "⋯", "Behind the scenes", "Filter", "More ▾" and a score with real touch events, and checks that each one opens, is at least 44 × 44 px, and is not covered by another layer. Current status: **110 / 110 checks pass.**
+Touch test for phones: `python tests/dokunma-testi.py` (needs Python 3 and Google Chrome). It opens the page as a phone (320, 360 and 390 px, touch emulation), taps "⋯", "Behind the scenes", "Filter", "More ▾", a score and 👍 / 👎 with real touch events, and checks that each one opens, is at least 44 × 44 px (or has a 44 px tap area), and is not covered by another layer. Current status: **155 / 155 checks pass.**
 
-Layout test: `python tests/duzen-testi.py` (Python 3 and Google Chrome, no internet). It opens the page at 21 widths from 320 to 1920 px, in Turkish + dark and English + light, in 15 states (home, results, open score, BM25, the drawer's tabs, pinned panels, menus, settings, a failed source, the notices) and checks that nothing sticks out sideways, the top buttons do not overlap the logo or the search box, the drawer fits, and every text has at least 4.5:1 contrast. Current status: **630 / 630 screens pass** (takes about 6 minutes).
+Layout test: `python tests/duzen-testi.py` (Python 3 and Google Chrome, no internet). It opens the page at 21 widths from 320 to 1920 px, in Turkish + dark and English + light, in 16 states (home, results, open score, BM25, the drawer's tabs, the Evaluation tab with marks, pinned panels, menus, settings, a failed source, the notices) and checks that nothing sticks out sideways, the top buttons do not overlap the logo or the search box, the drawer fits, and every text has at least 4.5:1 contrast. Current status: **672 / 672 screens pass** (takes about 7 minutes).
 
 ## Sources (free, no API key required)
 
@@ -127,7 +129,7 @@ Layout test: `python tests/duzen-testi.py` (Python 3 and Google Chrome, no inter
 
 Words with suffixes (*cat → cats*) get 0.75 credit and one-letter typos get 0.5. Turkish characters are folded (ç→c, ş→s, ı→i), so Turkish queries work as well.
 
-**Estimated precision** = share of results scoring ≥ 50. This is an **estimate**: true accuracy would require humans to label each result.
+**Estimated precision** = share of results scoring ≥ 50. This is an **estimate**: true accuracy would require humans to label each result. That is what 👍 / 👎 does: **real precision** = 👍 / (👍 + 👎) among the marked results, shown next to the estimate. Each mark is also compared with the score's guess (score ≥ 50 → relevant) for both methods: true / false positives and negatives and the agreement rate.
 
 ## Adding a new source
 

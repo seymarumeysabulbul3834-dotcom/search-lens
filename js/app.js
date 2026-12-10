@@ -39,7 +39,9 @@
     x: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>',
     clock: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
     alert: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>',
-    chev: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>'
+    chev: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>',
+    // Phase 3a: 👍 / 👎 as plain line icons (the "down" one is the same thumb, turned over in CSS)
+    thumb: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10v11"/><path d="M15 5.9 14 10h5.8a2 2 0 0 1 1.9 2.6l-2.3 8a2 2 0 0 1-1.9 1.4H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.8a2 2 0 0 0 1.8-1.1L12 2a3.1 3.1 0 0 1 3 3.9z"/></svg>'
   };
 
   // localStorage wrapper: storage may be disabled, so every call is guarded
@@ -57,6 +59,7 @@
     history: store.get('al.history', []),
     // Search Insights details open? Phase 2a: one line by default; the choice is remembered.
     insightsOpen: window.Drawer.readBool(window.Drawer.DETAILS_KEY, false),
+    judge: window.Judge.load(window.localStorage),   // Phase 3a: the user's 👍 / 👎 marks
     last: null,          // all data of the most recent search
     filter: 'all',
     busy: false,
@@ -206,8 +209,10 @@
    */
   function applyScoring(recs, qa) {
     const items = recs.flatMap((r) => r.items || []);
+    // Phase 3a: both scores are kept on every result, so 👍 / 👎 can be compared with both methods
+    const res = window.BM25.scoreAll(items, qa, R);
+    items.forEach((it, i) => { it.bm25Score = res[i].score; });
     if (state.method === 'bm25') {
-      const res = window.BM25.scoreAll(items, qa, R);
       items.forEach((it, i) => { it.score = res[i].score; it.raw = res[i].raw; it.breakdown = res[i].breakdown; it.matchedUsed = res[i].matchedUsed; it.method = 'bm25'; });
     } else {
       items.forEach((it) => { it.score = it.classicScore; delete it.raw; it.breakdown = it.classicBreakdown; it.matchedUsed = it.classicMatched; it.method = 'classic'; });
@@ -447,8 +452,10 @@
     state.last.total = total;
     renderKpis();
     renderPipeline();
+    refreshJudge();
     renderResultStats();
     renderInsights();
+    renderJudge();
     clearInterval(ticker);
     log(t('log.done', { t: ms(total), ok: okRecs.length, n: recs.length }), 'ok');
     setStatus(() => t('status.done', { t: ms(total) }), 'done');
@@ -580,8 +587,10 @@
     renderSourceTable(L.recs);
     renderKpis();
     renderPipeline();
+    refreshJudge();
     renderResultStats();
     renderInsights();
+    renderJudge();
     log(t('status.retried', { ok: okN, n: fresh.length }), okN ? 'ok' : 'err');
     setStatus(() => t('status.retried', { ok: okN, n: fresh.length }), 'done');
 
@@ -709,6 +718,13 @@
     if (ins.total) facts.push(esc(t('insights.summary', { rel: num(ins.relevant), n: ins.total, th: R.RELEVANT_THRESHOLD })) + ' ' + esc(t('insights.top', { s: ins.topScore })));
     if (ins.confirmed) facts.push(esc(t('insights.confirmed', { n: ins.confirmed })));
     facts.push(sourcesLine);
+    // Phase 3a: estimated (score ≥ 50) and real (👍 / 👎) precision of this search
+    const js = window.Judge.summary(window.Judge.marksOf(state.judge, L.qa.normalized));
+    const est = L.unique.length ? L.relevant / L.unique.length : null;
+    facts.push(js.precision.n
+      ? esc(t('judge.insLine', { est: pct(est), real: pct(js.precision.value), n: js.precision.n })) + ' · ' +
+        esc(t('judge.insAgree', { c: pct(js.classic.agree), b: pct(js.bm25.agree) }))
+      : `<span class="muted">${esc(t('judge.hint'))}</span>`);
 
     body.innerHTML = `
       <ul class="ins-facts">${facts.map((f) => `<li>${f}</li>`).join('')}</ul>
@@ -1042,7 +1058,92 @@
   }
 
   /** What a card shows: when this changes, the card is drawn again */
-  const cardSig = (x) => [x.score, x.method, x.sourceId, (x.alsoIn || []).join(','), T.getLang()].join('|');
+  const cardSig = (x) => [x.score, x.method, x.sourceId, (x.alsoIn || []).join(','), T.getLang(), markOf(x)].join('|');
+
+  // ---------- Phase 3a: 👍 / 👎 (js/judge.js) ----------
+  /** The user's mark on a result in this search: 1, -1 or 0 */
+  const markOf = (x) => (state.last ? window.Judge.get(state.judge, state.last.qa.normalized, keyOf(x)) : 0);
+  function judgeButtons(x) {
+    const m = markOf(x);
+    const btn = (vote, cls, key) => `<button type="button" class="jbtn ${cls}${m === vote ? ' on' : ''}" data-vote="${vote}" aria-pressed="${m === vote}" aria-label="${esc(t(key))}" title="${esc(t(key))}">${ICON.thumb}</button>`;
+    return `<span class="judge${m ? ' marked' : ''}" role="group" aria-label="${esc(t('judge.group'))}">${btn(1, 'up', 'judge.up')}${btn(-1, 'down', 'judge.down')}</span>`;
+  }
+  /** Sets / takes away a mark. The score and the order of the results do not change. */
+  function judgeResult(li, vote) {
+    const L = state.last;
+    const x = L && L.unique.find((it) => keyOf(it) === li.dataset.key);
+    if (!x) return;
+    state.judge = window.Judge.toggle(state.judge, {
+      query: L.qa.normalized, raw: L.qa.raw, url: keyOf(x), vote,
+      classic: x.classicScore, bm25: x.bm25Score, title: titleText(x), now: Date.now()
+    });
+    window.Judge.save(window.localStorage, state.judge);
+    const m = markOf(x);
+    li.querySelectorAll('.jbtn').forEach((b) => {
+      const on = +b.dataset.vote === m;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', String(on));
+    });
+    li.querySelector('.judge').classList.toggle('marked', !!m);
+    li.dataset.sig = cardSig(x);
+    log(t(m ? 'log.judged' : 'log.unjudged', { title: titleText(x), mark: m === 1 ? '+1' : '−1' }), 'dim');
+    if (L.total != null) renderInsights();
+    renderJudge();
+  }
+  /** The same search again: marked results that came back get today's two scores */
+  function refreshJudge() {
+    const L = state.last;
+    if (!L) return;
+    const next = window.Judge.refresh(state.judge, L.qa.normalized, L.unique.map((x) => ({ url: keyOf(x), classic: x.classicScore, bm25: x.bm25Score })));
+    if (next !== state.judge) { state.judge = next; window.Judge.save(window.localStorage, state.judge); }
+  }
+
+  /** "Evaluation" tab: this search, all marked searches (2 × 2 tables), the list, "Clear marks" */
+  function renderJudge() {
+    const J = window.Judge;
+    const all = J.allMarks(state.judge);
+    const L = state.last;
+    const mine = L ? J.marksOf(state.judge, L.qa.normalized) : [];
+    const searches = J.list(state.judge);
+    $('#judgeEmpty').hidden = all.length > 0;
+    $('#clearJudge').hidden = !all.length;
+    const block = (title, marks, sub) => {
+      const s = J.summary(marks);
+      return `<div class="judge-block">
+        <h3 class="judge-sub">${esc(title)}</h3>
+        <p class="judge-line">${esc(sub)}${esc(t('judge.realLine', { p: pct(s.precision.value), n: s.precision.n, up: num(s.precision.up), down: num(s.precision.down) }))}</p>
+        <div class="judge-tables">${confTable(t('scoring.classic'), s.classic)}${confTable('BM25', s.bm25)}</div>
+      </div>`;
+    };
+    let html = '';
+    if (L && L.total != null) {
+      html += mine.length ? block(t('judge.thisSearch', { q: L.qa.raw }), mine, '')
+        : `<div class="judge-block"><h3 class="judge-sub">${esc(t('judge.thisSearch', { q: L.qa.raw }))}</h3><p class="muted small">${esc(t('judge.hint'))}</p></div>`;
+    }
+    if (all.length) html += block(t('judge.allSearches'), all, t('judge.searchCount', { n: searches.length }) + ' · ');
+    if (searches.length) {
+      html += `<div class="judge-block"><h3 class="judge-sub">${esc(t('judge.listTitle'))}</h3><ul class="history judge-list">${searches.map((s, i) => `
+        <li><button type="button" data-j="${i}" title="${esc(t('history.again'))}">
+          <span class="h-q">${esc(s.q)}</span><span class="h-t">${esc(pct(s.precision.value))}</span>
+          <span class="h-m">${esc(t('judge.listLine', { n: s.precision.n, c: pct(s.classic.agree), b: pct(s.bm25.agree) }))}</span>
+        </button></li>`).join('')}</ul></div>`;
+    }
+    $('#judgeBody').innerHTML = html;
+    document.querySelectorAll('#judgeBody .judge-list button').forEach((b) => {
+      b.onclick = () => runAgain(searches[+b.dataset.j].q);
+    });
+  }
+  /** 2 × 2: the score's guess (rows) against the user (columns), and the agreement */
+  function confTable(name, c) {
+    return `<table class="conf">
+      <caption>${esc(name)} · ${esc(t('judge.agree', { p: pct(c.agree) }))}</caption>
+      <thead><tr><th scope="col"><span class="sr-only">${esc(t('judge.guess'))}</span></th><th scope="col">${esc(t('judge.userUp'))}</th><th scope="col">${esc(t('judge.userDown'))}</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">${esc(t('judge.guessUp', { th: window.Judge.THRESHOLD }))}</th><td class="ok" title="${esc(t('judge.tp'))}">${num(c.tp)}</td><td class="no" title="${esc(t('judge.fp'))}">${num(c.fp)}</td></tr>
+        <tr><th scope="row">${esc(t('judge.guessDown', { th: window.Judge.THRESHOLD }))}</th><td class="no" title="${esc(t('judge.fn'))}">${num(c.fn)}</td><td class="ok" title="${esc(t('judge.tn'))}">${num(c.tn)}</td></tr>
+      </tbody>
+    </table>`;
+  }
 
   // Phase 2b card: "Source · address" / title + small score / snippet (2 lines).
   // The info line shows on hover, on keyboard focus and when "Why N points?" is open.
@@ -1060,6 +1161,7 @@
         <div class="r-head">
           <a class="r-title" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(titleText(x))}</a>
           <button type="button" class="score ${scoreTone(x.score)}" aria-expanded="${open}" aria-controls="${id}" aria-label="${esc(t('results.why', { n: x.score }))}" title="${esc(t('results.scoreTitle'))}">${x.score}</button>
+          ${judgeButtons(x)}
         </div>
         ${R.matchedNameOf(x) ? `<p class="r-match">${esc(t('results.matchedName'))} <span${x.matchedLang ? ` lang="${esc(x.matchedLang)}"` : ''}>${esc(x.matchedName)}</span></p>` : ''}
         ${x.snippet ? `<p class="r-snippet">${highlight(snippetText(x), L.qa)}</p>` : ''}
@@ -1234,6 +1336,8 @@
 
   // The score of a result opens / closes its "Why N points?" table
   $('#results').addEventListener('click', (e) => {
+    const jb = e.target.closest('.jbtn');
+    if (jb) { judgeResult(jb.closest('.result'), +jb.dataset.vote); return; }
     const b = e.target.closest('.score');
     if (!b) return;
     const open = b.getAttribute('aria-expanded') !== 'true';
@@ -1328,6 +1432,15 @@
     renderInsights();
   });
   $('#clearHistory').addEventListener('click', () => { state.history = []; store.set('al.history', []); renderHistory(); });
+  // Phase 3a: "Clear marks" asks first
+  $('#clearJudge').addEventListener('click', () => {
+    if (!window.confirm(t('judge.confirmClear'))) return;
+    state.judge = {};
+    window.Judge.save(window.localStorage, state.judge);
+    log(t('log.judgeCleared'), 'dim');
+    if (state.last && state.last.total != null) { renderResults(); renderInsights(); }
+    renderJudge();
+  });
 
   const dlg = $('#howDialog');
   const openHow = () => { if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', ''); };
@@ -1348,6 +1461,7 @@
     renderSourceChips();          // also refreshes the settings summary
     renderExamples();
     renderHistory();
+    renderJudge();
     renderStatus();
     updateTitle();
     if (state.busy && state.pending) {
@@ -1376,6 +1490,7 @@
   renderSourceChips();
   renderExamples();
   renderHistory();
+  renderJudge();
   setMode('home');
   updateTitle();
   log(t('log.started', { n: SOURCES.length, p: navigator.userAgent.split(') ')[0].split(' (')[1] || t('common.unknown') }));
