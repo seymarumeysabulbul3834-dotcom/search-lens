@@ -442,6 +442,7 @@
     $('#results').innerHTML = '';
     resetInsights();
     renderLiveStats();
+    if (img.kind === 'images') runImages(raw, { noCache: opts.noCache }); else clearImages();   // Phase 5a
 
     // 2) Parallel requests
     log(t('log.dispatch', { n: active.length, ms: timeoutMs }));
@@ -1123,7 +1124,7 @@
     $('#waterfall').innerHTML = `${rows}<div class="wf-axis"><div></div><div class="wf-ticks">${axis}</div><div></div></div>${pvTimelineHtml()}`;
 
     const tip = $('#tooltip');
-    document.querySelectorAll('.wf-row').forEach((row) => {
+    $('#waterfall').querySelectorAll('.wf-row').forEach((row) => {   // Phase 5a: not the image rows
       const show = (ev) => {
         const r = recs[+row.dataset.idx];
         tip.innerHTML = tooltipHtml(r);
@@ -1899,12 +1900,216 @@
   $('#compareView').addEventListener('click', (e) => { if (e.target.closest('#cmpCsv')) csvCompare(); });
   $('#insBody').addEventListener('click', (e) => { if (e.target.closest('[data-csv-results]')) csvResults(); });
 
+  // ---------- Phase 5a: the Images tab (js/images.js) ----------
+  // "All · Images" above the results. The image search starts only when "Images" is opened
+  // (once per search; switching back and forth asks nothing again). Its 3 sources live
+  // apart from the 8 text sources: state.last, the figures, the summary line, Insights,
+  // the measurement, the comparison and the CSV files never see them.
+  const IM = window.Images;
+  const imgCache = window.SourceCache.create({ storage: window.SourceCache.sessionStore(), storageKey: 'al.imageCache', max: 30 });
+  const img = { kind: 'all', run: null, seq: 0, broken: new Set() };
+
+  /** Shows a tab. opts.fromUrl: the address already says so (no new history entry); opts.noRun: do not search yet */
+  function setKind(kind, opts = {}) {
+    kind = kind === 'images' ? 'images' : 'all';
+    const changed = img.kind !== kind;
+    img.kind = kind;
+    document.body.classList.toggle('kind-images', kind === 'images');
+    document.querySelectorAll('#kindTabs .kind-tab').forEach((b) => {
+      const on = b.dataset.kind === kind;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-selected', String(on));
+      b.tabIndex = on ? 0 : -1;
+    });
+    $('#imagesView').hidden = kind !== 'images';
+    if (changed && !opts.fromUrl) window.Share.pushTab(kind);
+    if (kind === 'images') {
+      closePanel();
+      if (!opts.noRun && state.mode === 'results' && state.query && !(img.run && img.run.raw === state.query)) runImages(state.query);
+    } else if (changed && state.last) renderFilterChips();   // drawn while hidden: fit the tabs again
+  }
+
+  /** Forgets the images of the previous search (a late answer of it is ignored) */
+  function clearImages() {
+    img.seq++;
+    img.run = null;
+    img.broken = new Set();
+    renderImages();
+    renderImgBehind();
+  }
+
+  async function runImages(raw, opts = {}) {
+    const qa = R.analyzeQuery(raw);
+    const run = { raw, qa, id: ++img.seq, t0: performance.now(), done: false, total: null,
+      recs: IM.SOURCES.map((src) => ({ src, status: 'pending', start: 0, end: 0, items: [] })) };
+    img.run = run;
+    img.broken = new Set();
+    log(t('log.imgStart', { q: raw }), 'dim');
+    renderImages();
+    renderImgBehind();
+    const timeoutMs = Number($('#timeout').value) || 8000;
+    await Promise.all(run.recs.map((rec) => runImgSource(run, rec, timeoutMs, opts)));
+    if (img.run !== run) return;
+    run.done = true;
+    run.total = performance.now() - run.t0;
+    const ok = run.recs.filter((r) => r.status === 'ok').length;
+    log(t('log.imgDone', { n: imgList(run).length, ok, all: run.recs.length, t: ms(run.total) }), ok ? 'ok' : 'err');
+    renderImages();
+    renderImgBehind();
+  }
+
+  /** One image source: the cache (its own, al.imageCache) or one request */
+  async function runImgSource(run, rec, timeoutMs, opts) {
+    const src = rec.src, qa = run.qa;
+    rec.url = src.buildUrl(qa.raw);
+    rec.start = performance.now() - run.t0;
+    const hit = opts.noCache ? null : imgCache.get(src.id, qa.normalized);
+    if (hit) {
+      Object.assign(rec, { cached: true, cachedAt: hit.t, items: hit.v.items || [], http: hit.v.http, bytes: hit.v.bytes, status: 'ok', end: performance.now() - run.t0 });
+      log(t('log.cacheHit', { host: src.host, results: t('count.results', { n: rec.items.length }), age: cacheAge(hit.t) }), 'ok');
+    } else {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+      log(t('log.requestSent', { host: src.host }), 'req');
+      try {
+        const res = await fetch(rec.url, { signal: ctrl.signal });
+        rec.headersAt = performance.now() - run.t0;
+        rec.http = res.status;
+        const text = await res.text();
+        rec.bodyAt = performance.now() - run.t0;
+        rec.bytes = new Blob([text]).size;
+        if (!res.ok) {
+          const e = new Error(`HTTP ${res.status}`);
+          e.info = { key: 'error.http', params: { code: res.status }, rateLimit: res.status === 403 || res.status === 429 };
+          throw e;
+        }
+        rec.items = src.parse(JSON.parse(text));
+        rec.status = 'ok';
+        rec.end = performance.now() - run.t0;
+        if (img.run === run) imgCache.set(src.id, qa.normalized, { items: rec.items, http: rec.http, bytes: rec.bytes });
+        log(t('log.response', { host: src.host, http: rec.http, size: kb(rec.bytes), results: t('count.results', { n: rec.items.length }), t: ms(rec.end - rec.start) }), 'ok');
+      } catch (err) {
+        rec.end = performance.now() - run.t0;
+        rec.items = [];
+        if (err.name === 'AbortError') {
+          rec.status = 'timeout';
+          rec.errorInfo = { key: 'error.timeout', params: { s: timeoutMs / 1000 } };
+          log(t('log.timeout', { host: src.host, ms: timeoutMs }), 'err');
+        } else {
+          rec.status = 'error';
+          rec.errorInfo = err.info || (err.message === 'Failed to fetch' ? { key: 'error.network' } : { raw: err.message });
+          log(t('log.error', { host: src.host, error: errText(rec.errorInfo) }), 'err');
+        }
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+    if (img.run === run) { renderImages(); renderImgBehind(); }
+  }
+
+  /** The cards of a run: every answer so far, scored with the text results' function, best first */
+  const imgList = (run) => IM.rank(run.recs.filter((r) => r.status === 'ok').map((r) => ({ sourceId: r.src.id, items: r.items })), run.qa, R.scoreResult);
+
+  function imgCardHtml(x) {
+    const title = x.title || t('common.untitled');
+    const src = IM.SOURCES.find((s) => s.id === x.sourceId);
+    const dims = x.width && x.height ? ` width="${x.width}" height="${x.height}"` : '';
+    const pic = img.broken.has(x.thumb)
+      ? `<span class="img-broken">${esc(t('img.broken'))}</span>`
+      : `<img src="${esc(x.thumb)}" alt="${esc(title)}" loading="lazy" decoding="async"${dims}>`;
+    const lic = IM.licenseText(x, t);
+    const licHtml = x.licenseUrl ? `<a class="img-licl" href="${esc(x.licenseUrl)}" target="_blank" rel="noopener license">${esc(lic)}</a>` : `<span>${esc(lic)}</span>`;
+    return `<li class="img-card" data-src="${esc(x.sourceId)}">
+      <a class="img-link" href="${esc(x.pageUrl)}" target="_blank" rel="noopener"><span class="img-box">${pic}</span><span class="img-title">${esc(title)}</span></a>
+      <p class="img-meta"><span class="img-from">${esc(src ? src.name : x.sourceId)}</span><span class="img-score">${esc(t('img.score', { n: x.score }))}</span></p>
+      <p class="img-lic">${x.author ? `<span class="img-author">${esc(x.author)}</span> · ` : ''}${licHtml}</p></li>`;
+  }
+
+  function renderImages() {
+    const run = img.run;
+    if (!run) { $('#imgGrid').innerHTML = ''; $('#imgStats').textContent = ''; return; }
+    const list = imgList(run);
+    const failed = run.recs.filter((r) => r.status === 'error' || r.status === 'timeout');
+    const cached = run.recs.filter((r) => r.cached).length;
+    let line;
+    if (!run.done) line = t('img.loading');
+    else if (!list.length) line = '';
+    else line = cached === run.recs.length ? t('img.statsCache', { n: list.length })
+      : t('img.stats', { n: list.length, t: ms(run.total) }) + (cached ? ' · ' + t('img.someCached', { n: cached }) : '');
+    if (failed.length) line += (line ? ' · ' : '') + t('img.failed', { names: failed.map((r) => r.src.name).join(', ') });
+    $('#imgStats').textContent = line;
+    $('#imgGrid').innerHTML = list.length ? list.map(imgCardHtml).join('')
+      : run.done ? `<li class="empty-msg">${esc(t(failed.length === run.recs.length ? 'img.allFailed' : 'img.empty'))}</li>` : '';
+  }
+
+  /** Behind the scenes: "Image sources" under the 8 sources, and their own rows in the timeline */
+  function renderImgBehind() {
+    const run = img.run;
+    $('#imgSources').hidden = !run;
+    $('#imgTimeline').hidden = !run;
+    if (!run) { $('#imgSrcBody').innerHTML = ''; $('#imgTimeline').innerHTML = ''; return; }
+    const cell = (key, value) => `<div>${esc(t(key))}<b>${value}</b></div>`;
+    const dur = (r) => (r.status === 'pending' ? null : r.end - r.start);
+    $('#imgSrcBody').innerHTML = run.recs.map((r) => `
+      <li class="src-item" id="img-row-${r.src.id}">
+        <div class="src-top">
+          <i class="sw" style="background:${r.src.color}"></i>
+          <span class="src-name">${esc(r.src.name)}<small>${esc(r.src.host)}</small></span>
+          ${dur(r) == null ? '' : `<span class="src-time">${ms(dur(r))}</span>`}
+          ${statusBadge(r)}
+        </div>
+        ${r.cached ? `<div class="src-note">${esc(t('src.cachedNote', { age: cacheAge(r.cachedAt) }))}</div>` : ''}
+        ${r.errorInfo ? `<div class="err-text">${esc(errText(r.errorInfo))}</div>` : ''}
+        <div class="src-grid">
+          ${cell('src.http', r.http ?? '—')}
+          ${cell('src.firstByte', r.headersAt ? ms(r.headersAt - r.start) : '—')}
+          ${cell('src.size', kb(r.bytes))}
+          ${cell('src.results', r.status === 'pending' ? '—' : r.items.length)}
+        </div></li>`).join('');
+    const maxEnd = Math.max(1, ...run.recs.map((r) => r.end || 0));
+    const sc = (v) => (v / maxEnd) * 100;
+    const segs = (r) => {
+      if (r.status === 'pending') return '';
+      if (r.cached) return `<span class="seg seg-cache" style="left:${sc(r.start)}%"></span>`;
+      if (r.status !== 'ok') return `<span class="seg seg-err" style="left:${sc(r.start)}%;width:${sc(r.end - r.start)}%"></span>`;
+      return `<span class="seg seg-wait" style="left:${sc(r.start)}%;width:${sc(r.headersAt - r.start)}%"></span>` +
+        `<span class="seg seg-dl" style="left:${sc(r.headersAt)}%;width:${sc(r.bodyAt - r.headersAt)}%"></span>` +
+        `<span class="seg seg-proc" style="left:${sc(r.bodyAt)}%;width:${sc(r.end - r.bodyAt)}%"></span>`;
+    };
+    $('#imgTimeline').innerHTML = `<p class="pv-reqs-title">${esc(t('img.timelineTitle'))}</p>` + run.recs.map((r) => `
+      <div class="wf-row img-wf" id="img-wf-${r.src.id}">
+        <div class="wf-label"><i class="sw" style="background:${r.src.color}"></i>${esc(r.src.name)}</div>
+        <div class="wf-track">${segs(r)}</div>
+        <div class="wf-val">${r.status === 'pending' ? '…' : r.cached ? `<span class="wf-cache">${esc(t('badge.cache'))}</span>` : r.status === 'ok' ? ms(r.end - r.start) : esc(t('badge.error'))}</div>
+      </div>`).join('');
+  }
+
+  $('#kindTabs').addEventListener('click', (e) => { const b = e.target.closest('.kind-tab'); if (b) setKind(b.dataset.kind); });
+  $('#kindTabs').addEventListener('keydown', (e) => {
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
+    e.preventDefault();
+    const tabs = Array.from(document.querySelectorAll('#kindTabs .kind-tab'));
+    const i = Math.max(0, tabs.indexOf(document.activeElement));
+    const j = e.key === 'Home' ? 0 : e.key === 'End' ? tabs.length - 1 : (i + (e.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
+    tabs[j].focus();
+    setKind(tabs[j].dataset.kind);
+  });
+  // A picture that does not load: a plain placeholder of the same size (remembered while redrawing)
+  $('#imgGrid').addEventListener('error', (e) => {
+    const el = e.target;
+    if (!el || el.tagName !== 'IMG') return;
+    img.broken.add(el.getAttribute('src'));
+    el.replaceWith(Object.assign(document.createElement('span'), { className: 'img-broken', textContent: t('img.broken') }));
+  }, true);
+
   function syncClear() { $('#clearQ').hidden = !$('#q').value; }
 
   // opts.fromUrl: came from the back / forward button, so the address is not written again
   function goHome(opts) {
     if (state.busy) return;
-    if (!(opts && opts.fromUrl)) window.Share.push('');   // Phase 2c: address without ?q=
+    if (!(opts && opts.fromUrl)) window.Share.push('');   // Phase 2c: address without ?q= (and without tab)
+    setKind('all', { fromUrl: true });   // Phase 5a
+    clearImages();
     drawer.close();
     window.Menu.closeAll();
     setMode('home');
@@ -2014,7 +2219,7 @@
   }
   $('#copyLink').addEventListener('click', async () => {
     moreMenu.close(true);
-    const url = window.Share.shareUrl(location.href, state.query, state.sense);
+    const url = window.Share.shareUrl(location.href, state.query, state.sense, img.kind);   // Phase 5a: &tab=images
     const ok = url ? await window.Share.copyText(url) : false;
     $('#moreBtn').focus();
     toast(t(ok ? 'share.copied' : 'share.failed'));
@@ -2046,8 +2251,10 @@
   window.addEventListener('popstate', () => {
     const go = () => {
       const q = window.Share.readQuery(location.search);
+      const tab = window.Share.readTab(location.search);   // Phase 5a
       if (q) {
-        if (q === state.query && state.mode === 'results') return;
+        if (q === state.query && state.mode === 'results') { setKind(tab, { fromUrl: true }); return; }
+        setKind(tab, { fromUrl: true, noRun: true });
         $('#q').value = q; syncClear(); search(q, { fromUrl: true, sense: window.Share.readSense(location.search) });
       } else if (state.mode !== 'home') {
         goHome({ fromUrl: true });
@@ -2128,6 +2335,8 @@
       renderPanel();
     }
     renderMeasure();              // Phase 4a
+    renderImages();               // Phase 5a
+    renderImgBehind();
     log(t('lang.changed', { name: T.NAMES[lang] }), 'dim');
   });
 
@@ -2145,5 +2354,6 @@
 
   // Phase 2c: a page opened with ?q=... starts that search by itself
   const startQuery = window.Share.readQuery(location.search);
+  if (startQuery) setKind(window.Share.readTab(location.search), { fromUrl: true, noRun: true });   // Phase 5a: ?tab=images
   if (startQuery) { $('#q').value = startQuery; syncClear(); search(startQuery, { fromUrl: true, sense: window.Share.readSense(location.search) }); }
 })();

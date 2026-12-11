@@ -26,7 +26,7 @@ const FILES = [
   'assets/favicon.svg', 'assets/logo.svg', 'assets/icons/icon-192.png', 'assets/icons/apple-touch-icon.png',
   'js/theme.js', 'js/lang/en.js', 'js/lang/tr.js', 'js/i18n.js', 'js/ranking.js', 'js/bm25.js', 'js/sources.js',
   'js/insights.js', 'js/drawer.js', 'js/menu.js', 'js/share.js', 'js/retry.js', 'js/cache.js', 'js/stream.js',
-  'js/pwa.js', 'js/judge.js', 'js/senses.js', 'js/preview.js', 'js/stats.js', 'js/measure.js', 'js/compare.js', 'js/csv.js', 'js/app.js'
+  'js/pwa.js', 'js/judge.js', 'js/senses.js', 'js/preview.js', 'js/stats.js', 'js/measure.js', 'js/compare.js', 'js/csv.js', 'js/images.js', 'js/app.js'
 ];
 
 self.addEventListener('install', (event) => {

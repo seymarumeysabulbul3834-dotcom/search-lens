@@ -43,11 +43,15 @@ def free_port():
 PORT = free_port()
 
 # Sample answers for the 8 sources (same shapes as the real APIs) + language / theme from the URL hash
+# Phase 5a: + the 3 image sources (Commons: 4 shown, a video, a pdf and one without a licence left out, one picture
+# that does not load; NASA: 3; Openverse: 3 shown, one from Wikimedia and one unknown licence left out).
+# A query with "zzgorselyok" gets no images.
 MOCK = r"""
 (() => {
   const P = new URLSearchParams(location.hash.slice(1));
   try { localStorage.clear(); localStorage.setItem('al.lang', P.get('lang') || 'en'); localStorage.setItem('al.theme', P.get('theme') || 'light'); } catch (e) {}
   const q = 'Turing machine';
+  const PIC = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='240'%3E%3Crect width='320' height='240' fill='%23b8b0a8'/%3E%3C/svg%3E";   // a picture that loads offline
   const T = [q, q + ' (disambiguation)', 'History of ' + q, 'Universal ' + q, 'Alan Turing', 'Halting problem', 'Lambda calculus', 'Automata theory'];
   const body = (host, url) => {
     switch (host) {
@@ -74,6 +78,32 @@ MOCK = r"""
         return { items: T.slice(0, 4).map((t, i) => ({ title: 'How do I build a ' + t + '?', link: 'https://stackoverflow.com/q/' + i, tags: ['turing-machines'], score: 10 + i, answer_count: 2 + i, is_answered: true })) };
       case 'api.crossref.org':
         return { message: { 'total-results': 9876, items: T.slice(0, 3).map((t, i) => ({ DOI: '10.1000/' + i, title: [t], URL: 'https://doi.org/10.1000/' + i, author: [{ family: 'Turing' }], published: { 'date-parts': [[1990 + i]] }, 'container-title': ['Journal of Computation'] })) } };
+      case 'commons.wikimedia.org': {
+        if (/zzgorselyok/.test(url.searchParams.get('gsrsearch'))) return { batchcomplete: '' };
+        const f = (i, title, mime, lic, artist, thumb) => ({ pageid: 900 + i, ns: 6, title: 'File:' + title, index: i + 1, imageinfo: [{ mime, thumburl: thumb || PIC, thumbwidth: 320, thumbheight: 240, url: PIC,
+          descriptionurl: 'https://commons.wikimedia.org/wiki/File:' + encodeURIComponent(title.replace(/ /g, '_')),
+          extmetadata: Object.assign({ ImageDescription: { value: 'A drawing of a <b>' + q + '</b> tape ' + i } }, lic ? { LicenseShortName: { value: lic }, LicenseUrl: { value: lic === 'Public domain' ? '' : 'https://creativecommons.org/licenses/by-sa/4.0' } } : {}, artist ? { Artist: { value: artist } } : {}) }] });
+        return { query: { pages: Object.fromEntries([
+          f(0, q + ' diagram.svg', 'image/svg+xml', 'CC BY-SA 4.0', '<a href="//commons.wikimedia.org/wiki/User:Ada">Ada &amp; Bob</a>'),
+          f(1, 'Model of a ' + q + '.jpg', 'image/jpeg', 'Public domain', 'No machine-readable author provided. Someone assumed.'),
+          f(2, q + ' video.webm', 'video/webm', 'CC BY 3.0', 'X'),
+          f(3, q + ' paper.pdf', 'application/pdf', 'CC BY 3.0', 'X'),
+          f(4, q + ' no licence.png', 'image/png', '', 'X'),
+          f(5, 'Broken ' + q + '.png', 'image/png', 'CC BY-SA 4.0', 'Carol', 'https://example.invalid/broken.png'),
+          f(6, 'Lego ' + q + '.jpg', 'image/jpeg', 'CC BY 2.0', 'Dan')].map((p) => [String(p.pageid), p])) } };
+      }
+      case 'images-api.nasa.gov':
+        if (/zzgorselyok/.test(url.searchParams.get('q'))) return { collection: { items: [], metadata: { total_hits: 0 } } };
+        return { collection: { metadata: { total_hits: 3 }, items: ['Apollo ' + q, q + ' at JPL', 'Moon'].map((t, i) => ({ href: 'https://images-assets.nasa.gov/image/N' + i + '/collection.json',
+          data: [Object.assign({ nasa_id: 'N' + i, title: t, media_type: 'image', center: 'JPL', description: 'NASA picture of a ' + q + ' ' + i }, i === 0 ? { photographer: 'Neil A.' } : {})],
+          links: [{ href: PIC, rel: 'preview', render: 'image', width: 640, height: 480 }] })) } };
+      case 'api.openverse.org': {
+        if (/zzgorselyok/.test(url.searchParams.get('q'))) return { result_count: 0, results: [] };
+        const r = (i, title, license, license_version, source) => ({ id: 'ov' + i, title, creator: 'creator' + i, license, license_version, license_url: 'https://creativecommons.org/licenses/' + license + '/' + license_version + '/',
+          thumbnail: PIC, foreign_landing_url: 'https://www.flickr.com/photos/x/' + i, width: 1024, height: 683, source, provider: source, mature: false, tags: [{ name: 'computer' }, { name: 'machine' }] });
+        return { result_count: 5, results: [r(0, q + ' replica', 'by-sa', '2.0', 'flickr'), r(1, 'Old ' + q, 'cc0', '1.0', 'flickr'), r(2, 'From Commons ' + q, 'by', '3.0', 'wikimedia'),
+          r(3, 'Toy ' + q, 'pdm', '', 'flickr'), r(4, 'Odd licence ' + q, 'xyz', '1.0', 'flickr')] };
+      }
     }
     return {};
   };
@@ -248,6 +278,13 @@ def run_case(c, w, lang, theme):
             break
         time.sleep(0.2)
     check('Search finished, results on screen', c.js("document.querySelectorAll('#results .score').length > 0"), 'no results')
+
+    # Phase 5a: "All · Images" with a finger: Images shows the grid, All brings the results back
+    probe_and_tap(c, 'Images tab', '#k-images', "document.getElementById('k-images').getAttribute('aria-selected') === 'true' && !document.getElementById('imagesView').hidden")
+    wait(c, "document.querySelectorAll('#imgGrid .img-card').length === 10")
+    check('Images: 10 cards in 2 columns, no sideways scroll', c.js("document.querySelectorAll('#imgGrid .img-card').length === 10 && getComputedStyle(document.getElementById('imgGrid')).gridTemplateColumns.split(' ').length === 2 && document.documentElement.scrollWidth <= document.documentElement.clientWidth"),
+          c.js("getComputedStyle(document.getElementById('imgGrid')).gridTemplateColumns"))
+    probe_and_tap(c, 'All tab', '#k-all', "document.getElementById('k-all').getAttribute('aria-selected') === 'true' && document.getElementById('imagesView').hidden && getComputedStyle(document.getElementById('results')).display !== 'none'")
 
     probe_and_tap(c, 'Results ⋯', '#moreBtn', "!document.getElementById('moreMenu').hidden")
     c.key('Escape', 27)

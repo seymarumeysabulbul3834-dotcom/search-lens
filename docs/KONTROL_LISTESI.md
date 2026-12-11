@@ -15,12 +15,12 @@ Nasıl kullanılır:
 
 | # | Adım | Beklenen |
 |---|---|---|
-| [ ] 0.1 | `tests/index.html` dosyasına çift tıkla | Üstte yeşil bir kutu: "Tüm testler geçti (270/270)" |
+| [ ] 0.1 | `tests/index.html` dosyasına çift tıkla | Üstte yeşil bir kutu: "Tüm testler geçti (279/279)" |
 | [ ] 0.2 | Kırmızı test var mı bak | Hiç kırmızı (✗) satır yok |
-| [ ] 0.3 | Terminalde `python tests/dokunma-testi.py` çalıştır (Python 3 ve Google Chrome gerekir) | Son satır "275/275 checks passed". Telefon gibi dokunarak ⋯, "Perde arkası", "Filtrele", "Diğer ▾", puan, 👍 / 👎 ve "Bunu mu kastettin?" satırını (bir anlam, ana sayfa kartı, geri / ileri, ✕, anlamlı paylaşılan link) ve "Önizle" düğmesini dener; her birinin açıldığını, en az 44×44 piksel olduğunu (veya 44 piksellik dokunma alanı olduğunu) ve üstünü başka bir katmanın örtmediğini kontrol eder |
-| [ ] 0.4 | Terminalde `python tests/duzen-testi.py` çalıştır (Python 3 ve Google Chrome gerekir, internet gerekmez; yaklaşık 8 dakika) | Son satır "924/924 screens passed". Sayfayı 320–1920 piksel arası 21 genişlikte, Türkçe + koyu ve İngilizce + açık temada, 22 durumda (ana sayfa, sonuçlar, puan açıklaması, BM25, çekmece sekmeleri, işaretli Değerlendirme sekmesi, sabit paneller, menüler, ayarlar, hata veren kaynak, bildirimler, "Bunu mu kastettin?" satırı, ana sayfa kartıyla seçili anlam, Kaynaklar'daki ek istek, önizleme paneli / sonucun içindeki önizleme, bütün satırları açık ölçüm tablosu, uzun adlı iki aramanın açık karşılaştırması) açar; yana taşma, üst üste binme ve yazı kontrastını (en az 4,5:1) kontrol eder |
-| [ ] 0.5 | Terminalde `python tests/e2e/onizleme.py` gibi bir uçtan uca testi çalıştır (Python 3 ve Google Chrome gerekir, internet gerekmez) | Son satır "26/26 checks passed". `tests/e2e/` içinde 10 dosya var (link ve tekrar dene, geldikçe gösterme ve önbellek, BM25, sekmeler ve özet satırı, 👍 / 👎, PWA, önizleme, ölçüm, karşılaştırma, CSV indirme); her biri sayfayı kullanıcı gibi kullanır, toplam 264 kontrol |
-| [ ] 0.6 | Terminalde `python tests/hepsini-calistir.py` çalıştır (yaklaşık 15 dakika; `--hizli` ile düzen testi atlanır, yaklaşık 3 dakika) | Birim, dokunma, düzen ve bütün uçtan uca testler sırayla çalışır; en sonda tek özet tablo ve "13/13 test dosyası geçti" |
+| [ ] 0.3 | Terminalde `python tests/dokunma-testi.py` çalıştır (Python 3 ve Google Chrome gerekir) | Son satır "310/310 checks passed". Telefon gibi dokunarak ⋯, "Perde arkası", "Filtrele", "Diğer ▾", puan, 👍 / 👎 ve "Bunu mu kastettin?" satırını (bir anlam, ana sayfa kartı, geri / ileri, ✕, anlamlı paylaşılan link), "Önizle" düğmesini ve "Tümü · Görseller" sekmelerini dener; her birinin açıldığını, en az 44×44 piksel olduğunu (veya 44 piksellik dokunma alanı olduğunu) ve üstünü başka bir katmanın örtmediğini kontrol eder |
+| [ ] 0.4 | Terminalde `python tests/duzen-testi.py` çalıştır (Python 3 ve Google Chrome gerekir, internet gerekmez; yaklaşık 8 dakika) | Son satır "966/966 screens passed". Sayfayı 320–1920 piksel arası 21 genişlikte, Türkçe + koyu ve İngilizce + açık temada, 23 durumda (ana sayfa, sonuçlar, puan açıklaması, BM25, çekmece sekmeleri, işaretli Değerlendirme sekmesi, sabit paneller, menüler, ayarlar, hata veren kaynak, bildirimler, "Bunu mu kastettin?" satırı, ana sayfa kartıyla seçili anlam, Kaynaklar'daki ek istek, önizleme paneli / sonucun içindeki önizleme, bütün satırları açık ölçüm tablosu, uzun adlı iki aramanın açık karşılaştırması, uzun başlıklı ve kırık resimli Görseller sekmesi) açar; yana taşma, üst üste binme ve yazı kontrastını (en az 4,5:1) kontrol eder |
+| [ ] 0.5 | Terminalde `python tests/e2e/onizleme.py` gibi bir uçtan uca testi çalıştır (Python 3 ve Google Chrome gerekir, internet gerekmez) | Son satır "26/26 checks passed". `tests/e2e/` içinde 11 dosya var (link ve tekrar dene, geldikçe gösterme ve önbellek, BM25, sekmeler ve özet satırı, 👍 / 👎, PWA, önizleme, ölçüm, karşılaştırma, CSV indirme, görseller); her biri sayfayı kullanıcı gibi kullanır, toplam 299 kontrol |
+| [ ] 0.6 | Terminalde `python tests/hepsini-calistir.py` çalıştır (yaklaşık 15 dakika; `--hizli` ile düzen testi atlanır, yaklaşık 3 dakika) | Birim, dokunma, düzen ve bütün uçtan uca testler sırayla çalışır; en sonda tek özet tablo ve "14/14 test dosyası geçti" |
 
 Kırmızı satır varsa: o satırın adı hangi davranışın değiştiğini söyler. Bilerek yapılmış bir değişiklik mi, yoksa yanlışlıkla bozulan bir şey mi, karar ver.
 
@@ -398,6 +398,27 @@ Telefonda (gerçek telefon veya 320–430 piksel). Örnek deney: aynı kavram ik
 | [ ] 26.8 | Başı `=` ile başlayan bir şey ara (ör. `=1+1`), sonuçları indir, Excel'de aç | Hücrede formül çalışmaz; metin `'=1+1` gibi görünür |
 | [ ] 26.9 | Telefonda (genişlik ≤ 720 px) düğmelere bak | Üç CSV düğmesi parmakla rahat basılır (en az 44 px), yana taşma yok |
 | [ ] 26.10 | iPhone'da ana ekrana eklenmiş uygulamada (PWA) **Sonuçları CSV indir**'e dokun | Dosya indirilir **ya da** önizleme açılır (iPhone uygulamasında önizleme normal); hata mesajı çıkmaz, uygulama donmaz. Önizlemeden "Bitti" ile geri dönülür, sonuç listesi yerinde |
+
+## 27. Görseller, Aşama 5a
+
+Telefonda (gerçek telefon veya 320–430 piksel), internet açık. Görseller sekmesi yalnız açılınca arar.
+
+| # | Adım | Beklenen |
+|---|---|---|
+| [ ] 27.1 | `moon` ara | Sonuçların üstünde **Tümü · Görseller**; Tümü seçili, sonuç listesi ve kaynak sekmeleri her zamanki gibi |
+| [ ] 27.2 | Perde arkası → Sistem Günlüğü | "Görsel araması" satırı **yok** (Tümü'nde görsel istenmez) |
+| [ ] 27.3 | **Görseller**'e dokun | Kaynak sekmeleri ve sonuç listesi gizlenir; "Görseller Wikimedia Commons, NASA ve Openverse'ten gelir; her birinin lisansı kartında yazar. Commons'ta güvenli arama filtresi yoktur." notu, "… görsel · … sn" satırı ve **2 sütunlu** ızgara. Sekmeler parmakla rahat basılır |
+| [ ] 27.4 | Kartlara bak | Her kartta küçük resim, en fazla 2 satır başlık, kaynak adı ve küçük "puan …", altında "Yazar · Lisans" (ör. "… · CC BY-SA 4.0", NASA'da "NASA — genelde kamu malı"). Aşağı kaydırırken sayfa zıplamaz |
+| [ ] 27.5 | Bir kartın lisansına dokun | Lisans sayfası yeni sekmede açılır (bağlantı yoksa lisans düz yazı) |
+| [ ] 27.6 | Bir kartın resmine dokun | Kaynaktaki sayfa (Commons dosya sayfası, NASA ayrıntı sayfası, Flickr vb.) yeni sekmede açılır |
+| [ ] 27.7 | Adres çubuğuna bak, sonra **Tümü**'ye dön, telefonun geri tuşuna bas | Görseller'de adres `?q=moon&tab=images`; Tümü'de `tab` yok; geri tuşu Görseller'e döner ve yeni arama yapmaz |
+| [ ] 27.8 | Tümü ↔ Görseller arasında birkaç kez geç, Sistem Günlüğü'ne bak | Görsel istekleri yalnız ilk açılışta (3 satır "GET …"); sonra yeni istek yok |
+| [ ] 27.9 | Perde arkası → Kaynaklar ve Zaman Çizelgesi | 8 kaynağın satırları aynı; altlarında ayrı **Görsel kaynakları** (süre, durum, sonuç, boyut) ve **Görsel istekleri** satırları. Genel Bakış'taki "8/8" ve süreler değişmez |
+| [ ] 27.10 | `?q=kedi&tab=images` adresini yeni sekmede aç (paylaşılan link) | Doğrudan Görseller açılır, kedi resimleri gelir |
+| [ ] 27.11 | Aynı aramayı 10 dakika içinde tekrar yap | Görseller satırında "önbellekten"; Kaynaklar'da "önbellek" rozeti |
+| [ ] 27.12 | `zzqqxxgorsel` gibi anlamsız bir şey ara (Görseller açıkken) | "Bu arama için görsel bulunamadı." |
+| [ ] 27.13 | Dili İngilizce yap | "All · Images", "No images found for this search." / "… images · …", "NASA — generally public domain" |
+| [ ] 27.14 | Telefonu yan çevir, tablette ve bilgisayarda aç | Yana kaydırma yok; tablette 3, bilgisayarda 4 sütun |
 
 ## Sonraki aşamalarda eklenecek maddeler
 

@@ -80,6 +80,7 @@
   <script src="../js/measure.js"></script>
   <script src="../js/compare.js"></script>
   <script src="../js/csv.js"></script>
+  <script src="../js/images.js"></script>
 
   <script>
   (function () {
@@ -2280,6 +2281,106 @@
       ['csv.download', 'csv.results', 'log.csv'].forEach((k) => ok(EN[k] && TR[k] && JSON.stringify(EN[k]) !== JSON.stringify(TR[k]), k));
       eq(I.translate('tr', 'log.csv', { name: 'a.csv', n: 41 }), 'CSV indirildi: a.csv (41 satır)');
       eq(I.translate('en', 'log.csv', { name: 'a.csv', n: 41 }), 'CSV downloaded: a.csv (41 rows)');
+    });
+
+    // =====================================================================
+    group('30. Görseller sekmesi (images.js, share.js)',
+      'Üç görsel kaynağının cevabı tek biçime çevrilir: başlık, sayfa, küçük resim, boyut, yazar (düz metin), lisans. Lisansı bilinmeyen gösterilmez (NASA hariç: sabit ifade). Commons\'ta yalnız görsel dosyalar; Openverse\'te Wikimedia\'dan gelenler atılır.');
+
+    const IMG = window.Images;
+    const isrc = (id) => IMG.SOURCES.find((s) => s.id === id);
+    test('İstek adresleri: Commons, NASA, Openverse (anahtarsız, Türkçe harfler kodlanır)', () => {
+      eq(IMG.SOURCES.map((s) => s.id), ['commons', 'nasa', 'openverse']);
+      eq(isrc('commons').buildUrl('kedi köpek'), 'https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrsearch=kedi%20k%C3%B6pek&gsrlimit=20&prop=imageinfo&iiprop=url|size|mime|extmetadata&iiurlwidth=320&format=json&origin=*');
+      eq(isrc('nasa').buildUrl('moon'), 'https://images-api.nasa.gov/search?q=moon&media_type=image');
+      eq(isrc('openverse').buildUrl('a&b'), 'https://api.openverse.org/v1/images/?q=a%26b&page_size=20');
+      eq(IMG.SOURCES.map((s) => s.host), ['commons.wikimedia.org', 'images-api.nasa.gov', 'api.openverse.org']);
+    });
+    test('HTML → düz metin; "No machine-readable author" → boş yazar', () => {
+      eq(IMG.plainText('<a href="//x">Ada &amp; <b>Bob</b></a>&nbsp;&#39;1&#x27;'), "Ada & Bob '1'");
+      eq(IMG.authorText('<span>No machine-readable author provided. <a href="//c/User:X">X</a> assumed (based on copyright claims).</span>'), '');
+      eq(IMG.authorText('<bdi><a href="https://www.wikidata.org/wiki/Q1">Neil  A.\n Armstrong</a></bdi>'), 'Neil A. Armstrong');
+      eq(IMG.authorText(''), '');
+      eq(IMG.fileTitle('File:Turing_Machine.png'), 'Turing Machine');
+      eq(IMG.fileTitle('File:Kedi.Jpeg'), 'Kedi');
+    });
+    test('Lisans adları (Openverse kodu + sürüm)', () => {
+      eq(['by', 'by-sa', 'by-nc', 'by-nd', 'by-nc-sa', 'by-nc-nd'].map((c) => IMG.licenseOf(c, '2.0').license),
+        ['CC BY 2.0', 'CC BY-SA 2.0', 'CC BY-NC 2.0', 'CC BY-ND 2.0', 'CC BY-NC-SA 2.0', 'CC BY-NC-ND 2.0']);
+      eq(IMG.licenseOf('cc0', '1.0'), { license: 'CC0 1.0' });
+      eq(IMG.licenseOf('BY', ''), { license: 'CC BY' }, 'sürümsüz, büyük harf');
+      eq(IMG.licenseOf('pdm', ''), { license: 'Public domain', licenseKey: 'img.licPd' });
+      eq([IMG.licenseOf('xyz', '1.0'), IMG.licenseOf('', ''), IMG.licenseOf(null)], [null, null, null], 'bilinmeyen → gösterilmez');
+    });
+    test('Commons → ortak biçim; video, pdf ve lisanssız dosya atılır; kendi sırası korunur', () => {
+      const m = (lic, artist, url) => Object.assign({}, lic ? { LicenseShortName: { value: lic } } : {}, url ? { LicenseUrl: { value: url } } : {}, artist ? { Artist: { value: artist } } : {}, { ImageDescription: { value: '<p>Bir <i>kedi</i></p>' } });
+      const p = (id, index, title, mime, meta) => ({ pageid: id, ns: 6, title, index, imageinfo: [{ mime, thumburl: 'https://upload/t' + id + '.jpg', thumbwidth: 320, thumbheight: 213, url: 'https://upload/' + id, descriptionurl: 'https://commons.wikimedia.org/wiki/' + title.replace(/ /g, '_'), extmetadata: meta }] });
+      const out = isrc('commons').parse({ query: { pages: {
+        11: p(11, 2, 'File:Kamu kedisi.jpg', 'image/jpeg', m('Public domain', 'No machine-readable author provided. X assumed.')),
+        10: p(10, 1, 'File:Kedi çizimi.svg', 'image/svg+xml', m('CC BY-SA 4.0', '<a href="//c/User:Ada">Ada</a>', 'https://creativecommons.org/licenses/by-sa/4.0')),
+        12: p(12, 3, 'File:Kedi.webm', 'video/webm', m('CC BY 3.0', 'X')),
+        13: p(13, 4, 'File:Kedi.pdf', 'application/pdf', m('CC BY 3.0', 'X')),
+        14: p(14, 5, 'File:Lisanssız.png', 'image/png', m('', 'X')) } } });
+      eq(out, [
+        { title: 'Kedi çizimi', pageUrl: 'https://commons.wikimedia.org/wiki/File:Kedi_çizimi.svg', thumb: 'https://upload/t10.jpg', width: 320, height: 213, author: 'Ada',
+          license: 'CC BY-SA 4.0', licenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0', snippet: 'Bir kedi', sourceId: 'commons' },
+        { title: 'Kamu kedisi', pageUrl: 'https://commons.wikimedia.org/wiki/File:Kamu_kedisi.jpg', thumb: 'https://upload/t11.jpg', width: 320, height: 213, author: '',
+          license: 'Public domain', licenseKey: 'img.licPd', licenseUrl: '', snippet: 'Bir kedi', sourceId: 'commons' }]);
+      eq(isrc('commons').parse({}), [], 'sonuç yok');
+      eq(isrc('commons').parse(null), []);
+    });
+    test('NASA → ortak biçim; sabit lisans; küçük resim rel=preview; yazar: fotoğrafçı → ikinci yaratıcı → merkez', () => {
+      const it = (id, extra, links) => ({ data: [Object.assign({ nasa_id: id, title: 'Ay ' + id, media_type: 'image', center: 'JPL', description: 'Moon <b>' + id + '</b>' }, extra)],
+        links: links || [{ href: 'https://img/' + id + '~medium.jpg', rel: 'alternate', render: 'image', width: 1280, height: 896 }, { href: 'https://img/' + id + '~thumb.jpg', rel: 'preview', render: 'image', width: 640, height: 448 }] });
+      const out = isrc('nasa').parse({ collection: { items: [it('A', { photographer: 'NASA/Bill' }), it('B', { secondary_creator: 'ISRO/NASA' }), it('C', {}), it('D', {}, [{ href: 'https://img/D~orig.jpg', rel: 'canonical' }])] } });
+      eq(out.length, 3, 'rel=preview olmayan atılır');
+      eq(out[0], { title: 'Ay A', pageUrl: 'https://images.nasa.gov/details/A', thumb: 'https://img/A~thumb.jpg', width: 320, height: 224, author: 'NASA/Bill',
+        license: 'NASA — generally public domain', licenseKey: 'img.licNasa', licenseUrl: '', snippet: 'Moon A', sourceId: 'nasa' });
+      eq(out.map((x) => x.author), ['NASA/Bill', 'ISRO/NASA', 'JPL']);
+      eq([I.translate('tr', 'img.licNasa'), I.translate('en', 'img.licNasa')], ['NASA — genelde kamu malı', 'NASA — generally public domain']);
+      eq(isrc('nasa').parse({ collection: { items: [] } }), []);
+    });
+    test('Openverse → ortak biçim; Wikimedia\'dan gelen ve lisansı bilinmeyen atılır; boyut orijinal orandan', () => {
+      const r = (i, license, license_version, source, extra) => Object.assign({ id: 'x' + i, title: 'Kedi ' + i, creator: 'c' + i, license, license_version, license_url: 'https://creativecommons.org/licenses/' + license + '/' + license_version + '/',
+        thumbnail: 'https://api.openverse.org/v1/images/x' + i + '/thumb/', foreign_landing_url: 'https://www.flickr.com/photos/p/' + i, width: 1024, height: 683, source, mature: false, tags: [{ name: 'cat' }, { name: 'pet' }] }, extra);
+      const out = isrc('openverse').parse({ results: [r(0, 'by-nc', '2.0', 'flickr'), r(1, 'by', '3.0', 'wikimedia'), r(2, 'xyz', '1.0', 'flickr'), r(3, 'pdm', '', 'flickr', { width: null, license_url: '' }), r(4, 'by', '4.0', 'flickr', { mature: true })] });
+      eq(out, [
+        { title: 'Kedi 0', pageUrl: 'https://www.flickr.com/photos/p/0', thumb: 'https://api.openverse.org/v1/images/x0/thumb/', width: 320, height: 213, author: 'c0',
+          licenseUrl: 'https://creativecommons.org/licenses/by-nc/2.0/', snippet: 'cat pet', sourceId: 'openverse', license: 'CC BY-NC 2.0' },
+        { title: 'Kedi 3', pageUrl: 'https://www.flickr.com/photos/p/3', thumb: 'https://api.openverse.org/v1/images/x3/thumb/', width: null, height: null, author: 'c3',
+          licenseUrl: '', snippet: 'cat pet', sourceId: 'openverse', license: 'Public domain', licenseKey: 'img.licPd' }]);
+      eq([IMG.thumbSize(1000, 500), IMG.thumbSize(200, 400), IMG.thumbSize(0, 10), IMG.thumbSize()], [{ width: 320, height: 160 }, { width: 320, height: 640 }, { width: null, height: null }, { width: null, height: null }]);
+    });
+    test('Sıralama: mevcut puanlama fonksiyonu (başlık + açıklama), yüksek puan önce; aynı sayfa bir kez', () => {
+      const qa = window.Ranking.analyzeQuery('turing machine');
+      const it = (title, snippet, url) => ({ title, snippet, pageUrl: url, thumb: 't' });
+      const lists = [{ sourceId: 'commons', items: [it('Cat', '', 'u1'), it('Turing machine', 'a turing machine', 'u2')] }, { sourceId: 'nasa', items: [it('Turing', 'machine', 'u3'), it('dup', '', 'u2')] }];
+      const out = IMG.rank(lists, qa, window.Ranking.scoreResult);
+      eq(out.map((x) => x.pageUrl), ['u2', 'u3', 'u1'], 'u2 iki kez gelmez');
+      eq(out[0].score, window.Ranking.scoreResult({ title: 'Turing machine', snippet: 'a turing machine' }, qa, 1, 2).score, 'aynı fonksiyon');
+      ok(out[0].score >= out[1].score && out[1].score >= out[2].score, 'yüksekten düşüğe');
+      eq(IMG.licenseText({ license: 'CC BY 2.0' }, (k) => 'X'), 'CC BY 2.0');
+      eq(IMG.licenseText({ license: 'Public domain', licenseKey: 'img.licPd' }, (k) => I.translate('tr', k)), 'Kamu malı');
+    });
+    test('Adres: ?tab=images okunur / yazılır; paylaşılan link sekmeyi taşır; ana sayfada sekme silinir', () => {
+      const S = window.Share;
+      eq([S.readTab('?q=moon&tab=images'), S.readTab('?q=moon'), S.readTab('?tab=x'), S.readTab('')], ['images', 'all', 'all', 'all']);
+      eq(S.withTab('https://a.b/index.html?q=moon#x', 'images'), 'https://a.b/index.html?q=moon&tab=images#x');
+      eq(S.withTab('https://a.b/?q=moon&tab=images', 'all'), 'https://a.b/?q=moon');
+      eq(S.shareUrl('https://a.b/?q=moon&tab=images&z=1#h', 'moon', null, 'images'), 'https://a.b/?q=moon&tab=images');
+      eq(S.shareUrl('https://a.b/?q=moon&tab=images', 'moon', null, 'all'), 'https://a.b/?q=moon');
+      eq(S.shareUrl('https://a.b/?q=moon', 'moon'), 'https://a.b/?q=moon', 'eski çağrı aynı');
+      eq(S.withQuery('https://a.b/?q=moon&tab=images&x=1', ''), 'https://a.b/?x=1');
+      eq(S.withQuery('https://a.b/?q=moon&tab=images', 'kedi'), 'https://a.b/?q=kedi&tab=images', 'yeni aramada sekme kalır');
+    });
+    test('Yeni metinler iki dilde', () => {
+      ['kind.label', 'kind.all', 'kind.images', 'img.note', 'img.loading', 'img.stats', 'img.statsCache', 'img.someCached', 'img.failed', 'img.empty', 'img.allFailed', 'img.broken',
+        'img.score', 'img.licPd', 'img.licNasa', 'img.srcTitle', 'img.srcNote', 'img.timelineTitle', 'log.imgStart', 'log.imgDone']
+        .forEach((k) => ok(EN[k] && TR[k] && JSON.stringify(EN[k]) !== JSON.stringify(TR[k]), k));
+      eq([I.translate('tr', 'img.empty'), I.translate('en', 'img.empty')], ['Bu arama için görsel bulunamadı.', 'No images found for this search.']);
+      eq(I.translate('tr', 'img.note'), 'Görseller Wikimedia Commons, NASA ve Openverse\'ten gelir; her birinin lisansı kartında yazar. Commons\'ta güvenli arama filtresi yoktur.');
+      eq([I.translate('tr', 'kind.all'), I.translate('tr', 'kind.images'), I.translate('en', 'kind.images')], ['Tümü', 'Görseller', 'Images']);
+      eq([I.translate('en', 'img.stats', { n: 1, t: '1 s' }), I.translate('en', 'img.stats', { n: 24, t: '1 s' }), I.translate('tr', 'img.stats', { n: 24, t: '1 sn' })], ['1 image · 1 s', '24 images · 1 s', '24 görsel · 1 sn']);
     });
 
     // ---------------- Çalıştır ve göster ----------------

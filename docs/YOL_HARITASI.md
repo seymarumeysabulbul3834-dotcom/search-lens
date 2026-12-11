@@ -213,7 +213,19 @@ Her aşama ancak bunlar yapıldıktan sonra kapanır:
 
 **4a, 4b ve 4c, v1.5 olarak yayınlandı; Aşama 4 kapandı:** `main` dalına fast-forward ile birleştirildi, `v1.5` sürüm etiketi verildi ("SearchLens v1.5: ölçüm laboratuvarı, karşılaştırma, CSV"). `main` üzerinde `tests/hepsini-calistir.py`: 13/13 test dosyası geçti (270 birim testi, dokunma testi 275 kontrol, düzen testi 924 ekran, uçtan uca 264 kontrol). Service worker sürümü: `2026-12-11-v1.5` (v1.4'teki telefonlarda "Yeni sürüm hazır" çıkar). Elle kontrol açık madde olarak kaldı.
 
-## Aşama 5: Görsel ve video sekmeleri ⬜
+## Aşama 5: Görsel ve video sekmeleri ⏳
+
+### 5a: Görseller sekmesi ✅
+- ✅ Önce gerçek internette doğrulandı (anahtarsız, tarayıcıdan, `Access-Control-Allow-Origin: *`): **Wikimedia Commons** (`generator=search`, 20 sonuç, hepsinde lisans; 1,3–2,4 sn, en yavaşı), **NASA** (`images-api.nasa.gov`; lisans alanı yok, küçük resim `rel=preview`), **Openverse** (`api.openverse.org`; yetişkin içerik varsayılan kapalı; anahtarsız sınır kullanıcı başına **dakikada 100, günde 1000** istek). Çıkarılan kaynak yok
+- ✅ `js/images.js` (saf): üç kaynağın istek adresi ve cevabı tek biçimde (başlık, kaynak sayfası, ~320 px küçük resim ve boyutu, yazar düz metin, kısa lisans adı ve bağlantısı). Commons'ta yalnız görsel dosyalar (svg dahil; video / pdf yok), "No machine-readable author" → yazar boş, kamu malında bağlantı yok. NASA: sabit "NASA — genelde kamu malı", yazar fotoğrafçı → ikinci yaratıcı → merkez. Openverse: Wikimedia'dan gelenler atılır (Commons'la çift olmasın), lisans "CC BY-NC 2.0" gibi, boyut orijinal orandan. Lisansı bilinmeyen gösterilmez
+- ✅ Sonuçların üstünde **Tümü · Görseller** (tablist, klavyede ← →, telefonda 44 piksel). Görsel araması yalnız Görseller ilk açılınca başlar (aynı arama için bir kez); `?tab=images` adrese yazılır (paylaşılan link, geri tuşu). Ayrı önbellek (`al.imageCache`), "önbellekten" bilgisi
+- ✅ Izgara: telefonda 2, tablette 3, bilgisayarda 4 sütun; `loading="lazy"`, `width/height` ve sabit oranlı kutu (sayfa zıplamaz); kart: resim, 2 satır başlık, kaynak, küçük puan (mevcut puanlama fonksiyonu, başlık + açıklama; puanlama koduna dokunulmadı), "Yazar · Lisans". Kırık resim → "Görsel yüklenemedi"; sonuç yoksa "Bu arama için görsel bulunamadı."; bir kaynak hata verirse diğerleri gösterilir
+- ✅ Perde arkası: Kaynaklar'da ayrı "Görsel kaynakları", Zaman Çizelgesi'nde ayrı "Görsel istekleri", Sistem Günlüğü'nde istek / cevap. 8 metin kaynağının sayıları, özet satırı, İçgörüler, ölçüm, karşılaştırma ve CSV değişmez
+- ✅ Gerçek internette (Türkçe arayüz): "moon" 60 görsel, 1,37 sn (Commons 20, NASA 20, Openverse 20); "kedi" 34 görsel, 483 ms (Commons 20, NASA 1, Openverse 13; 7'si Wikimedia'dan geldiği için atıldı). Kırık resim yok
+- ✅ 9 yeni test, toplam 279 test; yeni uçtan uca test `tests/e2e/gorseller.py` (35 kontrol); dokunma testine sekmeler (310 kontrol); düzen testine "images" durumu (23 durum, 966 ekran)
+
+### Sıradakiler
+- ⬜ Video sekmesi
 
 ## Aşama 6: Sunucu ve yapay zekâ ⬜
 - ⬜ Sunucu tarafı (ör. Cloudflare Worker) ve yapay zekâ özellikleri

@@ -59,6 +59,7 @@ STATES = {
     'preview':  'mode=results&pv=1',
     'measure':  'mode=results&drawer=1&tab=sources&measure=1',
     'compare':  'mode=results&cmp=1&drawer=1&tab=history',
+    'images':   'mode=results&images=1',
 }
 
 # Runs in every frame before the page's own scripts: sample answers + the measurement
@@ -67,6 +68,7 @@ SCRIPT = r"""
   if (window.top === window) return;                     // the frame holder itself
   const P = new URLSearchParams(location.hash.slice(1));
   const q = 'Turing machine';
+  const PIC = (i) => "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='" + (180 + i * 20) + "'%3E%3Crect width='320' height='" + (180 + i * 20) + "' fill='%23a9a29a'/%3E%3C/svg%3E";   // Phase 5a: pictures that load offline
   const LONG = 'https://example.com/really/long/path/that/does/not/break/easily/one-very-long-identifier-without-any-spaces-1234567890';
   const T = [q, q + ' (disambiguation)', 'History of ' + q, 'Universal ' + q,
     'A very long title about ' + q + ' that keeps going to test wrapping on narrow phone screens with Supercalifragilisticexpialidocious words',
@@ -96,6 +98,17 @@ SCRIPT = r"""
         return { total_count: 1234, items: T.slice(0, 9).map((t, i) => ({ full_name: 'user' + i + '/' + t.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 60), html_url: 'https://github.com/user' + i + '/repo' + i, description: i % 4 ? 'Simulator for ' + q : null, stargazers_count: 1234 - i * 90, language: i % 4 ? 'JavaScript' : null })) };
       case 'api.stackexchange.com':
         return { quota_remaining: 290, items: T.slice(0, 7).map((t, i) => ({ title: 'How do I build a ' + t + '?', link: 'https://stackoverflow.com/q/' + i, tags: ['computer-science', 'turing-machines', 'automata'], score: 10 + i, answer_count: 2 + i, is_answered: i % 2 === 0 })) };
+      // Phase 5a: image sources (long titles, one very long word, a long author, one picture that does not load)
+      case 'commons.wikimedia.org':
+        return { query: { pages: Object.fromEntries(T.slice(0, 6).map((t, i) => [String(i), { pageid: i, ns: 6, index: i, title: 'File:' + t + (i === 4 ? ' Supercalifragilisticexpialidocious_Supercalifragilisticexpialidocious' : '') + '.jpg',
+          imageinfo: [{ mime: 'image/jpeg', thumburl: i === 2 ? 'https://example.invalid/broken.jpg' : PIC(i), thumbwidth: 320, thumbheight: i % 2 ? 480 : 180, url: PIC(i), descriptionurl: 'https://commons.wikimedia.org/wiki/File:' + i,
+            extmetadata: { LicenseShortName: { value: i === 1 ? 'Public domain' : 'CC BY-SA 4.0' }, LicenseUrl: { value: 'https://creativecommons.org/licenses/by-sa/4.0' },
+              Artist: { value: i === 3 ? '<a href="//x">Supercalifragilisticexpialidocious Photographer With A Very Long Name And Studio</a>' : 'Ada Lovelace' } } }] }])) } };
+      case 'images-api.nasa.gov':
+        return { collection: { items: T.slice(0, 3).map((t, i) => ({ data: [{ nasa_id: 'N' + i, title: 'NASA ' + t, media_type: 'image', center: 'JPL', description: t }], links: [{ href: PIC(i + 6), rel: 'preview', render: 'image', width: 640, height: 400 }] })) } };
+      case 'api.openverse.org':
+        return { results: T.slice(0, 4).map((t, i) => ({ title: 'Openverse ' + t, creator: 'creator ' + i, license: ['by-nc-sa', 'cc0', 'pdm', 'by-nc-nd'][i], license_version: i === 2 ? '' : '4.0', license_url: 'https://creativecommons.org/licenses/x/',
+          thumbnail: PIC(i + 9), foreign_landing_url: 'https://www.flickr.com/photos/x/' + i, width: 1000, height: 600 + i * 200, source: 'flickr', mature: false, tags: [] })) };
       case 'api.crossref.org':
         return { message: { 'total-results': 9876, items: T.slice(0, 8).map((t, i) => ({ DOI: '10.1000/' + i, title: [t], URL: 'https://doi.org/10.1000/' + i, author: [{ family: 'Turing' }, { family: 'Church' }], published: { 'date-parts': [[1990 + i]] }, 'container-title': i % 3 ? ['Journal of Computation'] : [] })) } };
     }
@@ -216,6 +229,12 @@ SCRIPT = r"""
       cmpOn: !!document.querySelector('#compareView:not([hidden]) .cmp-table'), cmpFits: (() => { const v = $('#compareView'), b = $('#drawerBody'); if (!v || v.hidden || !b) return null; const r = v.getBoundingClientRect(), br = b.getBoundingClientRect(); return r.left >= br.left - 1 && r.right <= br.right + 1 && v.scrollWidth <= v.clientWidth + 1; })(),
       mRows: document.querySelectorAll('#measureOut tr.m-row').length, mMore: document.querySelectorAll('#measureOut tr.m-more:not([hidden])').length,
       mFits: (() => { const t = $('#measureOut table'), b = $('#drawerBody'); if (!t || !b) return null; const r = t.getBoundingClientRect(), br = b.getBoundingClientRect(); return r.width > 0 && r.left >= br.left - 1 && r.right <= br.right + 1; })(),
+      // Phase 5a: the Images tab: cards, columns, inside the column, the placeholder, the tabs' height
+      img: (() => { const g = $('#imgGrid'), m = $('#main'); if (!g || $('#imagesView').hidden) return null; const gr = g.getBoundingClientRect(), mr = m.getBoundingClientRect();
+        const cards = [...g.querySelectorAll('.img-card')];
+        return { cards: cards.length, cols: getComputedStyle(g).gridTemplateColumns.split(' ').length, broken: g.querySelectorAll('.img-broken').length,
+          fits: gr.left >= mr.left - 1 && gr.right <= mr.right + 1 && cards.every((c) => { const r = c.getBoundingClientRect(); return r.left >= gr.left - 1 && r.right <= gr.right + 1 && c.scrollWidth <= c.clientWidth + 1; }),
+          tabH: Math.min(...[...document.querySelectorAll('#kindTabs .kind-tab')].map((b) => b.getBoundingClientRect().height)) }; })(),
       // Phase 4c: the "CSV indir" buttons: shown, inside the drawer, 44 px tall on phones
       csv: ['#measureCsv', '#cmpCsv'].map((id) => { const e = $(id), b = $('#drawerBody'); if (!e || !e.offsetParent || !b) return null;
         const r = e.getBoundingClientRect(), br = b.getBoundingClientRect();
@@ -240,6 +259,16 @@ SCRIPT = r"""
         // (a frame without focus gets no focus events, so the wide screen uses the mouse: rests on the first result)
         if (matchMedia(window.Preview.PANEL_MEDIA).matches) $('#results .r-snippet').dispatchEvent(new MouseEvent('mouseover', { bubbles: true })); else $('#results .pv-btn').click();
         const iv = setInterval(() => { if (document.querySelector('.pv-wiki')) { clearInterval(iv); setTimeout(report, 300); } }, 100);
+        return;
+      }
+      if (P.get('images')) {         // Phase 5a: the Images tab with its cards (and the placeholder of the picture that does not load)
+        $('#k-images').click();
+        let n = 0;
+        const iv = setInterval(() => {
+          const lazy = document.querySelector('#imgGrid img[src^="https://example.invalid"][loading="lazy"]');
+          if (lazy) lazy.loading = 'eager';          // below the fold of a small frame a lazy picture is never asked for
+          if ((document.querySelectorAll('#imgGrid .img-card').length && $('#imgGrid .img-broken')) || ++n > 80) { clearInterval(iv); setTimeout(report, 300); }
+        }, 100);
         return;
       }
       if (P.get('pick')) {           // choose the first meaning, wait for the narrowed search
@@ -295,6 +324,11 @@ def problems(r):
         if r['k'] == k:
             e = next((x for x in r.get('csv', []) if x['id'] == want), None)
             if not e or not e['fits'] or (r['w'] <= 720 and e['h'] < 44): out.append(f"CSV button {want}: {e}")
+    if r['k'] == 'images':
+        im = r.get('img') or {}
+        want = 2 if r['w'] <= 600 else 3 if r['w'] <= 1080 else 4
+        if not (im.get('cards') == 13 and im.get('cols') == want and im.get('broken') == 1 and im.get('fits')) or (r['w'] <= 720 and im.get('tabH', 0) < 44):
+            out.append(f'images: {im} (want 13 cards, {want} columns, 1 placeholder, fits; tabs 44 px on phones)')
     if r['k'] == 'measure' and not (r.get('mRows') == 8 and r.get('mMore') == 8 and r.get('mFits')): out.append(f"measurement table: rows {r.get('mRows')}, open {r.get('mMore')}, fits {r.get('mFits')}")
     if r['k'] in ('drawer', 'overview', 'timeline', 'judge', 'measure', 'compare') and not (dr.get('open') and dr.get('fits')): out.append(f'drawer does not fit: {dr}')
     if r['k'] == 'pin' and r['w'] > 1080 and not (dr.get('pinned') and dr['left'] >= 0 and dr['right'] <= r['w']): out.append(f'pinned panel off screen: {dr}')

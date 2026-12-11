@@ -153,6 +153,11 @@
        "behind the scenes" lives in one drawer (js/drawer.js). "Pin panels to the
        sides" in the drawer brings back the detailed v1.0 layout. -->
   <div class="results-page" id="report" hidden>
+    <!-- Phase 5a: All · Images. The image search starts only when "Images" is opened (once per search). -->
+    <div class="kind-tabs" id="kindTabs" role="tablist" aria-label="Result type" data-i18n-aria-label="kind.label">
+      <button type="button" role="tab" class="kind-tab on" id="k-all" data-kind="all" aria-selected="true" aria-controls="main" data-i18n="kind.all">All</button>
+      <button type="button" role="tab" class="kind-tab" id="k-images" data-kind="images" aria-selected="false" aria-controls="imagesView" tabindex="-1" data-i18n="kind.images">Images</button>
+    </div>
     <!-- Filter tabs (like Google's All / Images / News row) -->
     <!-- Phase 2b: "All" + the 3 sources with the most results; the others are under "More ▾".
          Sort and "Relevant only" are behind the "Filter" button. -->
@@ -211,6 +216,12 @@
         </section>
         <div class="sense-card" id="senseCard" hidden></div>
         <ol class="results" id="results"></ol>
+        <!-- Phase 5a: the Images tab (js/images.js): a grid of cards with the source and the licence -->
+        <section class="images-view" id="imagesView" role="tabpanel" aria-labelledby="k-images" hidden>
+          <p class="img-note" data-i18n="img.note">Images come from Wikimedia Commons, NASA and Openverse; each card shows its licence. Commons has no safe-search filter.</p>
+          <p class="img-stats" id="imgStats" role="status" aria-live="polite"></p>
+          <ul class="img-grid" id="imgGrid"></ul>
+        </section>
       </main>
 
       <!-- Phase 3c: preview of the result under the mouse / keyboard (wide screens; js/preview.js).
@@ -255,10 +266,18 @@
               <span><i class="sw sw-cache"></i><span data-i18n="legend.cache">From cache</span></span>
             </div>
             <div class="waterfall" id="waterfall"></div>
+            <!-- Phase 5a: the image requests, in their own rows (not part of the 8 sources) -->
+            <div class="img-behind" id="imgTimeline" hidden></div>
             <div class="tooltip" id="tooltip" role="tooltip" hidden></div>
           </section>
           <section class="ptab-body" id="tab-sources" role="tabpanel" aria-labelledby="t-sources" hidden>
             <ul class="src-list" id="srcBody"></ul>
+            <!-- Phase 5a: image sources (separate from the 8 sources and their figures) -->
+            <section class="img-behind" id="imgSources" aria-labelledby="imgSrcTitle" hidden>
+              <h3 class="measure-title" id="imgSrcTitle" data-i18n="img.srcTitle">Image sources</h3>
+              <p class="src-note" data-i18n="img.srcNote">Asked only when the Images tab is opened; not part of the 8 sources' figures.</p>
+              <ul class="src-list" id="imgSrcBody"></ul>
+            </section>
             <!-- Phase 4a: measurement lab — the same search 5 times, speed per source (js/measure.js) -->
             <div class="measure" id="measure" role="group" aria-labelledby="measureTitle">
               <h3 class="measure-title" id="measureTitle" data-i18n="measure.title">Measurement</h3>
@@ -397,6 +416,7 @@
   <script src="js/measure.js"></script>
   <script src="js/compare.js"></script>
   <script src="js/csv.js"></script>
+  <script src="js/images.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

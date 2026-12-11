@@ -40,8 +40,22 @@
     } catch (e) { return null; }
   }
 
+  /** Phase 5a: the tab in the address: "?q=moon&tab=images" → 'images', otherwise 'all' */
+  function readTab(search) {
+    try { return new URLSearchParams(search || '').get('tab') === 'images' ? 'images' : 'all'; } catch (e) { return 'all'; }
+  }
+
+  /** Phase 5a: the same address with &tab=images (or without tab for 'all'). null when it cannot be read. */
+  function withTab(href, tab) {
+    try {
+      const u = new URL(href);
+      if (tab === 'images') u.searchParams.set('tab', 'images'); else u.searchParams.delete('tab');
+      return u.toString();
+    } catch (e) { return null; }
+  }
+
   /**
-   * The same address with ?q set to the query (or removed when the query is empty).
+   * The same address with ?q set to the query (or removed when the query is empty; the tab goes with it).
    * sense ({ from, name, id }) adds &from=…&sense=…&sid=…; without it they are removed.
    * Other parameters and the #hash stay. null when the address cannot be read.
    */
@@ -49,7 +63,7 @@
     try {
       const u = new URL(href);
       q = String(q || '').trim();
-      if (q) u.searchParams.set('q', q.slice(0, MAX)); else u.searchParams.delete('q');
+      if (q) u.searchParams.set('q', q.slice(0, MAX)); else { u.searchParams.delete('q'); u.searchParams.delete('tab'); }
       if (q && sense && sense.from && sense.name) {
         u.searchParams.set('from', String(sense.from).slice(0, MAX));
         u.searchParams.set('sense', String(sense.name).slice(0, 100));
@@ -59,13 +73,14 @@
     } catch (e) { return null; }
   }
 
-  /** The address to share: the page itself + ?q=... (and the meaning), without other parameters or #hash */
-  function shareUrl(href, q, sense) {
+  /** The address to share: the page itself + ?q=... (and the meaning; Phase 5a: &tab=images), without other parameters or #hash */
+  function shareUrl(href, q, sense, tab) {
     try {
       const u = new URL(href);
       u.search = '';
       u.hash = '';
-      return withQuery(u.toString(), q, sense);
+      const url = withQuery(u.toString(), q, sense);
+      return url && String(q || '').trim() && tab === 'images' ? withTab(url, 'images') : url;
     } catch (e) { return null; }
   }
 
@@ -80,6 +95,16 @@
       const url = withQuery(global.location.href, q, sense);
       if (!url || url === global.location.href) return false;
       global.history[replace ? 'replaceState' : 'pushState']({ q: String(q || '').trim() }, '', url);
+      return true;
+    } catch (e) { return false; }
+  }
+
+  /** Phase 5a: writes the tab into the address (a new history entry, so "back" returns to the other tab) */
+  function pushTab(tab) {
+    try {
+      const url = withTab(global.location.href, tab);
+      if (!url || url === global.location.href) return false;
+      global.history.pushState({ tab }, '', url);
       return true;
     } catch (e) { return false; }
   }
@@ -106,7 +131,7 @@
     } catch (e) { return false; }
   }
 
-  const api = { readQuery, readSense, withQuery, shareUrl, push, copyText, MAX };
+  const api = { readQuery, readSense, readTab, withQuery, withTab, shareUrl, push, pushTab, copyText, MAX };
   global.Share = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);
