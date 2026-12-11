@@ -2034,7 +2034,7 @@
     return `<li class="img-card" data-src="${esc(x.sourceId)}">
       <a class="img-link" href="${esc(x.pageUrl)}" target="_blank" rel="noopener"><span class="img-box">${pic}${extra}</span><span class="img-title">${esc(title)}</span></a>
       <p class="img-meta"><span class="img-from">${esc(src ? src.name : x.sourceId)}</span><span class="img-score">${esc(t('img.score', { n: x.score }))}</span></p>
-      <p class="img-lic">${x.author ? `<span class="img-author">${esc(x.author)}</span> · ` : ''}${licHtml}</p></li>`;
+      <p class="img-lic">${x.author ? `<span class="img-author" title="${esc(x.author)}">${esc(x.author)}</span> · ` : ''}${licHtml}</p></li>`;   // 5c: at most 2 lines, the whole name in title
   }
 
   function renderMedia(kind) {

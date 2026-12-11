@@ -2447,6 +2447,30 @@
       eq([I.translate('en', 'vid.stats', { n: 1, t: '2 s' }), I.translate('en', 'vid.stats', { n: 6, t: '2 s' }), I.translate('tr', 'vid.stats', { n: 6, t: '2 sn' })], ['1 video · 2 s', '6 videos · 2 s', '6 video · 2 sn']);
     });
 
+    // =====================================================================
+    group('32. Yazar satırı temizliği (images.js, 5c)',
+      'Commons\'un yazar alanında kullanıcı tartışma bağlantısının kalıntısı ("( talk )", "(Diskussion)", "(tartışma)") ve uçlardaki boşluk / noktalama silinir; emoji ve adın kendisi kalır. Kartta en fazla 2 satır görünür, tam metin sayfada kalır.');
+
+    test('"( talk )" ve benzerleri silinir, emoji kalır', () => {
+      eq(window.Images.authorText('PantheraLeo1359531 😺 ( talk )'), 'PantheraLeo1359531 😺');
+      eq(window.Images.authorText('<a href="//c/User:Ada">Ada</a> (talk)'), 'Ada');
+      eq(window.Images.authorText('<a>Ben</a> (<a href="//c/User_talk:Ben">Diskussion</a>)'), 'Ben');
+      eq(window.Images.authorText('Ayşe (<span class="signature-talk">tartışma</span>)'), 'Ayşe');
+      eq(window.Images.authorText('<ul><li>Golly: The Golly Gang</li>\n<li>Videoaufnahme: <a href="//commons.wikimedia.org/wiki/User:PantheraLeo1359531" title="User:PantheraLeo1359531">PantheraLeo1359531 😺</a> (<a href="//commons.wikimedia.org/wiki/User_talk:PantheraLeo1359531" title="User talk:PantheraLeo1359531"><span class="signature-talk">talk</span></a>)</li></ul>'),
+        'Golly: The Golly Gang Videoaufnahme: PantheraLeo1359531 😺', 'gerçek Commons örneği');
+    });
+    test('Uçlardaki boşluk ve noktalama silinir; ad içindeki parantez ve nokta kalır', () => {
+      eq(window.Images.authorText(' — Ada , '), 'Ada');
+      eq(window.Images.authorText('Ada (2019)'), 'Ada (2019)');
+      eq(window.Images.authorText('Talkative Tom'), 'Talkative Tom', '"talk" kelimesi parantez dışında kalır');
+      eq(window.Images.authorText('😺'), '😺');
+    });
+    test('Uzun NASA SVS yazarı değişmeden kalır (eskiden 120 karakterde kesiliyordu)', () => {
+      const svs = "NASA's Scientific Visualization Studio - USRA/Ernie Wright, ADNET Systems, Inc./Laurence Schuler, ADNET Systems, Inc./Ian Jones";
+      eq(window.Images.authorText(svs), svs);
+      eq(window.Images.authorText('x'.repeat(400)).length, 300, 'en fazla 300 karakter');
+    });
+
     // ---------------- Çalıştır ve göster ----------------
     let pass = 0, fail = 0;
     const box = document.getElementById('groups');

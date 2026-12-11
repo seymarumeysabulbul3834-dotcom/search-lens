@@ -105,11 +105,11 @@ SCRIPT = r"""
           return { query: { pages: Object.fromEntries(T.slice(0, 6).map((t, i) => [String(i), { pageid: i, ns: 6, index: i, title: 'File:' + t + (i === 4 ? ' Supercalifragilisticexpialidocious_Supercalifragilisticexpialidocious' : '') + '.webm',
             imageinfo: [{ mime: 'video/webm', mediatype: 'VIDEO', duration: [7.4, 205, 3723.4, 0, 42, 59.6][i], thumburl: i === 2 ? 'https://example.invalid/broken.jpg' : PIC(i), thumbwidth: 320, thumbheight: i % 2 ? 480 : 180,
               descriptionurl: 'https://commons.wikimedia.org/wiki/File:' + i, extmetadata: { LicenseShortName: { value: 'CC BY-SA 4.0' }, LicenseUrl: { value: 'https://creativecommons.org/licenses/by-sa/4.0' },
-              Artist: { value: i === 3 ? 'Supercalifragilisticexpialidocious Filmmaker With A Very Long Name' : 'Ada Lovelace' } } }] }])) } };
+              Artist: { value: i === 3 ? 'Supercalifragilisticexpialidocious Filmmaker With A Very Long Name, Camera Operator, Sound Recordist and the Whole Editing Team (Diskussion)' : 'Ada Lovelace' } } }] }])) } };
         return { query: { pages: Object.fromEntries(T.slice(0, 6).map((t, i) => [String(i), { pageid: i, ns: 6, index: i, title: 'File:' + t + (i === 4 ? ' Supercalifragilisticexpialidocious_Supercalifragilisticexpialidocious' : '') + '.jpg',
           imageinfo: [{ mime: 'image/jpeg', thumburl: i === 2 ? 'https://example.invalid/broken.jpg' : PIC(i), thumbwidth: 320, thumbheight: i % 2 ? 480 : 180, url: PIC(i), descriptionurl: 'https://commons.wikimedia.org/wiki/File:' + i,
             extmetadata: { LicenseShortName: { value: i === 1 ? 'Public domain' : 'CC BY-SA 4.0' }, LicenseUrl: { value: 'https://creativecommons.org/licenses/by-sa/4.0' },
-              Artist: { value: i === 3 ? '<a href="//x">Supercalifragilisticexpialidocious Photographer With A Very Long Name And Studio</a>' : 'Ada Lovelace' } } }] }])) } };
+              Artist: { value: i === 3 ? '<a href="//x">Supercalifragilisticexpialidocious Photographer With A Very Long Name And Studio, Assistant Photographer, Lighting Crew and the Whole Archive Team</a> ( talk )' : 'Ada Lovelace' } } }] }])) } };
       case 'images-api.nasa.gov':
         if (new URL(url).searchParams.get('media_type') === 'video')
           return { collection: { items: T.slice(0, 3).map((t, i) => ({ data: [{ nasa_id: 'V' + i, title: 'NASA video ' + t, media_type: 'video', center: 'JSC', description: t }], links: [{ href: PIC(i + 6), rel: 'preview', render: 'image', width: 300, height: 168 }] })) } };
@@ -240,7 +240,9 @@ SCRIPT = r"""
       // Phase 5a: the Images tab: cards, columns, inside the column, the placeholder, the tabs' height
       img: (() => { const v = P.get('videos') ? 'vid' : 'img', g = $('#' + v + 'Grid'), m = $('#main'); if (!g || $(v === 'vid' ? '#videosView' : '#imagesView').hidden) return null; const gr = g.getBoundingClientRect(), mr = m.getBoundingClientRect();
         const cards = [...g.querySelectorAll('.img-card')];
-        return { cards: cards.length, durs: g.querySelectorAll('.vid-dur').length, videoTags: document.querySelectorAll('video').length, cols: getComputedStyle(g).gridTemplateColumns.split(' ').length, broken: g.querySelectorAll('.img-broken').length,
+        // Phase 5c: the author line: at most 2 lines (the long one really is cut), whole text in title
+        const auth = [...g.querySelectorAll('.img-author')].map((a) => { const lh = parseFloat(getComputedStyle(a).lineHeight); return { lines: Math.round(a.getBoundingClientRect().height / lh), cut: a.scrollHeight > a.clientHeight + 1, full: a.title === a.textContent }; });
+        return { authMax: Math.max(0, ...auth.map((a) => a.lines)), authCut: auth.some((a) => a.cut), authTitle: auth.every((a) => a.full), cards: cards.length, durs: g.querySelectorAll('.vid-dur').length, videoTags: document.querySelectorAll('video').length, cols: getComputedStyle(g).gridTemplateColumns.split(' ').length, broken: g.querySelectorAll('.img-broken').length,
           fits: gr.left >= mr.left - 1 && gr.right <= mr.right + 1 && cards.every((c) => { const r = c.getBoundingClientRect(); return r.left >= gr.left - 1 && r.right <= gr.right + 1 && c.scrollWidth <= c.clientWidth + 1; }),
           tabH: Math.min(...[...document.querySelectorAll('#kindTabs .kind-tab')].map((b) => b.getBoundingClientRect().height)) }; })(),
       // Phase 4c: the "CSV indir" buttons: shown, inside the drawer, 44 px tall on phones
@@ -333,6 +335,10 @@ def problems(r):
         if r['k'] == k:
             e = next((x for x in r.get('csv', []) if x['id'] == want), None)
             if not e or not e['fits'] or (r['w'] <= 720 and e['h'] < 44): out.append(f"CSV button {want}: {e}")
+    if r['k'] in ('images', 'videos'):
+        im = r.get('img') or {}
+        if not (im.get('authMax', 9) <= 2 and im.get('authCut') and im.get('authTitle')):
+            out.append(f"author line: {im.get('authMax')} lines, cut {im.get('authCut')}, title {im.get('authTitle')} (want ≤ 2 lines, the long one cut, whole text in title)")
     if r['k'] == 'videos':
         im = r.get('img') or {}
         want = 2 if r['w'] <= 600 else 3 if r['w'] <= 1080 else 4

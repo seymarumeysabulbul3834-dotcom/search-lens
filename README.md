@@ -99,7 +99,7 @@ Texts live in `js/lang/en.js` and `js/lang/tr.js`. To change a text, edit it the
 
 Open `tests/index.html` in a browser (double-click). No installation or internet connection is needed. It checks the query analysis, the relevance score, deduplication, reading the 8 sources' responses, the language system, the shareable link, the merging of retried sources, the cache and the placing of results as they arrive.
 
-Current status: **286 / 286 tests pass.**
+Current status: **289 / 289 tests pass.**
 
 Touch test for phones: `python tests/dokunma-testi.py` (needs Python 3 and Google Chrome). It opens the page as a phone (320, 360 and 390 px, touch emulation), taps "⋯", "Behind the scenes", "Filter", "More ▾", a score, 👍 / 👎 and the "Did you mean?" line (a meaning, its main page card, back / forward, ✕, a shared link with a meaning) the "Preview" button and the "All · Images · Videos" tabs with real touch events, and checks that each one opens, is at least 44 × 44 px (or has a 44 px tap area), and is not covered by another layer. Current status: **330 / 330 checks pass.**
 

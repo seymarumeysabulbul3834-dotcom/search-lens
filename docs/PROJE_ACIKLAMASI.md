@@ -174,7 +174,7 @@ search-lens/
 ├── js/csv.js         ~125 satır  CSV indirme (ölçüm, sonuçlar, karşılaştırma): Excel için güvenli hücreler, TR'de ; ve ondalık virgül, EN'de , ve nokta
 ├── js/pwa.js         ~65 satır   Telefona yüklenebilir uygulama: service worker kaydı, "Yeni sürüm hazır" bildirimi
 ├── js/app.js         ~1900 satır Akışı yöneten ana dosya + ekrana çizim
-├── tests/index.html              Tarayıcıda çalışan otomatik testler (286 test)
+├── tests/index.html              Tarayıcıda çalışan otomatik testler (289 test)
 ├── tests/dokunma-testi.py        Telefon dokunma testi: düğmelere parmakla dokunur gibi dener (330 kontrol)
 ├── tests/duzen-testi.py          Düzen testi: 21 genişlik × 2 görünüm × 24 durum; taşma, üst üste binme, kontrast (1008 ekran)
 ├── tests/e2e/                    Uçtan uca testler: sayfayı kullanıcı gibi kullanır, internetsiz (12 dosya, 333 kontrol; ortak.py = ortak yardımcılar)

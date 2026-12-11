@@ -15,7 +15,7 @@ Nasıl kullanılır:
 
 | # | Adım | Beklenen |
 |---|---|---|
-| [ ] 0.1 | `tests/index.html` dosyasına çift tıkla | Üstte yeşil bir kutu: "Tüm testler geçti (286/286)" |
+| [ ] 0.1 | `tests/index.html` dosyasına çift tıkla | Üstte yeşil bir kutu: "Tüm testler geçti (289/289)" |
 | [ ] 0.2 | Kırmızı test var mı bak | Hiç kırmızı (✗) satır yok |
 | [ ] 0.3 | Terminalde `python tests/dokunma-testi.py` çalıştır (Python 3 ve Google Chrome gerekir) | Son satır "330/330 checks passed". Telefon gibi dokunarak ⋯, "Perde arkası", "Filtrele", "Diğer ▾", puan, 👍 / 👎 ve "Bunu mu kastettin?" satırını (bir anlam, ana sayfa kartı, geri / ileri, ✕, anlamlı paylaşılan link), "Önizle" düğmesini ve "Tümü · Görseller · Videolar" sekmelerini dener; her birinin açıldığını, en az 44×44 piksel olduğunu (veya 44 piksellik dokunma alanı olduğunu) ve üstünü başka bir katmanın örtmediğini kontrol eder |
 | [ ] 0.4 | Terminalde `python tests/duzen-testi.py` çalıştır (Python 3 ve Google Chrome gerekir, internet gerekmez; yaklaşık 8 dakika) | Son satır "1008/1008 screens passed". Sayfayı 320–1920 piksel arası 21 genişlikte, Türkçe + koyu ve İngilizce + açık temada, 24 durumda (ana sayfa, sonuçlar, puan açıklaması, BM25, çekmece sekmeleri, işaretli Değerlendirme sekmesi, sabit paneller, menüler, ayarlar, hata veren kaynak, bildirimler, "Bunu mu kastettin?" satırı, ana sayfa kartıyla seçili anlam, Kaynaklar'daki ek istek, önizleme paneli / sonucun içindeki önizleme, bütün satırları açık ölçüm tablosu, uzun adlı iki aramanın açık karşılaştırması, uzun başlıklı ve kırık resimli Görseller ve Videolar sekmeleri) açar; yana taşma, üst üste binme ve yazı kontrastını (en az 4,5:1) kontrol eder |
@@ -419,6 +419,7 @@ Telefonda (gerçek telefon veya 320–430 piksel), internet açık. Görseller s
 | [ ] 27.12 | `zzqqxxgorsel` gibi anlamsız bir şey ara (Görseller açıkken) | "Bu arama için görsel bulunamadı." |
 | [ ] 27.13 | Dili İngilizce yap | "All · Images", "No images found for this search." / "… images · …", "NASA — generally public domain" |
 | [ ] 27.14 | Telefonu yan çevir, tablette ve bilgisayarda aç | Yana kaydırma yok; tablette 3, bilgisayarda 4 sütun |
+| [ ] 27.15 | Uzun yazarlı bir karta bak (ör. `moon`, NASA SVS yazarı); bilgisayarda yazarın üstünde fareyi beklet | Yazar en fazla 2 satır, sonu "…" ile kesilir; tam ad ipucunda görünür. "( talk )" / "(tartışma)" gibi kalıntı yok |
 
 ## 28. Videolar, Aşama 5b
 
@@ -437,6 +438,7 @@ Telefonda (gerçek telefon veya 320–430 piksel), internet açık. Videolar sek
 | [ ] 28.9 | `zzqqxxvideo` gibi anlamsız bir şey ara (Videolar açıkken) | "Bu arama için video bulunamadı." |
 | [ ] 28.10 | Dili İngilizce yap | "All · Images · Videos", "… videos · …", "No videos found for this search." |
 | [ ] 28.11 | Telefonu yan çevir, tablette ve bilgisayarda aç | Yana kaydırma yok; tablette 3, bilgisayarda 4 sütun; süre rozeti ve ▶ resmin üstünde okunaklı |
+| [ ] 28.12 | `Turing machine` → Videolar; "Golly Langton's Ant" kartının yazarına bak | "… PantheraLeo1359531 😺" (emoji kalır), sonda "( talk )" yok; yazar en fazla 2 satır |
 
 ## Sonraki aşamalarda eklenecek maddeler
 

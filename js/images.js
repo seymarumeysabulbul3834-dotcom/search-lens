@@ -44,10 +44,19 @@
       .replace(/\s+/g, ' ').trim();
   }
 
-  /** The author as plain text; Commons' "No machine-readable author provided…" means: unknown → '' */
+  // Phase 5c: what is left of a user's talk-page link: "( talk )", "(Diskussion)", "(tartışma)" …
+  const TALK = /\(\s*(?:talk|diskussion|tartışma|discussion|discussione|discusión|discussão|overleg|dyskusja|keskustelu|обсуждение)\s*\)/giu;
+  const EDGE = /^[\s,;:·|/\-–—]+|[\s,;:·|/\-–—]+$/gu;   // spaces and punctuation left at the start / end (not emoji)
+
+  /**
+   * The author as plain text; Commons' "No machine-readable author provided…" means: unknown → ''.
+   * Phase 5c: talk-page leftovers and stray punctuation at the ends go; the card shows at most
+   * 2 lines (CSS), the whole text stays in the page (title, screen readers), up to 300 characters.
+   */
   function authorText(html) {
     const s = plainText(html);
-    return /no machine-readable author/i.test(s) ? '' : s.slice(0, 120);
+    if (/no machine-readable author/i.test(s)) return '';
+    return s.replace(TALK, ' ').replace(/\s+/g, ' ').replace(EDGE, '').slice(0, 300);
   }
 
   /** "File:Turing Machine.png" → "Turing Machine" (Phase 5b: video files too, "Moon.webm" → "Moon") */

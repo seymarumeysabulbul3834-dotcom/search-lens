@@ -213,7 +213,7 @@ Her aşama ancak bunlar yapıldıktan sonra kapanır:
 
 **4a, 4b ve 4c, v1.5 olarak yayınlandı; Aşama 4 kapandı:** `main` dalına fast-forward ile birleştirildi, `v1.5` sürüm etiketi verildi ("SearchLens v1.5: ölçüm laboratuvarı, karşılaştırma, CSV"). `main` üzerinde `tests/hepsini-calistir.py`: 13/13 test dosyası geçti (270 birim testi, dokunma testi 275 kontrol, düzen testi 924 ekran, uçtan uca 264 kontrol). Service worker sürümü: `2026-12-11-v1.5` (v1.4'teki telefonlarda "Yeni sürüm hazır" çıkar). Elle kontrol açık madde olarak kaldı.
 
-## Aşama 5: Görsel ve video sekmeleri ⏳
+## Aşama 5: Görsel ve video sekmeleri ✅
 
 ### 5a: Görseller sekmesi ✅
 - ✅ Önce gerçek internette doğrulandı (anahtarsız, tarayıcıdan, `Access-Control-Allow-Origin: *`): **Wikimedia Commons** (`generator=search`, 20 sonuç, hepsinde lisans; 1,3–2,4 sn, en yavaşı), **NASA** (`images-api.nasa.gov`; lisans alanı yok, küçük resim `rel=preview`), **Openverse** (`api.openverse.org`; yetişkin içerik varsayılan kapalı; anahtarsız sınır kullanıcı başına **dakikada 100, günde 1000** istek). Çıkarılan kaynak yok
@@ -232,6 +232,11 @@ Her aşama ancak bunlar yapıldıktan sonra kapanır:
 - ✅ Perde arkası: "Video kaynakları", "Video istekleri", Sistem Günlüğü satırları. 8 metin kaynağı ve 5a görselleri değişmez
 - ✅ Gerçek internette: "moon" 40 video, 1,53 sn (Commons 20, NASA 20); "kedi" 20 video (yalnız Commons); "Turing machine" 2 video. Kırık küçük resim yok
 - ✅ 7 yeni test, toplam 286 test; yeni uçtan uca test `tests/e2e/videolar.py` (34 kontrol); `gorseller.py` üç sekmeye güncellendi; dokunma testine Videolar sekmesi (330 kontrol); düzen testine "videos" durumu (24 durum, 1008 ekran)
+
+### 5c: Yazar satırı temizliği ✅
+- ✅ Commons yazarından kullanıcı tartışma bağlantısının kalıntısı ("( talk )", "(Diskussion)", "(tartışma)" …) ve uçlardaki boşluk / noktalama silinir; emoji kalır. Örnek: "Golly: The Golly Gang Videoaufnahme: PantheraLeo1359531 😺 ( talk )" → "… PantheraLeo1359531 😺"
+- ✅ Kartta yazar en fazla 2 satır (CSS line-clamp), tam metin `title`'da ve sayfada (ekran okuyucu tamamını okur). Yazar sınırı 120'den 300 karaktere çıktı: NASA SVS yazarı (127 karakter) artık "…/Ia" diye yarıda kesilmiyor. Görseller ve Videolar ikisinde de
+- ✅ 3 yeni test, toplam 289 test; düzen testinde "images" / "videos" durumlarında uzun yazar 2 satırı geçmiyor
 
 ## Aşama 6: Sunucu ve yapay zekâ ⬜
 - ⬜ Sunucu tarafı (ör. Cloudflare Worker) ve yapay zekâ özellikleri

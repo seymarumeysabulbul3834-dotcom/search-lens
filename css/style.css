@@ -1303,6 +1303,8 @@ body.kind-videos #results, body.kind-videos #preview { display: none !important;
 .img-score { flex: none; font-family: var(--mono); }
 .img-lic { margin: 0; font-size: 0.76rem; line-height: 1.4; color: var(--text-2); overflow-wrap: anywhere; }
 .img-lic a { color: var(--link); }
+/* Phase 5c: a long author takes at most 2 lines (the whole text is in the page and in title) */
+.img-author { display: -webkit-inline-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; max-width: 100%; vertical-align: bottom; }
 /* Behind the scenes: image sources and their timeline rows */
 .img-behind { margin-top: 16px; }
 .img-behind .src-note { margin: 0 0 8px; }
