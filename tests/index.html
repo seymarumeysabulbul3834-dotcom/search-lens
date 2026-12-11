@@ -81,6 +81,7 @@
   <script src="../js/compare.js"></script>
   <script src="../js/csv.js"></script>
   <script src="../js/images.js"></script>
+  <script src="../js/videos.js"></script>
 
   <script>
   (function () {
@@ -2381,6 +2382,69 @@
       eq(I.translate('tr', 'img.note'), 'Görseller Wikimedia Commons, NASA ve Openverse\'ten gelir; her birinin lisansı kartında yazar. Commons\'ta güvenli arama filtresi yoktur.');
       eq([I.translate('tr', 'kind.all'), I.translate('tr', 'kind.images'), I.translate('en', 'kind.images')], ['Tümü', 'Görseller', 'Images']);
       eq([I.translate('en', 'img.stats', { n: 1, t: '1 s' }), I.translate('en', 'img.stats', { n: 24, t: '1 s' }), I.translate('tr', 'img.stats', { n: 24, t: '1 sn' })], ['1 image · 1 s', '24 images · 1 s', '24 görsel · 1 sn']);
+    });
+
+    // =====================================================================
+    group('31. Videolar sekmesi (videos.js, share.js)',
+      'İki video kaynağı (Commons, NASA) 5a ile aynı biçime, ek olarak süreye (saniye) çevrilir. Commons: yalnız video (video/* veya Commons\'un VIDEO dediği Ogg); lisanssız atılır. NASA: sabit lisans, süre yok.');
+
+    const VID = window.Videos;
+    const vsrc = (id) => VID.SOURCES.find((s) => s.id === id);
+    test('Süre biçimi: 0:07 / 3:25 / 1:02:03; bilinmiyorsa boş', () => {
+      eq([7, 7.4, 205, 205.2, 3723, 59.6, 3600].map(VID.formatDuration), ['0:07', '0:07', '3:25', '3:25', '1:02:03', '1:00', '1:00:00']);
+      eq([0, null, undefined, -3, NaN, Infinity, 'x'].map(VID.formatDuration), ['', '', '', '', '', '', '']);
+      eq(VID.formatDuration(0.3), '0:01', 'çok kısa video 0:00 görünmez');
+    });
+    test('İstek adresleri: Commons "<q> filetype:video" + süre/medya türü, NASA media_type=video', () => {
+      eq(VID.SOURCES.map((s) => s.id), ['commons', 'nasa']);
+      eq(vsrc('commons').buildUrl('kedi'), 'https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrsearch=kedi%20filetype%3Avideo&gsrlimit=20&prop=imageinfo&iiprop=url|size|mime|mediatype|extmetadata&iiurlwidth=320&format=json&origin=*');
+      eq(vsrc('nasa').buildUrl('Turing machine'), 'https://images-api.nasa.gov/search?q=Turing%20machine&media_type=video');
+    });
+    test('Commons → ortak biçim + süre; ses, resim ve lisanssız dosya atılır', () => {
+      const p = (id, index, title, mime, mediatype, duration, lic, artist) => ({ pageid: id, title, index, imageinfo: [{ mime, mediatype, duration, thumburl: 'https://upload/t' + id + '.jpg', thumbwidth: 320, thumbheight: 180,
+        descriptionurl: 'https://commons.wikimedia.org/wiki/' + title, extmetadata: Object.assign(lic ? { LicenseShortName: { value: lic }, LicenseUrl: { value: lic === 'Public domain' ? '' : 'https://cc/by' } } : {}, artist ? { Artist: { value: artist } } : {}) }] });
+      const out = vsrc('commons').parse({ query: { pages: {
+        2: p(2, 2, 'File:Kedi içiyor.ogv', 'application/ogg', 'VIDEO', 50.0166, 'CC BY-SA 4.0', '<a href="//u">Ada</a>'),
+        1: p(1, 1, 'File:Ay.webm', 'video/webm', 'VIDEO', 7.74, 'Public domain', 'No machine-readable author provided. NASA assumed.'),
+        3: p(3, 3, 'File:Miyav.ogg', 'application/ogg', 'AUDIO', 3, 'CC BY 3.0', 'X'),
+        4: p(4, 4, 'File:Kedi.jpg', 'image/jpeg', 'BITMAP', 0, 'CC BY 3.0', 'X'),
+        5: p(5, 5, 'File:Lisanssız.webm', 'video/webm', 'VIDEO', 9, '', 'X'),
+        6: p(6, 6, 'File:Belge.pdf', 'application/pdf', 'OFFICE', 0, 'CC BY 3.0', 'X') } } });
+      eq(out, [
+        { title: 'Ay', pageUrl: 'https://commons.wikimedia.org/wiki/File:Ay.webm', thumb: 'https://upload/t1.jpg', width: 320, height: 180, duration: 7.74, author: '',
+          license: 'Public domain', licenseKey: 'img.licPd', licenseUrl: '', snippet: '', sourceId: 'commons' },
+        { title: 'Kedi içiyor', pageUrl: 'https://commons.wikimedia.org/wiki/File:Kedi içiyor.ogv', thumb: 'https://upload/t2.jpg', width: 320, height: 180, duration: 50.0166, author: 'Ada',
+          license: 'CC BY-SA 4.0', licenseUrl: 'https://cc/by', snippet: '', sourceId: 'commons' }]);
+      eq([VID.isVideo({ mime: 'video/mp4' }), VID.isVideo({ mime: 'application/ogg', mediatype: 'VIDEO' }), VID.isVideo({ mime: 'application/ogg', mediatype: 'AUDIO' }), VID.isVideo({ mime: 'audio/wav' })], [true, true, false, false]);
+      eq(vsrc('commons').parse({}), []);
+    });
+    test('NASA → ortak biçim; sabit lisans; süre null; küçük resim rel=preview (altyazı bağlantısı sayılmaz)', () => {
+      const it = (id, extra, links) => ({ data: [Object.assign({ nasa_id: id, title: 'Film ' + id, media_type: 'video', center: 'JSC', description: 'Orion <i>' + id + '</i>' }, extra)],
+        links: links || [{ href: 'https://v/' + id + '~large.jpg', rel: 'alternate', render: 'image', width: 800, height: 450 }, { href: 'https://v/' + id + '~thumb.jpg', rel: 'preview', render: 'image', width: 300, height: 168 }] });
+      const out = vsrc('nasa').parse({ collection: { items: [it('A B', { secondary_creator: 'NASA / Liam' }), it('C', {}, [{ href: 'https://v/C.srt', rel: 'captions' }]), it('D', { media_type: 'image' })] } });
+      eq(out, [{ title: 'Film A B', pageUrl: 'https://images.nasa.gov/details/A%20B', thumb: 'https://v/A B~thumb.jpg', width: 320, height: 179, duration: null, author: 'NASA / Liam',
+        license: 'NASA — generally public domain', licenseKey: 'img.licNasa', licenseUrl: '', snippet: 'Orion A B', sourceId: 'nasa' }]);
+    });
+    test('Dosya adı: video uzantıları da atılır; sıralama 5a ile aynı (süre korunur)', () => {
+      eq([window.Images.fileTitle('File:Moon_360.webm'), window.Images.fileTitle('File:Cat claws.ogv'), window.Images.fileTitle('File:X.mpeg')], ['Moon 360', 'Cat claws', 'X']);
+      const qa = window.Ranking.analyzeQuery('moon');
+      const out = VID.rank([{ sourceId: 'commons', items: [{ title: 'Sun', pageUrl: 'a', duration: 5 }, { title: 'Moon', pageUrl: 'b', duration: 205 }] }], qa, window.Ranking.scoreResult);
+      eq(out.map((x) => [x.pageUrl, x.duration]), [['b', 205], ['a', 5]]);
+    });
+    test('Adres: ?tab=videos okunur / yazılır; paylaşılan link videoları taşır', () => {
+      const S = window.Share;
+      eq([S.readTab('?q=moon&tab=videos'), S.readTab('?q=moon&tab=images'), S.readTab('?tab=video')], ['videos', 'images', 'all']);
+      eq(S.withTab('https://a.b/?q=moon&tab=images', 'videos'), 'https://a.b/?q=moon&tab=videos');
+      eq(S.shareUrl('https://a.b/?q=moon&tab=videos#x', 'moon', null, 'videos'), 'https://a.b/?q=moon&tab=videos');
+      eq(S.withQuery('https://a.b/?q=moon&tab=videos', ''), 'https://a.b/');
+    });
+    test('Yeni metinler iki dilde', () => {
+      ['kind.videos', 'vid.note', 'vid.loading', 'vid.stats', 'vid.statsCache', 'vid.empty', 'vid.allFailed', 'vid.length', 'vid.srcTitle', 'vid.srcNote', 'vid.timelineTitle', 'log.vidStart', 'log.vidDone']
+        .forEach((k) => ok(EN[k] && TR[k] && JSON.stringify(EN[k]) !== JSON.stringify(TR[k]), k));
+      eq([I.translate('tr', 'vid.empty'), I.translate('en', 'vid.empty')], ['Bu arama için video bulunamadı.', 'No videos found for this search.']);
+      eq(I.translate('tr', 'vid.note'), 'Videolar Wikimedia Commons ve NASA\'dan gelir; her birinin lisansı kartında yazar. Commons\'ta güvenli arama filtresi yoktur.');
+      eq([I.translate('tr', 'kind.videos'), I.translate('en', 'kind.videos')], ['Videolar', 'Videos']);
+      eq([I.translate('en', 'vid.stats', { n: 1, t: '2 s' }), I.translate('en', 'vid.stats', { n: 6, t: '2 s' }), I.translate('tr', 'vid.stats', { n: 6, t: '2 sn' })], ['1 video · 2 s', '6 videos · 2 s', '6 video · 2 sn']);
     });
 
     // ---------------- Çalıştır ve göster ----------------

@@ -170,13 +170,14 @@ search-lens/
 ├── js/measure.js     ~195 satır  Ölçüm laboratuvarı: aynı arama 5 kez, önbelleksiz; kaynak başına hız tablosu
 ├── js/compare.js     ~160 satır  İki aramayı karşılaştırma: arama kayıtları, ortak sonuçlar (Jaccard), karşılaştırma görünümü
 ├── js/images.js      ~195 satır  Görseller sekmesi: Commons, NASA ve Openverse istek adresleri ve cevapları tek biçimde (başlık, sayfa, küçük resim, yazar, lisans)
+├── js/videos.js      ~110 satır  Videolar sekmesi: Commons ve NASA video istekleri ve cevapları (aynı biçim + süre), "3:25" süre biçimi
 ├── js/csv.js         ~125 satır  CSV indirme (ölçüm, sonuçlar, karşılaştırma): Excel için güvenli hücreler, TR'de ; ve ondalık virgül, EN'de , ve nokta
 ├── js/pwa.js         ~65 satır   Telefona yüklenebilir uygulama: service worker kaydı, "Yeni sürüm hazır" bildirimi
 ├── js/app.js         ~1900 satır Akışı yöneten ana dosya + ekrana çizim
-├── tests/index.html              Tarayıcıda çalışan otomatik testler (279 test)
-├── tests/dokunma-testi.py        Telefon dokunma testi: düğmelere parmakla dokunur gibi dener (310 kontrol)
-├── tests/duzen-testi.py          Düzen testi: 21 genişlik × 2 görünüm × 23 durum; taşma, üst üste binme, kontrast (966 ekran)
-├── tests/e2e/                    Uçtan uca testler: sayfayı kullanıcı gibi kullanır, internetsiz (11 dosya, 299 kontrol; ortak.py = ortak yardımcılar)
+├── tests/index.html              Tarayıcıda çalışan otomatik testler (286 test)
+├── tests/dokunma-testi.py        Telefon dokunma testi: düğmelere parmakla dokunur gibi dener (330 kontrol)
+├── tests/duzen-testi.py          Düzen testi: 21 genişlik × 2 görünüm × 24 durum; taşma, üst üste binme, kontrast (1008 ekran)
+├── tests/e2e/                    Uçtan uca testler: sayfayı kullanıcı gibi kullanır, internetsiz (12 dosya, 333 kontrol; ortak.py = ortak yardımcılar)
 ├── tests/hepsini-calistir.py     Bütün testleri sırayla çalıştırıp tek özet verir
 ├── manifest.json                 Uygulama bilgisi: ad, renkler, ikonlar (telefona yüklemek için)
 ├── sw.js                         Service worker: site dosyalarını internetsiz açılabilsin diye saklar

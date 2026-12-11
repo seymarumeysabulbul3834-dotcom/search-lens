@@ -43,8 +43,8 @@ try:
 
     print('\n1. "Tümü": the text search, no image request')
     search('Turing machine')
-    check('"Tümü · Görseller" tabs (tablist, Tümü selected)', J("document.getElementById('kindTabs').getAttribute('role')") == 'tablist' and sel() == 'all'
-          and J("[...document.querySelectorAll('#kindTabs [role=tab]')].map(b => b.textContent).join('|')") == 'Tümü|Görseller')
+    check('"Tümü · Görseller · Videolar" tabs (tablist, Tümü selected; Videolar since 5b)', J("document.getElementById('kindTabs').getAttribute('role')") == 'tablist' and sel() == 'all'
+          and J("[...document.querySelectorAll('#kindTabs [role=tab]')].map(b => b.textContent).join('|')") == 'Tümü|Görseller|Videolar')
     check('no image request in Tümü', img_req() == 0, J("JSON.stringify(__req)"))
     check('the source filter tabs are there in Tümü', J("document.querySelectorAll('#filterChips .tab').length") >= 2 and J("getComputedStyle(document.querySelector('.tabs-row')).display") != 'none')
     before = text_figures()
@@ -121,7 +121,7 @@ try:
     check('?q=moon&tab=images opens Görseller with its cards (3 requests)', sel() == 'images' and len(cards()) == 10 and per_host() == [1, 1, 1], (sel(), per_host()))
     J("document.querySelector('[data-set-lang=\"en\"]').click()"); time.sleep(0.3)
     by = {x['title']: x for x in cards()}
-    check('EN: "All|Images", note, licences and placeholder in English', J("[...document.querySelectorAll('#kindTabs [role=tab]')].map(b => b.textContent).join('|')") == 'All|Images'
+    check('EN: "All|Images|Videos", note, licences and placeholder in English', J("[...document.querySelectorAll('#kindTabs [role=tab]')].map(b => b.textContent).join('|')") == 'All|Images|Videos'
           and J("document.querySelector('#imagesView .img-note').textContent").startswith('Images come from Wikimedia Commons, NASA and Openverse')
           and by['Apollo Turing machine']['lic'] == 'Neil A. · NASA — generally public domain' and by['Model of a Turing machine']['lic'] == 'Public domain'
           and J("document.querySelector('#imgGrid .img-broken').textContent") == 'Image could not be loaded' and J("/^10 images · /.test(document.getElementById('imgStats').textContent)"), J("document.getElementById('imgStats').textContent"))

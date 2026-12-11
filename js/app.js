@@ -442,7 +442,8 @@
     $('#results').innerHTML = '';
     resetInsights();
     renderLiveStats();
-    if (img.kind === 'images') runImages(raw, { noCache: opts.noCache }); else clearImages();   // Phase 5a
+    clearMedia();                 // Phase 5a/5b: pictures and videos belong to the previous search
+    if (MEDIA[media.kind]) runMedia(media.kind, raw, { noCache: opts.noCache });
 
     // 2) Parallel requests
     log(t('log.dispatch', { n: active.length, ms: timeoutMs }));
@@ -1900,70 +1901,77 @@
   $('#compareView').addEventListener('click', (e) => { if (e.target.closest('#cmpCsv')) csvCompare(); });
   $('#insBody').addEventListener('click', (e) => { if (e.target.closest('[data-csv-results]')) csvResults(); });
 
-  // ---------- Phase 5a: the Images tab (js/images.js) ----------
-  // "All · Images" above the results. The image search starts only when "Images" is opened
-  // (once per search; switching back and forth asks nothing again). Its 3 sources live
-  // apart from the 8 text sources: state.last, the figures, the summary line, Insights,
-  // the measurement, the comparison and the CSV files never see them.
-  const IM = window.Images;
-  const imgCache = window.SourceCache.create({ storage: window.SourceCache.sessionStore(), storageKey: 'al.imageCache', max: 30 });
-  const img = { kind: 'all', run: null, seq: 0, broken: new Set() };
+  // ---------- Phase 5a / 5b: the Images and Videos tabs (js/images.js, js/videos.js) ----------
+  // "All · Images · Videos" above the results. A tab's search starts only when the tab is
+  // opened (once per search; switching back and forth asks nothing again). Their sources live
+  // apart from the 8 text sources: state.last, the figures, the summary line, Insights, the
+  // measurement, the comparison and the CSV files never see them. Each kind has its own cache.
+  const MEDIA = {
+    images: { p: 'img', mod: window.Images, ids: { view: 'imagesView', stats: 'imgStats', grid: 'imgGrid', box: 'imgSources', body: 'imgSrcBody', line: 'imgTimeline' },
+      cache: window.SourceCache.create({ storage: window.SourceCache.sessionStore(), storageKey: 'al.imageCache', max: 30 }) },
+    videos: { p: 'vid', mod: window.Videos, ids: { view: 'videosView', stats: 'vidStats', grid: 'vidGrid', box: 'vidSources', body: 'vidSrcBody', line: 'vidTimeline' },
+      cache: window.SourceCache.create({ storage: window.SourceCache.sessionStore(), storageKey: 'al.videoCache', max: 30 }) }
+  };
+  Object.values(MEDIA).forEach((m) => { m.run = null; m.seq = 0; m.broken = new Set(); });
+  const media = { kind: 'all' };
+  const byId = (id) => document.getElementById(id);
+  // A text of this kind: the videos' own key when there is one, otherwise the images' (licences, placeholder, score)
+  const mt = (m, key, params) => t(T.has && T.has(`${m.p}.${key}`) ? `${m.p}.${key}` : `img.${key}`, params);
 
   /** Shows a tab. opts.fromUrl: the address already says so (no new history entry); opts.noRun: do not search yet */
   function setKind(kind, opts = {}) {
-    kind = kind === 'images' ? 'images' : 'all';
-    const changed = img.kind !== kind;
-    img.kind = kind;
-    document.body.classList.toggle('kind-images', kind === 'images');
+    kind = MEDIA[kind] ? kind : 'all';
+    const changed = media.kind !== kind;
+    media.kind = kind;
+    Object.keys(MEDIA).forEach((k) => { document.body.classList.toggle('kind-' + k, kind === k); byId(MEDIA[k].ids.view).hidden = kind !== k; });
     document.querySelectorAll('#kindTabs .kind-tab').forEach((b) => {
       const on = b.dataset.kind === kind;
       b.classList.toggle('on', on);
       b.setAttribute('aria-selected', String(on));
       b.tabIndex = on ? 0 : -1;
     });
-    $('#imagesView').hidden = kind !== 'images';
     if (changed && !opts.fromUrl) window.Share.pushTab(kind);
-    if (kind === 'images') {
+    const m = MEDIA[kind];
+    if (m) {
       closePanel();
-      if (!opts.noRun && state.mode === 'results' && state.query && !(img.run && img.run.raw === state.query)) runImages(state.query);
+      if (!opts.noRun && state.mode === 'results' && state.query && !(m.run && m.run.raw === state.query)) runMedia(kind, state.query);
     } else if (changed && state.last) renderFilterChips();   // drawn while hidden: fit the tabs again
   }
 
-  /** Forgets the images of the previous search (a late answer of it is ignored) */
-  function clearImages() {
-    img.seq++;
-    img.run = null;
-    img.broken = new Set();
-    renderImages();
-    renderImgBehind();
+  /** Forgets the pictures / videos of the previous search (a late answer of it is ignored) */
+  function clearMedia() {
+    Object.keys(MEDIA).forEach((k) => { const m = MEDIA[k]; m.seq++; m.run = null; m.broken = new Set(); renderMedia(k); renderMediaBehind(k); });
   }
+  const renderAllMedia = () => Object.keys(MEDIA).forEach((k) => { renderMedia(k); renderMediaBehind(k); });
 
-  async function runImages(raw, opts = {}) {
+  async function runMedia(kind, raw, opts = {}) {
+    const m = MEDIA[kind];
     const qa = R.analyzeQuery(raw);
-    const run = { raw, qa, id: ++img.seq, t0: performance.now(), done: false, total: null,
-      recs: IM.SOURCES.map((src) => ({ src, status: 'pending', start: 0, end: 0, items: [] })) };
-    img.run = run;
-    img.broken = new Set();
-    log(t('log.imgStart', { q: raw }), 'dim');
-    renderImages();
-    renderImgBehind();
+    const run = { raw, qa, id: ++m.seq, t0: performance.now(), done: false, total: null,
+      recs: m.mod.SOURCES.map((src) => ({ src, status: 'pending', start: 0, end: 0, items: [] })) };
+    m.run = run;
+    m.broken = new Set();
+    log(t(`log.${m.p}Start`, { q: raw }), 'dim');
+    renderMedia(kind);
+    renderMediaBehind(kind);
     const timeoutMs = Number($('#timeout').value) || 8000;
-    await Promise.all(run.recs.map((rec) => runImgSource(run, rec, timeoutMs, opts)));
-    if (img.run !== run) return;
+    await Promise.all(run.recs.map((rec) => runMediaSource(kind, run, rec, timeoutMs, opts)));
+    if (m.run !== run) return;
     run.done = true;
     run.total = performance.now() - run.t0;
     const ok = run.recs.filter((r) => r.status === 'ok').length;
-    log(t('log.imgDone', { n: imgList(run).length, ok, all: run.recs.length, t: ms(run.total) }), ok ? 'ok' : 'err');
-    renderImages();
-    renderImgBehind();
+    log(t(`log.${m.p}Done`, { n: mediaList(m, run).length, ok, all: run.recs.length, t: ms(run.total) }), ok ? 'ok' : 'err');
+    renderMedia(kind);
+    renderMediaBehind(kind);
   }
 
-  /** One image source: the cache (its own, al.imageCache) or one request */
-  async function runImgSource(run, rec, timeoutMs, opts) {
+  /** One source of a tab: its cache (al.imageCache / al.videoCache) or one request */
+  async function runMediaSource(kind, run, rec, timeoutMs, opts) {
+    const m = MEDIA[kind];
     const src = rec.src, qa = run.qa;
     rec.url = src.buildUrl(qa.raw);
     rec.start = performance.now() - run.t0;
-    const hit = opts.noCache ? null : imgCache.get(src.id, qa.normalized);
+    const hit = opts.noCache ? null : m.cache.get(src.id, qa.normalized);
     if (hit) {
       Object.assign(rec, { cached: true, cachedAt: hit.t, items: hit.v.items || [], http: hit.v.http, bytes: hit.v.bytes, status: 'ok', end: performance.now() - run.t0 });
       log(t('log.cacheHit', { host: src.host, results: t('count.results', { n: rec.items.length }), age: cacheAge(hit.t) }), 'ok');
@@ -1986,7 +1994,7 @@
         rec.items = src.parse(JSON.parse(text));
         rec.status = 'ok';
         rec.end = performance.now() - run.t0;
-        if (img.run === run) imgCache.set(src.id, qa.normalized, { items: rec.items, http: rec.http, bytes: rec.bytes });
+        if (m.run === run) m.cache.set(src.id, qa.normalized, { items: rec.items, http: rec.http, bytes: rec.bytes });
         log(t('log.response', { host: src.host, http: rec.http, size: kb(rec.bytes), results: t('count.results', { n: rec.items.length }), t: ms(rec.end - rec.start) }), 'ok');
       } catch (err) {
         rec.end = performance.now() - run.t0;
@@ -2004,54 +2012,58 @@
         clearTimeout(timer);
       }
     }
-    if (img.run === run) { renderImages(); renderImgBehind(); }
+    if (m.run === run) { renderMedia(kind); renderMediaBehind(kind); }
   }
 
   /** The cards of a run: every answer so far, scored with the text results' function, best first */
-  const imgList = (run) => IM.rank(run.recs.filter((r) => r.status === 'ok').map((r) => ({ sourceId: r.src.id, items: r.items })), run.qa, R.scoreResult);
+  const mediaList = (m, run) => m.mod.rank(run.recs.filter((r) => r.status === 'ok').map((r) => ({ sourceId: r.src.id, items: r.items })), run.qa, R.scoreResult);
 
-  function imgCardHtml(x) {
+  function mediaCardHtml(m, x) {
     const title = x.title || t('common.untitled');
-    const src = IM.SOURCES.find((s) => s.id === x.sourceId);
+    const src = m.mod.SOURCES.find((s) => s.id === x.sourceId);
     const dims = x.width && x.height ? ` width="${x.width}" height="${x.height}"` : '';
-    const pic = img.broken.has(x.thumb)
+    const pic = m.broken.has(x.thumb)
       ? `<span class="img-broken">${esc(t('img.broken'))}</span>`
       : `<img src="${esc(x.thumb)}" alt="${esc(title)}" loading="lazy" decoding="async"${dims}>`;
-    const lic = IM.licenseText(x, t);
+    // Phase 5b: a video shows ▶ in the middle and its length in the corner (no player, nothing plays here)
+    const dur = m.p === 'vid' && x.duration ? window.Videos.formatDuration(x.duration) : '';
+    const extra = m.p === 'vid'
+      ? `<span class="vid-play" aria-hidden="true">▶</span>${dur ? `<span class="vid-dur"><span class="sr-only">${esc(t('vid.length', { t: '' }))}</span>${esc(dur)}</span>` : ''}` : '';
+    const lic = m.mod.licenseText(x, t);
     const licHtml = x.licenseUrl ? `<a class="img-licl" href="${esc(x.licenseUrl)}" target="_blank" rel="noopener license">${esc(lic)}</a>` : `<span>${esc(lic)}</span>`;
     return `<li class="img-card" data-src="${esc(x.sourceId)}">
-      <a class="img-link" href="${esc(x.pageUrl)}" target="_blank" rel="noopener"><span class="img-box">${pic}</span><span class="img-title">${esc(title)}</span></a>
+      <a class="img-link" href="${esc(x.pageUrl)}" target="_blank" rel="noopener"><span class="img-box">${pic}${extra}</span><span class="img-title">${esc(title)}</span></a>
       <p class="img-meta"><span class="img-from">${esc(src ? src.name : x.sourceId)}</span><span class="img-score">${esc(t('img.score', { n: x.score }))}</span></p>
       <p class="img-lic">${x.author ? `<span class="img-author">${esc(x.author)}</span> · ` : ''}${licHtml}</p></li>`;
   }
 
-  function renderImages() {
-    const run = img.run;
-    if (!run) { $('#imgGrid').innerHTML = ''; $('#imgStats').textContent = ''; return; }
-    const list = imgList(run);
+  function renderMedia(kind) {
+    const m = MEDIA[kind], run = m.run, grid = byId(m.ids.grid), stats = byId(m.ids.stats);
+    if (!run) { grid.innerHTML = ''; stats.textContent = ''; return; }
+    const list = mediaList(m, run);
     const failed = run.recs.filter((r) => r.status === 'error' || r.status === 'timeout');
     const cached = run.recs.filter((r) => r.cached).length;
     let line;
-    if (!run.done) line = t('img.loading');
+    if (!run.done) line = mt(m, 'loading');
     else if (!list.length) line = '';
-    else line = cached === run.recs.length ? t('img.statsCache', { n: list.length })
-      : t('img.stats', { n: list.length, t: ms(run.total) }) + (cached ? ' · ' + t('img.someCached', { n: cached }) : '');
+    else line = cached === run.recs.length ? mt(m, 'statsCache', { n: list.length })
+      : mt(m, 'stats', { n: list.length, t: ms(run.total) }) + (cached ? ' · ' + t('img.someCached', { n: cached }) : '');
     if (failed.length) line += (line ? ' · ' : '') + t('img.failed', { names: failed.map((r) => r.src.name).join(', ') });
-    $('#imgStats').textContent = line;
-    $('#imgGrid').innerHTML = list.length ? list.map(imgCardHtml).join('')
-      : run.done ? `<li class="empty-msg">${esc(t(failed.length === run.recs.length ? 'img.allFailed' : 'img.empty'))}</li>` : '';
+    stats.textContent = line;
+    grid.innerHTML = list.length ? list.map((x) => mediaCardHtml(m, x)).join('')
+      : run.done ? `<li class="empty-msg">${esc(mt(m, failed.length === run.recs.length ? 'allFailed' : 'empty'))}</li>` : '';
   }
 
-  /** Behind the scenes: "Image sources" under the 8 sources, and their own rows in the timeline */
-  function renderImgBehind() {
-    const run = img.run;
-    $('#imgSources').hidden = !run;
-    $('#imgTimeline').hidden = !run;
-    if (!run) { $('#imgSrcBody').innerHTML = ''; $('#imgTimeline').innerHTML = ''; return; }
+  /** Behind the scenes: "Image / Video sources" under the 8 sources, and their own rows in the timeline */
+  function renderMediaBehind(kind) {
+    const m = MEDIA[kind], run = m.run, p = m.p;
+    byId(m.ids.box).hidden = !run;
+    byId(m.ids.line).hidden = !run;
+    if (!run) { byId(m.ids.body).innerHTML = ''; byId(m.ids.line).innerHTML = ''; return; }
     const cell = (key, value) => `<div>${esc(t(key))}<b>${value}</b></div>`;
     const dur = (r) => (r.status === 'pending' ? null : r.end - r.start);
-    $('#imgSrcBody').innerHTML = run.recs.map((r) => `
-      <li class="src-item" id="img-row-${r.src.id}">
+    byId(m.ids.body).innerHTML = run.recs.map((r) => `
+      <li class="src-item" id="${p}-row-${r.src.id}">
         <div class="src-top">
           <i class="sw" style="background:${r.src.color}"></i>
           <span class="src-name">${esc(r.src.name)}<small>${esc(r.src.host)}</small></span>
@@ -2076,8 +2088,8 @@
         `<span class="seg seg-dl" style="left:${sc(r.headersAt)}%;width:${sc(r.bodyAt - r.headersAt)}%"></span>` +
         `<span class="seg seg-proc" style="left:${sc(r.bodyAt)}%;width:${sc(r.end - r.bodyAt)}%"></span>`;
     };
-    $('#imgTimeline').innerHTML = `<p class="pv-reqs-title">${esc(t('img.timelineTitle'))}</p>` + run.recs.map((r) => `
-      <div class="wf-row img-wf" id="img-wf-${r.src.id}">
+    byId(m.ids.line).innerHTML = `<p class="pv-reqs-title">${esc(mt(m, 'timelineTitle'))}</p>` + run.recs.map((r) => `
+      <div class="wf-row img-wf" id="${p}-wf-${r.src.id}">
         <div class="wf-label"><i class="sw" style="background:${r.src.color}"></i>${esc(r.src.name)}</div>
         <div class="wf-track">${segs(r)}</div>
         <div class="wf-val">${r.status === 'pending' ? '…' : r.cached ? `<span class="wf-cache">${esc(t('badge.cache'))}</span>` : r.status === 'ok' ? ms(r.end - r.start) : esc(t('badge.error'))}</div>
@@ -2095,12 +2107,12 @@
     setKind(tabs[j].dataset.kind);
   });
   // A picture that does not load: a plain placeholder of the same size (remembered while redrawing)
-  $('#imgGrid').addEventListener('error', (e) => {
+  Object.values(MEDIA).forEach((m) => byId(m.ids.grid).addEventListener('error', (e) => {
     const el = e.target;
     if (!el || el.tagName !== 'IMG') return;
-    img.broken.add(el.getAttribute('src'));
+    m.broken.add(el.getAttribute('src'));
     el.replaceWith(Object.assign(document.createElement('span'), { className: 'img-broken', textContent: t('img.broken') }));
-  }, true);
+  }, true));
 
   function syncClear() { $('#clearQ').hidden = !$('#q').value; }
 
@@ -2109,7 +2121,7 @@
     if (state.busy) return;
     if (!(opts && opts.fromUrl)) window.Share.push('');   // Phase 2c: address without ?q= (and without tab)
     setKind('all', { fromUrl: true });   // Phase 5a
-    clearImages();
+    clearMedia();
     drawer.close();
     window.Menu.closeAll();
     setMode('home');
@@ -2219,7 +2231,7 @@
   }
   $('#copyLink').addEventListener('click', async () => {
     moreMenu.close(true);
-    const url = window.Share.shareUrl(location.href, state.query, state.sense, img.kind);   // Phase 5a: &tab=images
+    const url = window.Share.shareUrl(location.href, state.query, state.sense, media.kind);   // Phase 5a/5b: &tab=images / videos
     const ok = url ? await window.Share.copyText(url) : false;
     $('#moreBtn').focus();
     toast(t(ok ? 'share.copied' : 'share.failed'));
@@ -2335,8 +2347,7 @@
       renderPanel();
     }
     renderMeasure();              // Phase 4a
-    renderImages();               // Phase 5a
-    renderImgBehind();
+    renderAllMedia();             // Phase 5a/5b
     log(t('lang.changed', { name: T.NAMES[lang] }), 'dim');
   });
 

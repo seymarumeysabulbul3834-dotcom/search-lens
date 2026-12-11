@@ -25,6 +25,7 @@ SearchLens is a transparent **meta-search engine**. When you type a query and pr
 - **👍 / 👎 on every result**: mark a result relevant or not. The marks are remembered per search, never change the scores or the order, and give the *real precision* and how often each scoring method (Classic and BM25) guessed the same as you. **Details** shows it for the current search; **Behind the scenes → Evaluation** shows the totals, a 2 × 2 table for each method, the marked searches and **Clear marks**
 - **Installable on phones** (PWA): "Add to Home screen" gives SearchLens its own icon and a full-screen window. The site's own files are kept for offline opening (network first, so nobody is stuck on an old version); a search without internet shows a plain "No internet connection" notice, and a new release shows "New version ready · Reload"
 - **Images tab** (**All · Images** above the results): pictures from Wikimedia Commons, NASA and Openverse in a grid (2 columns on phones, 3 on tablets, 4 on computers). Every card shows its source, author and licence (licence linked when there is a link); a picture without a known licence is not shown. The image search starts only when the tab is opened, is cached separately, has its own rows in Behind the scenes, and never changes the 8 sources' figures. `?tab=images` makes the tab part of the shared link
+- **Videos tab** (**All · Images · Videos**): videos from Wikimedia Commons and NASA in the same grid, with ▶ and the length in the corner (e.g. 3:25; Commons only, NASA gives no length). Nothing plays on the page (no player, no autoplay): a card opens the video's page at the source in a new tab. Same rules as the Images tab: searched only when opened, its own cache (`al.videoCache`), its own rows in Behind the scenes, `?tab=videos`
 - Two **scoring methods** under **Filter → Scoring**: *Classic* (the default) and *BM25*, a standard information-retrieval formula. Switching re-scores the same results without a new search, and the score breakdown explains BM25 term by term. A comparison on real searches is in `docs/PUANLAMA_KARSILASTIRMA.md` (Turkish)
 
 The home page is a clean, centered search page. After a search, the results page is a single, calm column: the source tabs, a one-line summary (Strong / Mixed / Weak results, result count, time, estimated precision) and the results. Everything else (overview, processing pipeline, timeline, source report, system log, evaluation, history) lives in a **Behind the scenes** drawer that slides in from the right (from the bottom on phones). **Pin panels to the sides** brings back the detailed three-column layout.
@@ -67,6 +68,7 @@ search-lens/
 ├── js/stats.js       → Statistics for the measurement lab: mean, sample std dev, median, min, max
 ├── js/measure.js     → Measurement lab: the same search 5 times without the cache, speed per source
 ├── js/compare.js     → Two searches side by side: saved records, shared results (Jaccard), the comparison view
+├── js/videos.js      → Videos tab: Commons and NASA video requests and answers (same shape + length), "3:25" length format
 ├── js/images.js      → Images tab: Commons, NASA and Openverse requests and answers in one shape (title, page, small picture, author, licence)
 ├── js/csv.js         → CSV downloads (measurement, results, comparison): Excel-safe cells, `;` + decimal comma in TR, `,` + point in EN
 ├── js/pwa.js         → Installable app: registers the service worker, "New version ready" notice
@@ -97,11 +99,11 @@ Texts live in `js/lang/en.js` and `js/lang/tr.js`. To change a text, edit it the
 
 Open `tests/index.html` in a browser (double-click). No installation or internet connection is needed. It checks the query analysis, the relevance score, deduplication, reading the 8 sources' responses, the language system, the shareable link, the merging of retried sources, the cache and the placing of results as they arrive.
 
-Current status: **279 / 279 tests pass.**
+Current status: **286 / 286 tests pass.**
 
-Touch test for phones: `python tests/dokunma-testi.py` (needs Python 3 and Google Chrome). It opens the page as a phone (320, 360 and 390 px, touch emulation), taps "⋯", "Behind the scenes", "Filter", "More ▾", a score, 👍 / 👎 and the "Did you mean?" line (a meaning, its main page card, back / forward, ✕, a shared link with a meaning) the "Preview" button and the "All · Images" tabs with real touch events, and checks that each one opens, is at least 44 × 44 px (or has a 44 px tap area), and is not covered by another layer. Current status: **310 / 310 checks pass.**
+Touch test for phones: `python tests/dokunma-testi.py` (needs Python 3 and Google Chrome). It opens the page as a phone (320, 360 and 390 px, touch emulation), taps "⋯", "Behind the scenes", "Filter", "More ▾", a score, 👍 / 👎 and the "Did you mean?" line (a meaning, its main page card, back / forward, ✕, a shared link with a meaning) the "Preview" button and the "All · Images · Videos" tabs with real touch events, and checks that each one opens, is at least 44 × 44 px (or has a 44 px tap area), and is not covered by another layer. Current status: **330 / 330 checks pass.**
 
-Layout test: `python tests/duzen-testi.py` (Python 3 and Google Chrome, no internet). It opens the page at 21 widths from 320 to 1920 px, in Turkish + dark and English + light, in 23 states (home, results, open score, BM25, the drawer's tabs, the Evaluation tab with marks, pinned panels, menus, settings, a failed source, the notices, the "Did you mean?" line, a chosen meaning with its main page card, the extra request in Sources, and the preview: the side panel on wide screens, inside the result on narrow ones, the measurement table with all its rows open, an open comparison of two searches with long names, and the Images tab with long titles and a picture that does not load) and checks that nothing sticks out sideways, the top buttons do not overlap the logo or the search box, the drawer fits, and every text has at least 4.5:1 contrast. Current status: **966 / 966 screens pass** (takes about 8 minutes).
+Layout test: `python tests/duzen-testi.py` (Python 3 and Google Chrome, no internet). It opens the page at 21 widths from 320 to 1920 px, in Turkish + dark and English + light, in 24 states (home, results, open score, BM25, the drawer's tabs, the Evaluation tab with marks, pinned panels, menus, settings, a failed source, the notices, the "Did you mean?" line, a chosen meaning with its main page card, the extra request in Sources, and the preview: the side panel on wide screens, inside the result on narrow ones, the measurement table with all its rows open, an open comparison of two searches with long names, and the Images and Videos tabs with long titles and a picture that does not load) and checks that nothing sticks out sideways, the top buttons do not overlap the logo or the search box, the drawer fits, and every text has at least 4.5:1 contrast. Current status: **1008 / 1008 screens pass** (takes about 8 minutes).
 
 End-to-end tests in `tests/e2e/` (Python 3 and Google Chrome, no internet: sample answers and a local web server; Chrome is also kept from reaching any other host). Each one drives the real page like a user:
 
@@ -118,8 +120,9 @@ End-to-end tests in `tests/e2e/` (Python 3 and Google Chrome, no internet: sampl
 | `karsilastirma.py` | two searches side by side: the records, the "Compare" boxes in History (a third one is off), shared results and Jaccard worked out from the two lists, "from cache" and "not fair", "Compare with the previous search", no new request, TR and EN; the link right after the 2nd search |
 | `csv.py` | the three CSV downloads caught in the page: headers and row counts, 40 raw measurement rows, `;` + decimal comma in TR and `,` + point in EN, BOM, file names, every result even with a filter on, 👍 = 1, no new request, nothing on the screen changes, the log line |
 | `gorseller.py` | the Images tab: no image request in All, exactly 3 requests when Images opens and none when coming back, 10 cards (video / pdf / unknown licence / Wikimedia-from-Openverse left out), licence lines, the placeholder of a broken picture, `?tab=images` and the back button, keyboard ← →, the cache, one failing source, no images, the 8 sources' figures unchanged, Behind the scenes rows, TR and EN |
+| `videolar.py` | the Videos tab: 2 requests when it opens and none when coming back, separate searches and caches for Images and Videos, 6 cards (sound / picture / unknown licence / no preview left out), length badges 0:07, 3:25, 1:02:03 (none for NASA), ▶ and no `<video>`, broken thumbnail, one failing source, no videos, `?tab=videos`, back / forward, keyboard, TR and EN |
 
-Run one: `python tests/e2e/onizleme.py`. Current status: **299 / 299 checks pass** (40 + 34 + 12 + 22 + 15 + 22 + 26 + 35 + 29 + 29 + 35).
+Run one: `python tests/e2e/onizleme.py`. Current status: **333 / 333 checks pass** (40 + 34 + 12 + 22 + 15 + 22 + 26 + 35 + 29 + 29 + 35 + 34).
 
 **Everything with one command:** `python tests/hepsini-calistir.py` runs the unit tests, the touch test, the layout test and every end-to-end test one after another and prints one summary (about 15 minutes; `--hizli` skips the layout test, about 3 minutes). Exit code 0 = everything passed.
 
@@ -143,6 +146,8 @@ Image sources (Images tab only; also free, no key):
 | Wikimedia Commons | Freely licensed media files (pictures only; no safe-search filter) | commons.wikimedia.org |
 | NASA | NASA Image and Video Library (pictures; "generally public domain") | images-api.nasa.gov |
 | Openverse | Openly licensed pictures (mature content off; results from Wikimedia are left out) | api.openverse.org |
+
+Video sources (Videos tab only): Wikimedia Commons (`<query> filetype:video`; video files and Ogg videos, length included) and NASA (`media_type=video`; no length). Internet Archive is not used (no content filter).
 
 > Openverse without a key: 100 requests a minute and 1000 a day per user.
 

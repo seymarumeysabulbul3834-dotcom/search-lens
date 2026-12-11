@@ -40,16 +40,19 @@
     } catch (e) { return null; }
   }
 
-  /** Phase 5a: the tab in the address: "?q=moon&tab=images" → 'images', otherwise 'all' */
+  // Phase 5a / 5b: the tabs that are written into the address ('all' is the default: no tab)
+  const TABS = ['images', 'videos'];
+
+  /** The tab in the address: "?q=moon&tab=images" → 'images', "&tab=videos" → 'videos', otherwise 'all' */
   function readTab(search) {
-    try { return new URLSearchParams(search || '').get('tab') === 'images' ? 'images' : 'all'; } catch (e) { return 'all'; }
+    try { const t = new URLSearchParams(search || '').get('tab'); return TABS.includes(t) ? t : 'all'; } catch (e) { return 'all'; }
   }
 
-  /** Phase 5a: the same address with &tab=images (or without tab for 'all'). null when it cannot be read. */
+  /** The same address with &tab=images / &tab=videos (or without tab for 'all'). null when it cannot be read. */
   function withTab(href, tab) {
     try {
       const u = new URL(href);
-      if (tab === 'images') u.searchParams.set('tab', 'images'); else u.searchParams.delete('tab');
+      if (TABS.includes(tab)) u.searchParams.set('tab', tab); else u.searchParams.delete('tab');
       return u.toString();
     } catch (e) { return null; }
   }
@@ -73,14 +76,14 @@
     } catch (e) { return null; }
   }
 
-  /** The address to share: the page itself + ?q=... (and the meaning; Phase 5a: &tab=images), without other parameters or #hash */
+  /** The address to share: the page itself + ?q=... (and the meaning; Phase 5a/5b: &tab=images / videos), without other parameters or #hash */
   function shareUrl(href, q, sense, tab) {
     try {
       const u = new URL(href);
       u.search = '';
       u.hash = '';
       const url = withQuery(u.toString(), q, sense);
-      return url && String(q || '').trim() && tab === 'images' ? withTab(url, 'images') : url;
+      return url && String(q || '').trim() && TABS.includes(tab) ? withTab(url, tab) : url;
     } catch (e) { return null; }
   }
 

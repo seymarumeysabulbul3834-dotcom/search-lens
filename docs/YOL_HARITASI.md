@@ -224,8 +224,14 @@ Her aşama ancak bunlar yapıldıktan sonra kapanır:
 - ✅ Gerçek internette (Türkçe arayüz): "moon" 60 görsel, 1,37 sn (Commons 20, NASA 20, Openverse 20); "kedi" 34 görsel, 483 ms (Commons 20, NASA 1, Openverse 13; 7'si Wikimedia'dan geldiği için atıldı). Kırık resim yok
 - ✅ 9 yeni test, toplam 279 test; yeni uçtan uca test `tests/e2e/gorseller.py` (35 kontrol); dokunma testine sekmeler (310 kontrol); düzen testine "images" durumu (23 durum, 966 ekran)
 
-### Sıradakiler
-- ⬜ Video sekmesi
+### 5b: Videolar sekmesi ✅
+- ✅ Önce gerçek internette doğrulandı ("moon", "Turing machine", "kedi"; anahtarsız, `Access-Control-Allow-Origin: *`): **Commons** `gsrsearch="<q> filetype:video"` ile yalnız video dosyaları döner; küçük resim `iiurlwidth=320` ile `thumburl`, **süre** `iiprop=size` içindeki `duration` (saniye), lisans `extmetadata`'dan. `.ogv` dosyalarının türü `application/ogg` (video/* değil): bunlar için `iiprop=mediatype` → `VIDEO` kontrolü kullanıldı (aynı türdeki `.ogg` ses dosyaları `AUDIO`, atılır). **NASA** `media_type=video`: küçük resim `links` içinde `rel=preview` (~thumb.jpg), **süre vermiyor** (kartta süre yok). "Turing machine" ve "kedi" için NASA'da video yok. Internet Archive eklenmedi (filtresiz)
+- ✅ `js/videos.js` (saf, `js/images.js` yardımcılarını kullanır): ortak biçim + `duration`; süre biçimi 0:07 / 3:25 / 1:02:03; lisans kuralları 5a ile aynı
+- ✅ **Tümü · Görseller · Videolar**: Videolar ilk açılışta bir kez arar, `?tab=videos`, geri tuşu, ayrı önbellek (`al.videoCache`); Görseller ↔ Videolar birbirinin aramasını tekrarlamaz. `app.js`'teki 5a kodu iki tür için ortak hâle getirildi (davranış aynı; 5a testleri yeşil)
+- ✅ Kart: 5a ızgarası, ortada ▶ (aria-hidden), köşede süre rozeti (ekran okuyucu "Süre 3:25" okur). `<video>` yok, otomatik oynatma yok; tıklayınca kaynaktaki sayfa yeni sekmede. Kırık küçük resim → yer tutucu; boş sonuç "Bu arama için video bulunamadı."
+- ✅ Perde arkası: "Video kaynakları", "Video istekleri", Sistem Günlüğü satırları. 8 metin kaynağı ve 5a görselleri değişmez
+- ✅ Gerçek internette: "moon" 40 video, 1,53 sn (Commons 20, NASA 20); "kedi" 20 video (yalnız Commons); "Turing machine" 2 video. Kırık küçük resim yok
+- ✅ 7 yeni test, toplam 286 test; yeni uçtan uca test `tests/e2e/videolar.py` (34 kontrol); `gorseller.py` üç sekmeye güncellendi; dokunma testine Videolar sekmesi (330 kontrol); düzen testine "videos" durumu (24 durum, 1008 ekran)
 
 ## Aşama 6: Sunucu ve yapay zekâ ⬜
 - ⬜ Sunucu tarafı (ör. Cloudflare Worker) ve yapay zekâ özellikleri

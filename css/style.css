@@ -1276,7 +1276,9 @@ button, summary, a, select, label { touch-action: manipulation; }
 @media (max-width: 720px), (pointer: coarse) { .kind-tab { min-height: 44px; } }
 /* The Images tab hides the text results (and what belongs to them) without changing them */
 body.kind-images .tabs-row, body.kind-images #insights, body.kind-images #senseCard,
-body.kind-images #results, body.kind-images #preview { display: none !important; }
+body.kind-images #results, body.kind-images #preview,
+body.kind-videos .tabs-row, body.kind-videos #insights, body.kind-videos #senseCard,
+body.kind-videos #results, body.kind-videos #preview { display: none !important; }
 .img-note { margin: 0 0 6px; font-size: 0.8rem; color: var(--text-2); line-height: 1.45; }
 .img-stats { margin: 0 0 14px; font-size: 0.88rem; color: var(--text-2); min-height: 1.2em; }
 .img-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px 14px; }
@@ -1305,3 +1307,13 @@ body.kind-images #results, body.kind-images #preview { display: none !important;
 .img-behind { margin-top: 16px; }
 .img-behind .src-note { margin: 0 0 8px; }
 .img-behind .pv-reqs-title { margin: 0 0 6px; }
+/* Phase 5b: a video card: ▶ in the middle, the length in the corner (nothing plays on this page) */
+.vid-grid .img-box { position: relative; }
+.vid-play {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: grid; place-items: center;
+  width: 40px; height: 40px; padding-left: 3px; border-radius: 50%; background: rgba(20, 18, 16, 0.62); color: #FFFFFF; font-size: 1rem; line-height: 1;
+}
+.vid-dur {
+  position: absolute; right: 6px; bottom: 6px; padding: 1px 6px; border-radius: 4px;
+  background: rgba(20, 18, 16, 0.78); color: #FFFFFF; font-family: var(--mono); font-size: 0.72rem; line-height: 1.5;
+}

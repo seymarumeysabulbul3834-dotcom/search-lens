@@ -50,9 +50,9 @@
     return /no machine-readable author/i.test(s) ? '' : s.slice(0, 120);
   }
 
-  /** "File:Turing Machine.png" → "Turing Machine" */
+  /** "File:Turing Machine.png" → "Turing Machine" (Phase 5b: video files too, "Moon.webm" → "Moon") */
   function fileTitle(t) {
-    return String(t || '').replace(/^File:/i, '').replace(/\.(jpe?g|png|gif|svg|tiff?|webp|bmp|xcf)$/i, '').replace(/_/g, ' ').trim();
+    return String(t || '').replace(/^File:/i, '').replace(/\.(jpe?g|png|gif|svg|tiff?|webp|bmp|xcf|webm|ogv|ogg|mpe?g|mp4)$/i, '').replace(/_/g, ' ').trim();
   }
 
   // Openverse licence codes → short names ("pdm" is written by SearchLens: a dictionary key)

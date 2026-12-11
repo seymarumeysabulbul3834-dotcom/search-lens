@@ -46,6 +46,9 @@ PORT = free_port()
 # Phase 5a: + the 3 image sources (Commons: 4 shown, a video, a pdf and one without a licence left out, one picture
 # that does not load; NASA: 3; Openverse: 3 shown, one from Wikimedia and one unknown licence left out).
 # A query with "zzgorselyok" gets no images.
+# Phase 5b: videos ("<q> filetype:video" / media_type=video). Commons: 4 shown (0:07, 3:25 as .ogv, 1:02:03, one picture
+# that does not load), a sound file (Ogg AUDIO), a picture and one without a licence left out; NASA: 2 (no length), one
+# without a preview left out. "zzvideoyok" gets no videos.
 MOCK = r"""
 (() => {
   const P = new URLSearchParams(location.hash.slice(1));
@@ -79,7 +82,15 @@ MOCK = r"""
       case 'api.crossref.org':
         return { message: { 'total-results': 9876, items: T.slice(0, 3).map((t, i) => ({ DOI: '10.1000/' + i, title: [t], URL: 'https://doi.org/10.1000/' + i, author: [{ family: 'Turing' }], published: { 'date-parts': [[1990 + i]] }, 'container-title': ['Journal of Computation'] })) } };
       case 'commons.wikimedia.org': {
-        if (/zzgorselyok/.test(url.searchParams.get('gsrsearch'))) return { batchcomplete: '' };
+        if (/zzgorselyok|zzvideoyok/.test(url.searchParams.get('gsrsearch'))) return { batchcomplete: '' };
+        if (/filetype:video/.test(url.searchParams.get('gsrsearch'))) {
+          const v = (i, title, mime, mediatype, duration, lic, thumb) => [String(800 + i), { pageid: 800 + i, ns: 6, title: 'File:' + title, index: i + 1, imageinfo: [{ mime, mediatype, duration,
+            thumburl: thumb || PIC, thumbwidth: 320, thumbheight: 180, url: 'https://upload.wikimedia.org/' + i, descriptionurl: 'https://commons.wikimedia.org/wiki/File:' + encodeURIComponent(title.replace(/ /g, '_')),
+            extmetadata: Object.assign({ ImageDescription: { value: 'A film about a ' + q } }, lic ? { LicenseShortName: { value: lic }, LicenseUrl: { value: 'https://creativecommons.org/licenses/by-sa/3.0' }, Artist: { value: '<a href="//x">Grace</a>' } } : {}) }] }];
+          return { query: { pages: Object.fromEntries([v(0, q + ' animation.webm', 'video/webm', 'VIDEO', 7.4, 'CC BY-SA 3.0'), v(1, 'Building a ' + q + '.ogv', 'application/ogg', 'VIDEO', 205.2, 'CC BY 4.0'),
+            v(2, q + ' lecture.webm', 'video/webm', 'VIDEO', 3723, 'CC0'), v(3, 'Broken ' + q + ' clip.webm', 'video/webm', 'VIDEO', 30, 'CC BY-SA 3.0', 'https://example.invalid/broken.jpg'),
+            v(4, q + ' sound.ogg', 'application/ogg', 'AUDIO', 12, 'CC BY 3.0'), v(5, q + ' still.jpg', 'image/jpeg', 'BITMAP', 0, 'CC BY 3.0'), v(6, q + ' no licence.webm', 'video/webm', 'VIDEO', 9, '')]) } };
+        }
         const f = (i, title, mime, lic, artist, thumb) => ({ pageid: 900 + i, ns: 6, title: 'File:' + title, index: i + 1, imageinfo: [{ mime, thumburl: thumb || PIC, thumbwidth: 320, thumbheight: 240, url: PIC,
           descriptionurl: 'https://commons.wikimedia.org/wiki/File:' + encodeURIComponent(title.replace(/ /g, '_')),
           extmetadata: Object.assign({ ImageDescription: { value: 'A drawing of a <b>' + q + '</b> tape ' + i } }, lic ? { LicenseShortName: { value: lic }, LicenseUrl: { value: lic === 'Public domain' ? '' : 'https://creativecommons.org/licenses/by-sa/4.0' } } : {}, artist ? { Artist: { value: artist } } : {}) }] });
@@ -93,7 +104,11 @@ MOCK = r"""
           f(6, 'Lego ' + q + '.jpg', 'image/jpeg', 'CC BY 2.0', 'Dan')].map((p) => [String(p.pageid), p])) } };
       }
       case 'images-api.nasa.gov':
-        if (/zzgorselyok/.test(url.searchParams.get('q'))) return { collection: { items: [], metadata: { total_hits: 0 } } };
+        if (/zzgorselyok|zzvideoyok/.test(url.searchParams.get('q'))) return { collection: { items: [], metadata: { total_hits: 0 } } };
+        if (url.searchParams.get('media_type') === 'video')
+          return { collection: { metadata: { total_hits: 3 }, items: [q + ' launch film', 'Orion ' + q, 'No preview'].map((t, i) => ({ href: 'https://images-assets.nasa.gov/video/V' + i + '/collection.json',
+            data: [{ nasa_id: 'V' + i, title: t, media_type: 'video', center: 'JSC', description: 'NASA video of a ' + q, secondary_creator: i === 1 ? 'NASA / Liam' : undefined }],
+            links: i === 2 ? [{ href: 'https://images-assets.nasa.gov/video/V2/V2.srt', rel: 'captions' }] : [{ href: PIC, rel: 'preview', render: 'image', width: 300, height: 168 }] })) } };
         return { collection: { metadata: { total_hits: 3 }, items: ['Apollo ' + q, q + ' at JPL', 'Moon'].map((t, i) => ({ href: 'https://images-assets.nasa.gov/image/N' + i + '/collection.json',
           data: [Object.assign({ nasa_id: 'N' + i, title: t, media_type: 'image', center: 'JPL', description: 'NASA picture of a ' + q + ' ' + i }, i === 0 ? { photographer: 'Neil A.' } : {})],
           links: [{ href: PIC, rel: 'preview', render: 'image', width: 640, height: 480 }] })) } };
@@ -284,7 +299,12 @@ def run_case(c, w, lang, theme):
     wait(c, "document.querySelectorAll('#imgGrid .img-card').length === 10")
     check('Images: 10 cards in 2 columns, no sideways scroll', c.js("document.querySelectorAll('#imgGrid .img-card').length === 10 && getComputedStyle(document.getElementById('imgGrid')).gridTemplateColumns.split(' ').length === 2 && document.documentElement.scrollWidth <= document.documentElement.clientWidth"),
           c.js("getComputedStyle(document.getElementById('imgGrid')).gridTemplateColumns"))
-    probe_and_tap(c, 'All tab', '#k-all', "document.getElementById('k-all').getAttribute('aria-selected') === 'true' && document.getElementById('imagesView').hidden && getComputedStyle(document.getElementById('results')).display !== 'none'")
+    # Phase 5b: the third tab, Videos: cards with ▶, no <video>; then All again
+    probe_and_tap(c, 'Videos tab', '#k-videos', "document.getElementById('k-videos').getAttribute('aria-selected') === 'true' && !document.getElementById('videosView').hidden && document.getElementById('imagesView').hidden")
+    wait(c, "document.querySelectorAll('#vidGrid .img-card').length === 6")
+    check('Videos: 6 cards in 2 columns with ▶, no <video>, no sideways scroll', c.js("document.querySelectorAll('#vidGrid .img-card .vid-play').length === 6 && getComputedStyle(document.getElementById('vidGrid')).gridTemplateColumns.split(' ').length === 2 && !document.querySelector('video') && document.documentElement.scrollWidth <= document.documentElement.clientWidth"),
+          c.js("document.querySelectorAll('#vidGrid .img-card').length"))
+    probe_and_tap(c, 'All tab', '#k-all', "document.getElementById('k-all').getAttribute('aria-selected') === 'true' && document.getElementById('imagesView').hidden && document.getElementById('videosView').hidden && getComputedStyle(document.getElementById('results')).display !== 'none'")
 
     probe_and_tap(c, 'Results ⋯', '#moreBtn', "!document.getElementById('moreMenu').hidden")
     c.key('Escape', 27)

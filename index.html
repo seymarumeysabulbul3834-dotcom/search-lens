@@ -157,6 +157,7 @@
     <div class="kind-tabs" id="kindTabs" role="tablist" aria-label="Result type" data-i18n-aria-label="kind.label">
       <button type="button" role="tab" class="kind-tab on" id="k-all" data-kind="all" aria-selected="true" aria-controls="main" data-i18n="kind.all">All</button>
       <button type="button" role="tab" class="kind-tab" id="k-images" data-kind="images" aria-selected="false" aria-controls="imagesView" tabindex="-1" data-i18n="kind.images">Images</button>
+      <button type="button" role="tab" class="kind-tab" id="k-videos" data-kind="videos" aria-selected="false" aria-controls="videosView" tabindex="-1" data-i18n="kind.videos">Videos</button>
     </div>
     <!-- Filter tabs (like Google's All / Images / News row) -->
     <!-- Phase 2b: "All" + the 3 sources with the most results; the others are under "More ▾".
@@ -222,6 +223,12 @@
           <p class="img-stats" id="imgStats" role="status" aria-live="polite"></p>
           <ul class="img-grid" id="imgGrid"></ul>
         </section>
+        <!-- Phase 5b: the Videos tab (js/videos.js): the same cards with the length and ▶; a click opens the source page (no player here) -->
+        <section class="images-view" id="videosView" role="tabpanel" aria-labelledby="k-videos" hidden>
+          <p class="img-note" data-i18n="vid.note">Videos come from Wikimedia Commons and NASA; each card shows its licence. Commons has no safe-search filter.</p>
+          <p class="img-stats" id="vidStats" role="status" aria-live="polite"></p>
+          <ul class="img-grid vid-grid" id="vidGrid"></ul>
+        </section>
       </main>
 
       <!-- Phase 3c: preview of the result under the mouse / keyboard (wide screens; js/preview.js).
@@ -268,6 +275,7 @@
             <div class="waterfall" id="waterfall"></div>
             <!-- Phase 5a: the image requests, in their own rows (not part of the 8 sources) -->
             <div class="img-behind" id="imgTimeline" hidden></div>
+            <div class="img-behind" id="vidTimeline" hidden></div>
             <div class="tooltip" id="tooltip" role="tooltip" hidden></div>
           </section>
           <section class="ptab-body" id="tab-sources" role="tabpanel" aria-labelledby="t-sources" hidden>
@@ -277,6 +285,12 @@
               <h3 class="measure-title" id="imgSrcTitle" data-i18n="img.srcTitle">Image sources</h3>
               <p class="src-note" data-i18n="img.srcNote">Asked only when the Images tab is opened; not part of the 8 sources' figures.</p>
               <ul class="src-list" id="imgSrcBody"></ul>
+            </section>
+            <!-- Phase 5b: video sources -->
+            <section class="img-behind" id="vidSources" aria-labelledby="vidSrcTitle" hidden>
+              <h3 class="measure-title" id="vidSrcTitle" data-i18n="vid.srcTitle">Video sources</h3>
+              <p class="src-note" data-i18n="vid.srcNote">Asked only when the Videos tab is opened; not part of the 8 sources' figures.</p>
+              <ul class="src-list" id="vidSrcBody"></ul>
             </section>
             <!-- Phase 4a: measurement lab — the same search 5 times, speed per source (js/measure.js) -->
             <div class="measure" id="measure" role="group" aria-labelledby="measureTitle">
@@ -417,6 +431,7 @@
   <script src="js/compare.js"></script>
   <script src="js/csv.js"></script>
   <script src="js/images.js"></script>
+  <script src="js/videos.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

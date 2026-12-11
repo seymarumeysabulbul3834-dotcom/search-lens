@@ -60,6 +60,7 @@ STATES = {
     'measure':  'mode=results&drawer=1&tab=sources&measure=1',
     'compare':  'mode=results&cmp=1&drawer=1&tab=history',
     'images':   'mode=results&images=1',
+    'videos':   'mode=results&videos=1',
 }
 
 # Runs in every frame before the page's own scripts: sample answers + the measurement
@@ -100,11 +101,18 @@ SCRIPT = r"""
         return { quota_remaining: 290, items: T.slice(0, 7).map((t, i) => ({ title: 'How do I build a ' + t + '?', link: 'https://stackoverflow.com/q/' + i, tags: ['computer-science', 'turing-machines', 'automata'], score: 10 + i, answer_count: 2 + i, is_answered: i % 2 === 0 })) };
       // Phase 5a: image sources (long titles, one very long word, a long author, one picture that does not load)
       case 'commons.wikimedia.org':
+        if (/filetype:video/.test(new URL(url).searchParams.get('gsrsearch')))   // Phase 5b: videos (one long, one without a length, one picture that does not load)
+          return { query: { pages: Object.fromEntries(T.slice(0, 6).map((t, i) => [String(i), { pageid: i, ns: 6, index: i, title: 'File:' + t + (i === 4 ? ' Supercalifragilisticexpialidocious_Supercalifragilisticexpialidocious' : '') + '.webm',
+            imageinfo: [{ mime: 'video/webm', mediatype: 'VIDEO', duration: [7.4, 205, 3723.4, 0, 42, 59.6][i], thumburl: i === 2 ? 'https://example.invalid/broken.jpg' : PIC(i), thumbwidth: 320, thumbheight: i % 2 ? 480 : 180,
+              descriptionurl: 'https://commons.wikimedia.org/wiki/File:' + i, extmetadata: { LicenseShortName: { value: 'CC BY-SA 4.0' }, LicenseUrl: { value: 'https://creativecommons.org/licenses/by-sa/4.0' },
+              Artist: { value: i === 3 ? 'Supercalifragilisticexpialidocious Filmmaker With A Very Long Name' : 'Ada Lovelace' } } }] }])) } };
         return { query: { pages: Object.fromEntries(T.slice(0, 6).map((t, i) => [String(i), { pageid: i, ns: 6, index: i, title: 'File:' + t + (i === 4 ? ' Supercalifragilisticexpialidocious_Supercalifragilisticexpialidocious' : '') + '.jpg',
           imageinfo: [{ mime: 'image/jpeg', thumburl: i === 2 ? 'https://example.invalid/broken.jpg' : PIC(i), thumbwidth: 320, thumbheight: i % 2 ? 480 : 180, url: PIC(i), descriptionurl: 'https://commons.wikimedia.org/wiki/File:' + i,
             extmetadata: { LicenseShortName: { value: i === 1 ? 'Public domain' : 'CC BY-SA 4.0' }, LicenseUrl: { value: 'https://creativecommons.org/licenses/by-sa/4.0' },
               Artist: { value: i === 3 ? '<a href="//x">Supercalifragilisticexpialidocious Photographer With A Very Long Name And Studio</a>' : 'Ada Lovelace' } } }] }])) } };
       case 'images-api.nasa.gov':
+        if (new URL(url).searchParams.get('media_type') === 'video')
+          return { collection: { items: T.slice(0, 3).map((t, i) => ({ data: [{ nasa_id: 'V' + i, title: 'NASA video ' + t, media_type: 'video', center: 'JSC', description: t }], links: [{ href: PIC(i + 6), rel: 'preview', render: 'image', width: 300, height: 168 }] })) } };
         return { collection: { items: T.slice(0, 3).map((t, i) => ({ data: [{ nasa_id: 'N' + i, title: 'NASA ' + t, media_type: 'image', center: 'JPL', description: t }], links: [{ href: PIC(i + 6), rel: 'preview', render: 'image', width: 640, height: 400 }] })) } };
       case 'api.openverse.org':
         return { results: T.slice(0, 4).map((t, i) => ({ title: 'Openverse ' + t, creator: 'creator ' + i, license: ['by-nc-sa', 'cc0', 'pdm', 'by-nc-nd'][i], license_version: i === 2 ? '' : '4.0', license_url: 'https://creativecommons.org/licenses/x/',
@@ -230,9 +238,9 @@ SCRIPT = r"""
       mRows: document.querySelectorAll('#measureOut tr.m-row').length, mMore: document.querySelectorAll('#measureOut tr.m-more:not([hidden])').length,
       mFits: (() => { const t = $('#measureOut table'), b = $('#drawerBody'); if (!t || !b) return null; const r = t.getBoundingClientRect(), br = b.getBoundingClientRect(); return r.width > 0 && r.left >= br.left - 1 && r.right <= br.right + 1; })(),
       // Phase 5a: the Images tab: cards, columns, inside the column, the placeholder, the tabs' height
-      img: (() => { const g = $('#imgGrid'), m = $('#main'); if (!g || $('#imagesView').hidden) return null; const gr = g.getBoundingClientRect(), mr = m.getBoundingClientRect();
+      img: (() => { const v = P.get('videos') ? 'vid' : 'img', g = $('#' + v + 'Grid'), m = $('#main'); if (!g || $(v === 'vid' ? '#videosView' : '#imagesView').hidden) return null; const gr = g.getBoundingClientRect(), mr = m.getBoundingClientRect();
         const cards = [...g.querySelectorAll('.img-card')];
-        return { cards: cards.length, cols: getComputedStyle(g).gridTemplateColumns.split(' ').length, broken: g.querySelectorAll('.img-broken').length,
+        return { cards: cards.length, durs: g.querySelectorAll('.vid-dur').length, videoTags: document.querySelectorAll('video').length, cols: getComputedStyle(g).gridTemplateColumns.split(' ').length, broken: g.querySelectorAll('.img-broken').length,
           fits: gr.left >= mr.left - 1 && gr.right <= mr.right + 1 && cards.every((c) => { const r = c.getBoundingClientRect(); return r.left >= gr.left - 1 && r.right <= gr.right + 1 && c.scrollWidth <= c.clientWidth + 1; }),
           tabH: Math.min(...[...document.querySelectorAll('#kindTabs .kind-tab')].map((b) => b.getBoundingClientRect().height)) }; })(),
       // Phase 4c: the "CSV indir" buttons: shown, inside the drawer, 44 px tall on phones
@@ -261,13 +269,14 @@ SCRIPT = r"""
         const iv = setInterval(() => { if (document.querySelector('.pv-wiki')) { clearInterval(iv); setTimeout(report, 300); } }, 100);
         return;
       }
-      if (P.get('images')) {         // Phase 5a: the Images tab with its cards (and the placeholder of the picture that does not load)
-        $('#k-images').click();
+      if (P.get('images') || P.get('videos')) {   // Phase 5a / 5b: the Images / Videos tab with its cards (and the placeholder of the picture that does not load)
+        $(P.get('videos') ? '#k-videos' : '#k-images').click();
+        const gridId = P.get('videos') ? '#vidGrid' : '#imgGrid';
         let n = 0;
         const iv = setInterval(() => {
-          const lazy = document.querySelector('#imgGrid img[src^="https://example.invalid"][loading="lazy"]');
+          const lazy = document.querySelector(gridId + ' img[src^="https://example.invalid"][loading="lazy"]');
           if (lazy) lazy.loading = 'eager';          // below the fold of a small frame a lazy picture is never asked for
-          if ((document.querySelectorAll('#imgGrid .img-card').length && $('#imgGrid .img-broken')) || ++n > 80) { clearInterval(iv); setTimeout(report, 300); }
+          if ((document.querySelectorAll(gridId + ' .img-card').length && $(gridId + ' .img-broken')) || ++n > 80) { clearInterval(iv); setTimeout(report, 300); }
         }, 100);
         return;
       }
@@ -324,6 +333,11 @@ def problems(r):
         if r['k'] == k:
             e = next((x for x in r.get('csv', []) if x['id'] == want), None)
             if not e or not e['fits'] or (r['w'] <= 720 and e['h'] < 44): out.append(f"CSV button {want}: {e}")
+    if r['k'] == 'videos':
+        im = r.get('img') or {}
+        want = 2 if r['w'] <= 600 else 3 if r['w'] <= 1080 else 4
+        if not (im.get('cards') == 9 and im.get('durs') == 5 and im.get('videoTags') == 0 and im.get('cols') == want and im.get('broken') == 1 and im.get('fits')) or (r['w'] <= 720 and im.get('tabH', 0) < 44):
+            out.append(f'videos: {im} (want 9 cards, 5 length badges, no <video>, {want} columns, 1 placeholder, fits; tabs 44 px on phones)')
     if r['k'] == 'images':
         im = r.get('img') or {}
         want = 2 if r['w'] <= 600 else 3 if r['w'] <= 1080 else 4

@@ -15,12 +15,12 @@ Nasıl kullanılır:
 
 | # | Adım | Beklenen |
 |---|---|---|
-| [ ] 0.1 | `tests/index.html` dosyasına çift tıkla | Üstte yeşil bir kutu: "Tüm testler geçti (279/279)" |
+| [ ] 0.1 | `tests/index.html` dosyasına çift tıkla | Üstte yeşil bir kutu: "Tüm testler geçti (286/286)" |
 | [ ] 0.2 | Kırmızı test var mı bak | Hiç kırmızı (✗) satır yok |
-| [ ] 0.3 | Terminalde `python tests/dokunma-testi.py` çalıştır (Python 3 ve Google Chrome gerekir) | Son satır "310/310 checks passed". Telefon gibi dokunarak ⋯, "Perde arkası", "Filtrele", "Diğer ▾", puan, 👍 / 👎 ve "Bunu mu kastettin?" satırını (bir anlam, ana sayfa kartı, geri / ileri, ✕, anlamlı paylaşılan link), "Önizle" düğmesini ve "Tümü · Görseller" sekmelerini dener; her birinin açıldığını, en az 44×44 piksel olduğunu (veya 44 piksellik dokunma alanı olduğunu) ve üstünü başka bir katmanın örtmediğini kontrol eder |
-| [ ] 0.4 | Terminalde `python tests/duzen-testi.py` çalıştır (Python 3 ve Google Chrome gerekir, internet gerekmez; yaklaşık 8 dakika) | Son satır "966/966 screens passed". Sayfayı 320–1920 piksel arası 21 genişlikte, Türkçe + koyu ve İngilizce + açık temada, 23 durumda (ana sayfa, sonuçlar, puan açıklaması, BM25, çekmece sekmeleri, işaretli Değerlendirme sekmesi, sabit paneller, menüler, ayarlar, hata veren kaynak, bildirimler, "Bunu mu kastettin?" satırı, ana sayfa kartıyla seçili anlam, Kaynaklar'daki ek istek, önizleme paneli / sonucun içindeki önizleme, bütün satırları açık ölçüm tablosu, uzun adlı iki aramanın açık karşılaştırması, uzun başlıklı ve kırık resimli Görseller sekmesi) açar; yana taşma, üst üste binme ve yazı kontrastını (en az 4,5:1) kontrol eder |
-| [ ] 0.5 | Terminalde `python tests/e2e/onizleme.py` gibi bir uçtan uca testi çalıştır (Python 3 ve Google Chrome gerekir, internet gerekmez) | Son satır "26/26 checks passed". `tests/e2e/` içinde 11 dosya var (link ve tekrar dene, geldikçe gösterme ve önbellek, BM25, sekmeler ve özet satırı, 👍 / 👎, PWA, önizleme, ölçüm, karşılaştırma, CSV indirme, görseller); her biri sayfayı kullanıcı gibi kullanır, toplam 299 kontrol |
-| [ ] 0.6 | Terminalde `python tests/hepsini-calistir.py` çalıştır (yaklaşık 15 dakika; `--hizli` ile düzen testi atlanır, yaklaşık 3 dakika) | Birim, dokunma, düzen ve bütün uçtan uca testler sırayla çalışır; en sonda tek özet tablo ve "14/14 test dosyası geçti" |
+| [ ] 0.3 | Terminalde `python tests/dokunma-testi.py` çalıştır (Python 3 ve Google Chrome gerekir) | Son satır "330/330 checks passed". Telefon gibi dokunarak ⋯, "Perde arkası", "Filtrele", "Diğer ▾", puan, 👍 / 👎 ve "Bunu mu kastettin?" satırını (bir anlam, ana sayfa kartı, geri / ileri, ✕, anlamlı paylaşılan link), "Önizle" düğmesini ve "Tümü · Görseller · Videolar" sekmelerini dener; her birinin açıldığını, en az 44×44 piksel olduğunu (veya 44 piksellik dokunma alanı olduğunu) ve üstünü başka bir katmanın örtmediğini kontrol eder |
+| [ ] 0.4 | Terminalde `python tests/duzen-testi.py` çalıştır (Python 3 ve Google Chrome gerekir, internet gerekmez; yaklaşık 8 dakika) | Son satır "1008/1008 screens passed". Sayfayı 320–1920 piksel arası 21 genişlikte, Türkçe + koyu ve İngilizce + açık temada, 24 durumda (ana sayfa, sonuçlar, puan açıklaması, BM25, çekmece sekmeleri, işaretli Değerlendirme sekmesi, sabit paneller, menüler, ayarlar, hata veren kaynak, bildirimler, "Bunu mu kastettin?" satırı, ana sayfa kartıyla seçili anlam, Kaynaklar'daki ek istek, önizleme paneli / sonucun içindeki önizleme, bütün satırları açık ölçüm tablosu, uzun adlı iki aramanın açık karşılaştırması, uzun başlıklı ve kırık resimli Görseller ve Videolar sekmeleri) açar; yana taşma, üst üste binme ve yazı kontrastını (en az 4,5:1) kontrol eder |
+| [ ] 0.5 | Terminalde `python tests/e2e/onizleme.py` gibi bir uçtan uca testi çalıştır (Python 3 ve Google Chrome gerekir, internet gerekmez) | Son satır "26/26 checks passed". `tests/e2e/` içinde 12 dosya var (link ve tekrar dene, geldikçe gösterme ve önbellek, BM25, sekmeler ve özet satırı, 👍 / 👎, PWA, önizleme, ölçüm, karşılaştırma, CSV indirme, görseller, videolar); her biri sayfayı kullanıcı gibi kullanır, toplam 333 kontrol |
+| [ ] 0.6 | Terminalde `python tests/hepsini-calistir.py` çalıştır (yaklaşık 15 dakika; `--hizli` ile düzen testi atlanır, yaklaşık 3 dakika) | Birim, dokunma, düzen ve bütün uçtan uca testler sırayla çalışır; en sonda tek özet tablo ve "15/15 test dosyası geçti" |
 
 Kırmızı satır varsa: o satırın adı hangi davranışın değiştiğini söyler. Bilerek yapılmış bir değişiklik mi, yoksa yanlışlıkla bozulan bir şey mi, karar ver.
 
@@ -419,6 +419,24 @@ Telefonda (gerçek telefon veya 320–430 piksel), internet açık. Görseller s
 | [ ] 27.12 | `zzqqxxgorsel` gibi anlamsız bir şey ara (Görseller açıkken) | "Bu arama için görsel bulunamadı." |
 | [ ] 27.13 | Dili İngilizce yap | "All · Images", "No images found for this search." / "… images · …", "NASA — generally public domain" |
 | [ ] 27.14 | Telefonu yan çevir, tablette ve bilgisayarda aç | Yana kaydırma yok; tablette 3, bilgisayarda 4 sütun |
+
+## 28. Videolar, Aşama 5b
+
+Telefonda (gerçek telefon veya 320–430 piksel), internet açık. Videolar sekmesi yalnız açılınca arar; sayfada hiçbir video oynamaz.
+
+| # | Adım | Beklenen |
+|---|---|---|
+| [ ] 28.1 | `moon` ara | Sonuçların üstünde **Tümü · Görseller · Videolar**; Tümü seçili. Sistem Günlüğü'nde "Video araması" **yok** |
+| [ ] 28.2 | **Videolar**'a dokun | "Videolar Wikimedia Commons ve NASA'dan gelir; her birinin lisansı kartında yazar. Commons'ta güvenli arama filtresi yoktur." notu, "… video · … sn" satırı ve 2 sütunlu ızgara. Sekmeler parmakla rahat basılır |
+| [ ] 28.3 | Kartlara bak | Küçük resmin ortasında ▶, köşesinde süre (ör. 2:00, 0:25; NASA kartlarında süre yok), altında başlık, kaynak, "puan …", "Yazar · Lisans" |
+| [ ] 28.4 | Bir karta dokun | Videonun kaynaktaki sayfası (Commons dosya sayfası veya NASA ayrıntı sayfası) **yeni sekmede** açılır; SearchLens sayfasında hiçbir şey oynamaz, ses çıkmaz |
+| [ ] 28.5 | **Görseller**'e, sonra yine **Videolar**'a dokun; Sistem Günlüğü | Görseller kendi aramasını bir kez yapar (3 istek); Videolar'a dönünce yeni istek yok, aynı kartlar |
+| [ ] 28.6 | Adres çubuğu ve geri tuşu | Videolar'da `?q=moon&tab=videos`; geri tuşu bir önceki sekmeye döner, yeni arama yapmaz |
+| [ ] 28.7 | Perde arkası → Kaynaklar ve Zaman Çizelgesi | 8 kaynak aynı; altında ayrı **Video kaynakları** (Wikimedia Commons, NASA) ve **Video istekleri** satırları |
+| [ ] 28.8 | `?q=kedi&tab=videos` adresini yeni sekmede aç | Doğrudan Videolar açılır; kedi videoları (yalnız Commons; NASA'da kedi videosu yok) |
+| [ ] 28.9 | `zzqqxxvideo` gibi anlamsız bir şey ara (Videolar açıkken) | "Bu arama için video bulunamadı." |
+| [ ] 28.10 | Dili İngilizce yap | "All · Images · Videos", "… videos · …", "No videos found for this search." |
+| [ ] 28.11 | Telefonu yan çevir, tablette ve bilgisayarda aç | Yana kaydırma yok; tablette 3, bilgisayarda 4 sütun; süre rozeti ve ▶ resmin üstünde okunaklı |
 
 ## Sonraki aşamalarda eklenecek maddeler
 
