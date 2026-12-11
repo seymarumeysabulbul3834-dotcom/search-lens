@@ -79,6 +79,7 @@
   <script src="../js/stats.js"></script>
   <script src="../js/measure.js"></script>
   <script src="../js/compare.js"></script>
+  <script src="../js/csv.js"></script>
 
   <script>
   (function () {
@@ -2193,6 +2194,92 @@
         .forEach((k) => ok(EN[k] && TR[k] && EN[k] !== TR[k], k));
       ok(EN['compare.srcRow'] && TR['compare.srcRow'], 'compare.srcRow (iki dilde aynı biçim)');
       eq(I.translate('tr', 'compare.jaccardNote'), 'İki aramanın ilk 10 sonucunun ne kadar örtüştüğü. %100 = aynı sonuçlar, %0 = hiç ortak yok.');
+    });
+
+    // =====================================================================
+    group('29. CSV olarak indirme (csv.js)',
+      'Türkçe: ";" ve ondalık virgül; İngilizce: "," ve nokta; binlik ayırıcı yok. Başta UTF-8 BOM, satır sonu \\r\\n. = + - @ ile başlayan metne \' eklenir (formül çalışmasın).');
+
+    const CV = window.CSV;
+    test('Kaçış: ayırıcı, " ve satır sonu olan hücre "…" içinde, " → ""', () => {
+      eq(CV.cell('a;b', 'tr'), '"a;b"');
+      eq(CV.cell('a;b', 'en'), 'a;b', 'İngilizcede ; ayırıcı değil');
+      eq(CV.cell('a,b', 'en'), '"a,b"');
+      eq(CV.cell('a,b', 'tr'), 'a,b');
+      eq(CV.cell('5" disk', 'tr'), '"5"" disk"');
+      eq(CV.cell('iki\nsatır', 'en'), '"iki\nsatır"');
+      eq(CV.cell('düz metin', 'tr'), 'düz metin');
+      eq([CV.cell(null, 'tr'), CV.cell(undefined, 'en')], ['', '']);
+    });
+    test('Formül enjeksiyonu: = + - @ tab CR ile başlayan metne \' ; sayılar sayı kalır', () => {
+      eq(CV.cell('=1+1', 'tr'), "'=1+1");
+      eq(CV.cell('+90 555', 'tr'), "'+90 555");
+      eq(CV.cell('-cmd', 'en'), "'-cmd");
+      eq(CV.cell('@SUM(A1)', 'en'), "'@SUM(A1)");
+      eq(CV.cell('\tx', 'en'), "'\tx");
+      eq(CV.cell('=HYPERLINK("x";"y")', 'tr'), '"\'=HYPERLINK(""x"";""y"")"', 'önce \' sonra tırnak');
+      eq(CV.cell(-12, 'tr'), '-12', 'gerçek sayı');
+      eq(CV.cell(-0.5, 'en'), '-0.5');
+    });
+    test('Sayılar: TR 0,5 / EN 0.5; binlik ayırıcı yok; ondalık sayısı', () => {
+      eq(CV.cell(0.5, 'tr'), '0,5');
+      eq(CV.cell(0.5, 'en'), '0.5');
+      eq(CV.cell(1234.5, 'tr'), '1234,5');
+      eq(CV.cell(1234567, 'en'), '1234567');
+      eq(CV.number(158.11388, 'tr', 1), '158,1');
+      eq(CV.number(1e-7, 'en'), '0.0000001', 'e gösterimi yok');
+      eq(CV.number(NaN, 'tr'), '');
+    });
+    test('Dosya: BOM, \\r\\n, ayırıcı dile göre; boş satır', () => {
+      eq(CV.build([['a', 1.5], [], ['b', 2]], 'tr'), '﻿a;1,5\r\n\r\nb;2\r\n');
+      eq(CV.build([['a', 1.5]], 'en'), '﻿a,1.5\r\n');
+      eq(CV.build([], 'tr'), '﻿\r\n', 'boş veri: yalnız BOM ve satır sonu');
+      eq(CV.countRows([['a'], [], ['b']]), 2);
+    });
+    test('Dosya adı: Türkçe harfler sadeleşir, a-z 0-9 -, en çok 40 karakter, tarih', () => {
+      eq(CV.slug('Turing makinesi şğü'), 'turing-makinesi-sgu');
+      eq(CV.slug('İstanbul’da ÇAY & Işık!'), 'istanbul-da-cay-isik');
+      eq(CV.slug('C++ / naïve café'), 'c-naive-cafe');
+      const long = CV.slug('a'.repeat(30) + ' ' + 'b'.repeat(30));
+      ok(long.length <= 40 && !long.endsWith('-'), long);
+      eq(CV.slug('a'.repeat(39) + ' bcd'), 'a'.repeat(39), 'kesilen yerde sondaki - atılır');
+      eq(CV.slug('!!!'), 'query');
+      eq(CV.fileName('measure', 'Turing makinesi', new Date(2026, 11, 10, 9, 5)), 'searchlens-measure-turing-makinesi-2026-12-10-0905.csv');
+    });
+    test('Ölçüm CSV: anahtar;değer, boş satır, ham satırlar, boş satır, özet', () => {
+      const rounds = [{ round: 1, source: 'hn', ms: 100.04, ok: true, count: 6, status: 'ok' }, { round: 1, source: 'github', ms: 30, ok: false, count: 0, status: 'limit' }];
+      const rows = CV.measureRows({ query: 'q', lang: 'tr', scoring: 'bm25', startedAt: '2026-12-10T10:00:00Z', rounds }, window.Measure.summarize(rounds), (id) => id.toUpperCase());
+      const text = CV.build(rows, 'tr').split('\r\n');
+      eq(text.slice(0, 7), ['﻿query;q', 'lang;tr', 'scoring;bm25', 'startedAt;2026-12-10T10:00:00Z', '', 'round;source;ms;status;count', '1;HN;100;ok;6']);
+      eq(text[8], '');
+      eq(text[9], 'source;mean;sd;median;min;max;ok;total;limit;errors');
+      eq(text[10], 'HN;100;;100;100;100;1;1;0;0', 'tek değer: sd boş');
+      eq(text[11], 'GITHUB;;;;;;0;1;1;0');
+    });
+    test('Sonuç CSV: başlık, sıra, alsoIn | ile, 👍 = 1, 👎 = -1, yok = boş', () => {
+      const rows = CV.resultRows([{ title: '=evil()', url: 'https://x.org/a', source: 'HN', score: 87, method: 'classic', classic: 87, bm25: 61, alsoIn: ['GitHub', 'Crossref'], judgment: 1 },
+        { title: 'b', url: 'https://x.org/b', source: 'GitHub', score: 50, method: 'classic', classic: 50, bm25: 44.5, alsoIn: [], judgment: 0 }]);
+      const text = CV.build(rows, 'en').split('\r\n');
+      eq(text[0], '﻿rank,title,url,source,score,method,classic,bm25,alsoIn,judgment');
+      eq(text[1], "1,'=evil(),https://x.org/a,HN,87,classic,87,61,GitHub|Crossref,1");
+      eq(text[2], '2,b,https://x.org/b,GitHub,50,classic,50,44.5,,');
+    });
+    test('Karşılaştırma CSV: özet satırları sayı olarak, kaynaklar, ortak sonuçlar, en sonda jaccard', () => {
+      const snap = (q, n, extra) => Object.assign({ query: q, time: 't', total: n, unique: n, relevant: 3, estPrecision: 0.5, realPrecision: null, ms: 1500.26, scoring: 'classic', lang: 'tr',
+        perSource: [{ id: 'hn', count: 6, ok: true }, { id: 'github', count: 0, ok: false }] }, extra);
+      const A = snap('a', 1234), B = snap('b', 47, { realPrecision: 0.6667 });
+      const rows = CV.compareRows(A, B, { common: [{ title: 'T, x', url: 'https://u', rankA: 3, rankB: 1 }], jaccard: 0.25 }, (id) => id, ['hn', 'github']);
+      const text = CV.build(rows, 'tr').split('\r\n');
+      eq(text.slice(0, 3), ['﻿metric;A;B', 'query;a;b', 'time;t;t']);
+      eq(text.slice(3, 11), ['total;1234;47', 'unique;1234;47', 'relevant;3;3', 'estPrecision;0,5;0,5', 'realPrecision;;0,6667', 'ms;1500,3;1500,3', 'scoring;classic;classic', 'lang;tr;tr']);
+      eq(text.slice(11, 15), ['', 'source;A;B', 'hn;6;6', 'github;;']);
+      eq(text.slice(15, 18), ['', 'title;url;rankA;rankB', 'T, x;https://u;3;1']);
+      eq(text.slice(18), ['', 'jaccard;0,25', '']);
+    });
+    test('Yeni metinler iki dilde', () => {
+      ['csv.download', 'csv.results', 'log.csv'].forEach((k) => ok(EN[k] && TR[k] && JSON.stringify(EN[k]) !== JSON.stringify(TR[k]), k));
+      eq(I.translate('tr', 'log.csv', { name: 'a.csv', n: 41 }), 'CSV indirildi: a.csv (41 satır)');
+      eq(I.translate('en', 'log.csv', { name: 'a.csv', n: 41 }), 'CSV downloaded: a.csv (41 rows)');
     });
 
     // ---------------- Çalıştır ve göster ----------------

@@ -215,7 +215,11 @@ SCRIPT = r"""
       panelWide: matchMedia(window.Preview.PANEL_MEDIA).matches,
       cmpOn: !!document.querySelector('#compareView:not([hidden]) .cmp-table'), cmpFits: (() => { const v = $('#compareView'), b = $('#drawerBody'); if (!v || v.hidden || !b) return null; const r = v.getBoundingClientRect(), br = b.getBoundingClientRect(); return r.left >= br.left - 1 && r.right <= br.right + 1 && v.scrollWidth <= v.clientWidth + 1; })(),
       mRows: document.querySelectorAll('#measureOut tr.m-row').length, mMore: document.querySelectorAll('#measureOut tr.m-more:not([hidden])').length,
-      mFits: (() => { const t = $('#measureOut table'), b = $('#drawerBody'); if (!t || !b) return null; const r = t.getBoundingClientRect(), br = b.getBoundingClientRect(); return r.width > 0 && r.left >= br.left - 1 && r.right <= br.right + 1; })() };
+      mFits: (() => { const t = $('#measureOut table'), b = $('#drawerBody'); if (!t || !b) return null; const r = t.getBoundingClientRect(), br = b.getBoundingClientRect(); return r.width > 0 && r.left >= br.left - 1 && r.right <= br.right + 1; })(),
+      // Phase 4c: the "CSV indir" buttons: shown, inside the drawer, 44 px tall on phones
+      csv: ['#measureCsv', '#cmpCsv'].map((id) => { const e = $(id), b = $('#drawerBody'); if (!e || !e.offsetParent || !b) return null;
+        const r = e.getBoundingClientRect(), br = b.getBoundingClientRect();
+        return { id, fits: r.left >= br.left - 1 && r.right <= br.right + 1, h: Math.round(r.height) }; }).filter(Boolean) };
     parent.postMessage(out, '*');
   }
   addEventListener('load', () => {
@@ -287,6 +291,10 @@ def problems(r):
         if r.get('pvOverlap'): out.append('the preview panel covers the results')
     if r['k'] not in ('senses', 'sense', 'sensesrc') and (r.get('senses') or r.get('senseOn')): out.append('meaning line shown where it should not be')
     if r['k'] == 'compare' and not (r.get('cmpOn') and r.get('cmpFits')): out.append(f"comparison: shown {r.get('cmpOn')}, fits {r.get('cmpFits')}")
+    for k, want in (('measure', '#measureCsv'), ('compare', '#cmpCsv')):
+        if r['k'] == k:
+            e = next((x for x in r.get('csv', []) if x['id'] == want), None)
+            if not e or not e['fits'] or (r['w'] <= 720 and e['h'] < 44): out.append(f"CSV button {want}: {e}")
     if r['k'] == 'measure' and not (r.get('mRows') == 8 and r.get('mMore') == 8 and r.get('mFits')): out.append(f"measurement table: rows {r.get('mRows')}, open {r.get('mMore')}, fits {r.get('mFits')}")
     if r['k'] in ('drawer', 'overview', 'timeline', 'judge', 'measure', 'compare') and not (dr.get('open') and dr.get('fits')): out.append(f'drawer does not fit: {dr}')
     if r['k'] == 'pin' and r['w'] > 1080 and not (dr.get('pinned') and dr['left'] >= 0 and dr['right'] <= r['w']): out.append(f'pinned panel off screen: {dr}')

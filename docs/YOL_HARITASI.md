@@ -181,7 +181,7 @@ Her aşama ancak bunlar yapıldıktan sonra kapanır:
 
 **3a, 3b, 3b-2 ve 3c, v1.4 olarak yayınlandı; Aşama 3 kapandı:** `main` dalına fast-forward ile birleştirildi, `v1.4` sürüm etiketi verildi ("SearchLens v1.4: gerçek isabet, Bunu mu kastettin?, önizleme"). `main` üzerinde `tests/hepsini-calistir.py`: 10/10 test dosyası geçti (239 birim testi, dokunma testi 275 kontrol, düzen testi 840 ekran, uçtan uca 171 kontrol). Service worker sürümü: `2026-12-10-v1.4` (v1.3'teki telefonlarda "Yeni sürüm hazır" çıkar). Elle kontrol açık madde olarak kaldı.
 
-## Aşama 4: Ölçüm laboratuvarı ⏳
+## Aşama 4: Ölçüm laboratuvarı ✅
 
 ### 4a: Tekrarlı ölçüm ✅
 - ✅ Perde arkası → Kaynaklar'da "Ölçüm" bölümü ("Ayrıntılar"dan da bağlantı): "5 kez ölç" yalnız ekranda bitmiş bir arama varken açık; ölçerken "Tur 3/5" ve "Durdur"; aynı anda tek ölçüm
@@ -199,8 +199,16 @@ Her aşama ancak bunlar yapıldıktan sonra kapanır:
 - ✅ Gerçek internette "Turing machine" ile "Turing makinesi": 79 / 41 tekil sonuç, tahmini isabet %68 / %24, ilk 10'da ortak 0 (Jaccard %0); Wikipedia (EN), Open Library ve Stack Overflow Türkçe sorguya sonuç vermedi
 - ✅ 12 yeni test, toplam 261 test; yeni uçtan uca test `tests/e2e/karsilastirma.py` (28 kontrol); düzen testine açık karşılaştırma eklendi (22 durum, 924 ekran)
 
-### Sıradakiler
-- ⬜ Sonuçları CSV olarak indirme
+### 4c: CSV olarak indirme ✅
+- ✅ `js/csv.js` (saf): hücre kaçışı ve formül koruması (`=`, `+`, `-`, `@`, sekme, satır başı ile başlayan metnin önüne `'`; sayılar sayı kalır), Türkçede `;` ve ondalık virgül, İngilizcede `,` ve ondalık nokta, binlik ayırıcı yok, satır sonu `\r\n`, başta UTF-8 BOM (Excel Türkçe harfleri doğru okur)
+- ✅ Dosya adı `searchlens-<tür>-<sorgu>-<YYYY-AA-GG-SSDD>.csv` (sorgu: Türkçe harfler sadeleşir, yalnız a-z 0-9 -, en fazla 40 karakter). İndirme Blob + `<a download>` ile; yeni istek yok, ekranda hiçbir şey değişmez; günlükte "CSV indirildi: … (n satır)"
+- ✅ Üç indirme: **ölçüm** (tablonun altında; query / lang / scoring / startedAt, 40 ham satır, 8 kaynaklık özet), **sonuçlar** ("Ayrıntılar"da; süzgeç açıkken bile bütün tekil sonuçlar puan sırasıyla, 👍 = 1, 👎 = -1), **karşılaştırma** (özet satırları sayı olarak, kaynak başına A / B, ortak sonuçlar, Jaccard)
+- ✅ Düğmeler telefonda en az 44 piksel; iPhone uygulamasında (PWA) indirme yerine önizleme açılabilir, hata vermez
+- ✅ Gerçek internette ölçüm CSV'si ("Turing machine"): `round;source;ms;status;count`, ilk satır `1;Wikipedia (TR);308,1;ok;10`; özetteki en yavaş tek ölçüm `1246,3` ms (Open Library), binlik ayırıcı yok
+- ✅ 4b düzeltmesi: "Öncekiyle karşılaştır" bağlantısı ancak 👍 / 👎 sonrası çıkıyordu (Ayrıntılar, yeni aramanın kaydı yazılmadan çiziliyordu). Kayıttan sonra Ayrıntılar yeniden çiziliyor; `karsilastirma.py`'ye 👍'suz kontrol eklendi
+- ✅ 9 yeni test, toplam 270 test; yeni uçtan uca test `tests/e2e/csv.py` (29 kontrol); düzen testinde ölçüm ve karşılaştırma durumlarına CSV düğmeleri eklendi (22 durum, 924 ekran)
+
+**Aşama 4 bitti (4a, 4b, 4c).** Yayın v1.5 olarak yapılacak (main'e birleştirme, etiket ve service worker sürümü o zaman).
 
 ## Aşama 5: Görsel ve video sekmeleri ⬜
 

@@ -519,6 +519,7 @@
 
     state.last.doneAt = new Date();
     saveSnapshot();                 // Phase 4b: before the history row, so the row finds its record
+    renderInsights();               // 4b fix: Details was drawn before the record existed → no "compare" link
     addHistory({ time: T.clock(state.last.doneAt), q: raw, total, unique: unique.length, precision: unique.length ? relevant / unique.length : null, ok: `${okRecs.length}/${recs.length}` });
 
     state.t0 = 0;
@@ -654,6 +655,7 @@
     renderJudge();
     log(t('status.retried', { ok: okN, n: fresh.length }), okN ? 'ok' : 'err');
     saveSnapshot(true);             // Phase 4b: the record follows the merged results
+    renderInsights();               // 4b fix: Details reads the updated record
     renderHistory();
     setStatus(() => t('status.retried', { ok: okN, n: fresh.length }), 'done');
 
@@ -923,7 +925,8 @@
     // Phase 4a: measurement; Phase 4b: compare with the previous (different) search
     const prev = cmp.curId ? C.previousOf(cmp.snaps, cmp.curId) : null;
     facts.push(`<span class="ins-links"><button type="button" class="link-btn" data-measure-link>${esc(t('measure.link'))}</button>` +
-      (prev ? `<button type="button" class="link-btn" data-compare-link>${esc(t('compare.link'))}</button>` : '') + '</span>');
+      (prev ? `<button type="button" class="link-btn" data-compare-link>${esc(t('compare.link'))}</button>` : '') +
+      `<button type="button" class="link-btn" data-csv-results>${esc(t('csv.results'))}</button></span>`);   // Phase 4c
 
     body.innerHTML = `
       <ul class="ins-facts">${facts.map((f) => `<li>${f}</li>`).join('')}</ul>
@@ -1718,7 +1721,8 @@
     const out = $('#measureOut');
     if (!data) { out.innerHTML = ''; return; }
     if (!data.rounds.length) { out.innerHTML = `<p class="m-meta">${esc(t('measure.none'))}</p>`; return; }
-    out.innerHTML = M.tableHtml(data, { t, esc, num, fixed: T.fixed, clock: T.clock, name: srcName, more: meas.more });
+    out.innerHTML = M.tableHtml(data, { t, esc, num, fixed: T.fixed, clock: T.clock, name: srcName, more: meas.more }) +
+      `<p class="csv-row">${csvBtn('measureCsv', 'csv.download')}</p>`;   // Phase 4c
   }
 
   async function startMeasure() {
@@ -1819,7 +1823,7 @@
     view.innerHTML = C.tableHtml(two[0], two[1], {
       t, esc, num, pct, ms, clock: T.clock, langName: (c) => T.NAMES[c] || c, scoringName: (m) => t('scoring.' + (m === 'bm25' ? 'bm25' : 'classic')),
       srcName: (id) => (SOURCES.find((s) => s.id === id) || { name: id }).name, srcIds: SOURCES.map((s) => s.id), th: R.RELEVANT_THRESHOLD, norm: R.normalizeUrl
-    });
+    }) + `<p class="csv-row">${csvBtn('cmpCsv', 'csv.download')}</p>`;   // Phase 4c
   }
 
   function closeCompare() {
@@ -1853,6 +1857,47 @@
     const prev = C.previousOf(cmp.snaps, cmp.curId);
     if (prev) openCompare([prev.id, cmp.curId]);
   });
+
+  // ---------- Phase 4c: CSV downloads (js/csv.js) ----------
+  // The file is made from what is already in memory: no request, nothing on the screen changes.
+  function downloadCsv(kind, query, rows) {
+    const lang = T.getLang();
+    const name = window.CSV.fileName(kind, query);
+    const url = URL.createObjectURL(new Blob([window.CSV.build(rows, lang)], { type: 'text/csv;charset=utf-8' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = name;
+    a.hidden = true;
+    document.body.appendChild(a);
+    try { a.click(); } catch (e) { /* some installed apps open a preview instead: fine */ }
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);   // a moment later: Safari still reads it after click()
+    log(t('log.csv', { name, n: window.CSV.countRows(rows) }), 'ok');
+  }
+  const csvBtn = (id, key, attr = '') => `<button type="button" class="link-btn csv-btn" ${id ? `id="${id}"` : ''} ${attr}>${esc(t(key))}</button>`;
+
+  function csvMeasure() {
+    const data = measStore && M.load(measStore);
+    if (!data || !data.rounds.length) return;
+    downloadCsv('measure', data.query, window.CSV.measureRows(data, M.summarize(data.rounds), srcName));
+  }
+  function csvResults() {
+    const L = state.last;
+    if (!L || L.total == null) return;
+    downloadCsv('results', L.qa.raw, window.CSV.resultRows(L.unique.map((x) => ({
+      title: titleText(x), url: x.url, source: x.sourceName, score: x.score, method: x.method || 'classic',
+      classic: x.classicScore, bm25: x.bm25Score, alsoIn: x.alsoIn, judgment: markOf(x)
+    }))));
+  }
+  function csvCompare() {
+    const two = C.pair(cmp.snaps, cmp.sel);
+    if (!two) return;
+    const [A, B] = two;
+    downloadCsv('compare', A.query + ' ' + B.query, window.CSV.compareRows(A, B, C.overlap(A.top, B.top, R.normalizeUrl), srcName, SOURCES.map((s) => s.id)));
+  }
+  $('#measureOut').addEventListener('click', (e) => { if (e.target.closest('#measureCsv')) csvMeasure(); });
+  $('#compareView').addEventListener('click', (e) => { if (e.target.closest('#cmpCsv')) csvCompare(); });
+  $('#insBody').addEventListener('click', (e) => { if (e.target.closest('[data-csv-results]')) csvResults(); });
 
   function syncClear() { $('#clearQ').hidden = !$('#q').value; }
 

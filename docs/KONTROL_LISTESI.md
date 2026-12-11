@@ -15,12 +15,12 @@ Nasıl kullanılır:
 
 | # | Adım | Beklenen |
 |---|---|---|
-| [ ] 0.1 | `tests/index.html` dosyasına çift tıkla | Üstte yeşil bir kutu: "Tüm testler geçti (261/261)" |
+| [ ] 0.1 | `tests/index.html` dosyasına çift tıkla | Üstte yeşil bir kutu: "Tüm testler geçti (270/270)" |
 | [ ] 0.2 | Kırmızı test var mı bak | Hiç kırmızı (✗) satır yok |
 | [ ] 0.3 | Terminalde `python tests/dokunma-testi.py` çalıştır (Python 3 ve Google Chrome gerekir) | Son satır "275/275 checks passed". Telefon gibi dokunarak ⋯, "Perde arkası", "Filtrele", "Diğer ▾", puan, 👍 / 👎 ve "Bunu mu kastettin?" satırını (bir anlam, ana sayfa kartı, geri / ileri, ✕, anlamlı paylaşılan link) ve "Önizle" düğmesini dener; her birinin açıldığını, en az 44×44 piksel olduğunu (veya 44 piksellik dokunma alanı olduğunu) ve üstünü başka bir katmanın örtmediğini kontrol eder |
 | [ ] 0.4 | Terminalde `python tests/duzen-testi.py` çalıştır (Python 3 ve Google Chrome gerekir, internet gerekmez; yaklaşık 8 dakika) | Son satır "924/924 screens passed". Sayfayı 320–1920 piksel arası 21 genişlikte, Türkçe + koyu ve İngilizce + açık temada, 22 durumda (ana sayfa, sonuçlar, puan açıklaması, BM25, çekmece sekmeleri, işaretli Değerlendirme sekmesi, sabit paneller, menüler, ayarlar, hata veren kaynak, bildirimler, "Bunu mu kastettin?" satırı, ana sayfa kartıyla seçili anlam, Kaynaklar'daki ek istek, önizleme paneli / sonucun içindeki önizleme, bütün satırları açık ölçüm tablosu, uzun adlı iki aramanın açık karşılaştırması) açar; yana taşma, üst üste binme ve yazı kontrastını (en az 4,5:1) kontrol eder |
-| [ ] 0.5 | Terminalde `python tests/e2e/onizleme.py` gibi bir uçtan uca testi çalıştır (Python 3 ve Google Chrome gerekir, internet gerekmez) | Son satır "26/26 checks passed". `tests/e2e/` içinde 9 dosya var (link ve tekrar dene, geldikçe gösterme ve önbellek, BM25, sekmeler ve özet satırı, 👍 / 👎, PWA, önizleme, ölçüm, karşılaştırma); her biri sayfayı kullanıcı gibi kullanır, toplam 234 kontrol |
-| [ ] 0.6 | Terminalde `python tests/hepsini-calistir.py` çalıştır (yaklaşık 15 dakika; `--hizli` ile düzen testi atlanır, yaklaşık 3 dakika) | Birim, dokunma, düzen ve bütün uçtan uca testler sırayla çalışır; en sonda tek özet tablo ve "12/12 test dosyası geçti" |
+| [ ] 0.5 | Terminalde `python tests/e2e/onizleme.py` gibi bir uçtan uca testi çalıştır (Python 3 ve Google Chrome gerekir, internet gerekmez) | Son satır "26/26 checks passed". `tests/e2e/` içinde 10 dosya var (link ve tekrar dene, geldikçe gösterme ve önbellek, BM25, sekmeler ve özet satırı, 👍 / 👎, PWA, önizleme, ölçüm, karşılaştırma, CSV indirme); her biri sayfayı kullanıcı gibi kullanır, toplam 264 kontrol |
+| [ ] 0.6 | Terminalde `python tests/hepsini-calistir.py` çalıştır (yaklaşık 15 dakika; `--hizli` ile düzen testi atlanır, yaklaşık 3 dakika) | Birim, dokunma, düzen ve bütün uçtan uca testler sırayla çalışır; en sonda tek özet tablo ve "13/13 test dosyası geçti" |
 
 Kırmızı satır varsa: o satırın adı hangi davranışın değiştiğini söyler. Bilerek yapılmış bir değişiklik mi, yoksa yanlışlıkla bozulan bir şey mi, karar ver.
 
@@ -369,7 +369,7 @@ Telefonda (gerçek telefon veya 320–430 piksel). Örnek deney: aynı kavram ik
 | # | Adım | Beklenen |
 |---|---|---|
 | [ ] 25.1 | `Turing machine` ara, bitince `Turing makinesi` ara | İki arama da sonuç verir |
-| [ ] 25.2 | "Ayrıntılar"ı aç | Alt satırda "Kaynak hızlarını 5 kez ölç" ile yan yana **Öncekiyle karşılaştır** |
+| [ ] 25.2 | "Ayrıntılar"ı aç | Alt satırda "Kaynak hızlarını 5 kez ölç" ile yan yana **Öncekiyle karşılaştır**. 👍 / 👎 vermeden de hemen görünür (4c'de düzeltildi: önceden Ayrıntılar kayıttan önce çiziliyordu) |
 | [ ] 25.3 | **Öncekiyle karşılaştır**'a dokun | Perde arkası → Geçmiş açılır; üstte "“Turing machine” ile “Turing makinesi”" başlıklı karşılaştırma ve "Kapat ✕" |
 | [ ] 25.4 | Özet tablosuna bak | Satırlar: Sonuç sayısı, Tekil sonuç, İlgili (≥50), Tahmini isabet, Gerçek isabet ("—" olabilir), Süre, Puanlama, Dil. Daha iyi değer kalın ve ▲ ile; eşitse işaret yok. Sayılar Türkçe biçimde (1.234, %68) |
 | [ ] 25.5 | "Kaynak başına sonuç" | Her kaynak için A ve B çubukları, yanlarında sayılar yazılı (ör. Wikipedia (EN): A 10, B 0) |
@@ -381,6 +381,23 @@ Telefonda (gerçek telefon veya 320–430 piksel). Örnek deney: aynı kavram ik
 | [ ] 25.11 | Çekmeceyi kapat | Sonuç listesi, puanlar, 👍 / 👎 ve adres karşılaştırmadan önceki gibi |
 | [ ] 25.12 | Dili İngilizce yap | "“…” vs “…”", "Results", "Similarity (Jaccard): 25%" gibi; kutular "Compare" |
 | [ ] 25.13 | Geçmiş → **Temizle** | Geçmiş, kutular ve karşılaştırma kaybolur |
+
+## 26. CSV indirme, Aşama 4c
+
+Önce bilgisayarda (Excel veya LibreOffice Calc), sonra iPhone'da. CSV dosyası yeni istek atmaz; ekranda hiçbir şey değişmez.
+
+| # | Adım | Beklenen |
+|---|---|---|
+| [ ] 26.1 | Bilgisayarda Türkçe arayüzle `Turing machine` ara, bir sonuca 👍 ver, "Ayrıntılar"ı aç | Alt satırda "Kaynak hızlarını 5 kez ölç", "Öncekiyle karşılaştır" (varsa) ve **Sonuçları CSV indir** |
+| [ ] 26.2 | Bir kaynak süzgecini seç, sonra **Sonuçları CSV indir** | `searchlens-results-turing-machine-YYYY-AA-GG-SSDD.csv` iner. Sistem günlüğünde "CSV indirildi: … (n satır)". Sonuç listesi ve adres aynı kalır |
+| [ ] 26.3 | Dosyayı Excel'de çift tıklayarak aç | Sütunlar **ayrı ayrı** (rank, title, url, source, score, …); Türkçe harfler doğru (ç, ğ, ı, ş, ö, ü bozuk değil). Süzgeç açıkken bile **bütün** tekil sonuçlar var; 👍 verdiğin satırda judgment = 1 |
+| [ ] 26.4 | Perde arkası → Kaynaklar → **Kaynak hızlarını 5 kez ölç**; bitince tablonun altındaki **CSV indir** | Ölçüm yokken düğme görünmez. Dosyanın başında query / lang / scoring / startedAt, boş satır, 40 ham satır (5 tur × 8 kaynak), boş satır, 8 kaynaklık özet |
+| [ ] 26.5 | Ölçüm CSV'sini Excel'de aç | ms sütunu sayı olarak (sağa yaslı), ondalık **virgülle** (ör. 165,4); binlik ayırıcı yok |
+| [ ] 26.6 | İkinci bir arama yap, **Öncekiyle karşılaştır** → karşılaştırmadaki **CSV indir** | metric / A / B satırları, boş satır, kaynak başına A / B, boş satır, ortak sonuçlar, en sonda `jaccard` |
+| [ ] 26.7 | Dili İngilizce yap, ölçüm CSV'sini yeniden indir, Excel'de aç | Düğme "Download CSV"; dosyada ayırıcı **virgül**, ondalık **nokta** (İngilizce Excel'de sütunlar ayrı) |
+| [ ] 26.8 | Başı `=` ile başlayan bir şey ara (ör. `=1+1`), sonuçları indir, Excel'de aç | Hücrede formül çalışmaz; metin `'=1+1` gibi görünür |
+| [ ] 26.9 | Telefonda (genişlik ≤ 720 px) düğmelere bak | Üç CSV düğmesi parmakla rahat basılır (en az 44 px), yana taşma yok |
+| [ ] 26.10 | iPhone'da ana ekrana eklenmiş uygulamada (PWA) **Sonuçları CSV indir**'e dokun | Dosya indirilir **ya da** önizleme açılır (iPhone uygulamasında önizleme normal); hata mesajı çıkmaz, uygulama donmaz. Önizlemeden "Bitti" ile geri dönülür, sonuç listesi yerinde |
 
 ## Sonraki aşamalarda eklenecek maddeler
 

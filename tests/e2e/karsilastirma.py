@@ -57,6 +57,7 @@ try:
 
     print('\n1. Two different searches leave two records')
     search('Turing machine'); A = top10()
+    J("document.getElementById('insToggle').getAttribute('aria-expanded') === 'false' && document.getElementById('insToggle').click()"); time.sleep(0.2)
     search('Turing makinesi'); B = top10()
     snaps = J("JSON.parse(localStorage.getItem('al.snapshots'))")
     check('two records in al.snapshots, newest first', len(snaps) == 2 and snaps[0]['query'] == 'Turing makinesi' and snaps[1]['query'] == 'Turing machine', [s['query'] for s in snaps])
@@ -65,6 +66,9 @@ try:
           and s0['lang'] == 'tr' and s0['scoring'] == 'classic' and s0['fromCache'] is False and len(s0['perSource']) == 8 and len(s0['top']) == 10, sorted(s0.keys()))
     check('top 10 of the record = the first 10 results on the screen (normalised addresses)', [x['url'] for x in snaps[0]['top']] == B and [x['url'] for x in snaps[1]['top']] == A)
     check('al.history keeps its old shape', sorted(J("JSON.parse(localStorage.getItem('al.history'))[0]").keys()) == ['ok', 'precision', 'q', 'time', 'total', 'unique'])
+    # 4b fix (regression): Details was drawn before the record was saved, so the link only came after a 👍
+    # (Details is already open from before the 2nd search: opening it now would draw it again and hide the bug)
+    check('without a 👍: "Öncekiyle karşılaştır" is there right after the 2nd search', J("!!document.querySelector('#insBody .ins-links [data-compare-link]')"))
     J("document.querySelector('#results .result .jbtn.up').click()"); time.sleep(0.2)   # 👍 → real precision of B
     before = snap(); api0 = J("__api")
     common = [u for u in A if u in B]

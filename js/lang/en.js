@@ -227,6 +227,11 @@
     'compare.rank': '#{a} → #{b}',
     'compare.noCommon': 'No shared results.',
     'compare.link': 'Compare with the previous search',
+
+    // ---------- Phase 4c: downloading CSV ----------
+    'csv.download': 'Download CSV',
+    'csv.results': 'Download results as CSV',
+    'log.csv': { one: 'CSV downloaded: {name} ({n} row)', other: 'CSV downloaded: {name} ({n} rows)' },
     'log.sense': 'Meaning chosen: {name} → new search “{q}”',
     'log.senseClear': 'Meaning removed → back to “{q}”',
     'tab.judge': 'Evaluation',

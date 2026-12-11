@@ -66,6 +66,7 @@ search-lens/
 ├── js/stats.js       → Statistics for the measurement lab: mean, sample std dev, median, min, max
 ├── js/measure.js     → Measurement lab: the same search 5 times without the cache, speed per source
 ├── js/compare.js     → Two searches side by side: saved records, shared results (Jaccard), the comparison view
+├── js/csv.js         → CSV downloads (measurement, results, comparison): Excel-safe cells, `;` + decimal comma in TR, `,` + point in EN
 ├── js/pwa.js         → Installable app: registers the service worker, "New version ready" notice
 ├── manifest.json     → App name, colours and icons (for installing on a phone)
 ├── sw.js             → Service worker: keeps the site's own files for offline opening (never the API answers)
@@ -94,7 +95,7 @@ Texts live in `js/lang/en.js` and `js/lang/tr.js`. To change a text, edit it the
 
 Open `tests/index.html` in a browser (double-click). No installation or internet connection is needed. It checks the query analysis, the relevance score, deduplication, reading the 8 sources' responses, the language system, the shareable link, the merging of retried sources, the cache and the placing of results as they arrive.
 
-Current status: **261 / 261 tests pass.**
+Current status: **270 / 270 tests pass.**
 
 Touch test for phones: `python tests/dokunma-testi.py` (needs Python 3 and Google Chrome). It opens the page as a phone (320, 360 and 390 px, touch emulation), taps "⋯", "Behind the scenes", "Filter", "More ▾", a score, 👍 / 👎 and the "Did you mean?" line (a meaning, its main page card, back / forward, ✕, a shared link with a meaning) and the "Preview" button with real touch events, and checks that each one opens, is at least 44 × 44 px (or has a 44 px tap area), and is not covered by another layer. Current status: **275 / 275 checks pass.**
 
@@ -112,9 +113,10 @@ End-to-end tests in `tests/e2e/` (Python 3 and Google Chrome, no internet: sampl
 | `pwa.py` | the installable app from a `/search-lens/` sub-folder: service worker, manifest, icons, offline message, "New version ready" |
 | `onizleme.py` | the preview with real mouse / keyboard events: 400 ms, no flicker, Esc, Behind the scenes, cache, errors |
 | `olcum.py` | the measurement lab: exactly 40 requests (cache skipped), mean and std dev with fixed delays, 429 counted as "limit reached" and left out, Stop keeps the finished rounds, nothing of the search changes, TR and EN |
-| `karsilastirma.py` | two searches side by side: the records, the "Compare" boxes in History (a third one is off), shared results and Jaccard worked out from the two lists, "from cache" and "not fair", "Compare with the previous search", no new request, TR and EN |
+| `karsilastirma.py` | two searches side by side: the records, the "Compare" boxes in History (a third one is off), shared results and Jaccard worked out from the two lists, "from cache" and "not fair", "Compare with the previous search", no new request, TR and EN; the link right after the 2nd search |
+| `csv.py` | the three CSV downloads caught in the page: headers and row counts, 40 raw measurement rows, `;` + decimal comma in TR and `,` + point in EN, BOM, file names, every result even with a filter on, 👍 = 1, no new request, nothing on the screen changes, the log line |
 
-Run one: `python tests/e2e/onizleme.py`. Current status: **234 / 234 checks pass** (40 + 34 + 12 + 22 + 15 + 22 + 26 + 35 + 28).
+Run one: `python tests/e2e/onizleme.py`. Current status: **264 / 264 checks pass** (40 + 34 + 12 + 22 + 15 + 22 + 26 + 35 + 29 + 29).
 
 **Everything with one command:** `python tests/hepsini-calistir.py` runs the unit tests, the touch test, the layout test and every end-to-end test one after another and prints one summary (about 15 minutes; `--hizli` skips the layout test, about 3 minutes). Exit code 0 = everything passed.
 

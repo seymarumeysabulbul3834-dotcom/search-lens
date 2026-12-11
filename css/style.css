@@ -1255,3 +1255,10 @@ button, summary, a, select, label { touch-action: manipulation; }
 .cmp-common li { margin: 2px 0; }
 .cmp-rank { font-family: var(--mono); color: var(--text-2); white-space: nowrap; }
 .ins-links { display: inline-flex; flex-wrap: wrap; gap: 0 14px; }
+
+/* Phase 4c: "Download CSV" (measurement, comparison, results in Details) */
+.csv-row { margin: 8px 0 0; }
+.csv-btn { min-height: 32px; }
+@media (max-width: 720px), (pointer: coarse) {
+  .csv-btn, .ins-links .link-btn { min-height: 44px; }
+}

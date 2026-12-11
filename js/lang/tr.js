@@ -229,6 +229,11 @@
     'compare.rank': '{a}. → {b}.',
     'compare.noCommon': 'Ortak sonuç yok.',
     'compare.link': 'Öncekiyle karşılaştır',
+
+    // ---------- Aşama 4c: CSV olarak indirme ----------
+    'csv.download': 'CSV indir',
+    'csv.results': 'Sonuçları CSV indir',
+    'log.csv': 'CSV indirildi: {name} ({n} satır)',
     'log.sense': 'Anlam seçildi: {name} → yeni arama “{q}”',
     'log.senseClear': 'Anlam kaldırıldı → “{q}” aramasına dönüldü',
     'tab.judge': 'Değerlendirme',
