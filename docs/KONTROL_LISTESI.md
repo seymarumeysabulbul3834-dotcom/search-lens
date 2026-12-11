@@ -15,12 +15,12 @@ Nasıl kullanılır:
 
 | # | Adım | Beklenen |
 |---|---|---|
-| [ ] 0.1 | `tests/index.html` dosyasına çift tıkla | Üstte yeşil bir kutu: "Tüm testler geçti (294/294)" |
+| [ ] 0.1 | `tests/index.html` dosyasına çift tıkla | Üstte yeşil bir kutu: "Tüm testler geçti (301/301)" |
 | [ ] 0.2 | Kırmızı test var mı bak | Hiç kırmızı (✗) satır yok |
-| [ ] 0.3 | Terminalde `python tests/dokunma-testi.py` çalıştır (Python 3 ve Google Chrome gerekir) | Son satır "365/365 checks passed". Telefon gibi dokunarak ⋯, "Perde arkası", "Filtrele", "Diğer ▾", puan, 👍 / 👎 ve "Bunu mu kastettin?" satırını (bir anlam, ana sayfa kartı, geri / ileri, ✕, anlamlı paylaşılan link), "Önizle" düğmesini, "Tümü · Görseller · Videolar" sekmelerini ve 🎤 düğmesini dener; her birinin açıldığını, en az 44×44 piksel olduğunu (veya 44 piksellik dokunma alanı olduğunu) ve üstünü başka bir katmanın örtmediğini kontrol eder |
-| [ ] 0.4 | Terminalde `python tests/duzen-testi.py` çalıştır (Python 3 ve Google Chrome gerekir, internet gerekmez; yaklaşık 8 dakika) | Son satır "1092/1092 screens passed". Sayfayı 320–1920 piksel arası 21 genişlikte, Türkçe + koyu ve İngilizce + açık temada, 26 durumda (ana sayfa, sonuçlar, puan açıklaması, BM25, çekmece sekmeleri, işaretli Değerlendirme sekmesi, sabit paneller, menüler, ayarlar, hata veren kaynak, bildirimler, "Bunu mu kastettin?" satırı, ana sayfa kartıyla seçili anlam, Kaynaklar'daki ek istek, önizleme paneli / sonucun içindeki önizleme, bütün satırları açık ölçüm tablosu, uzun adlı iki aramanın açık karşılaştırması, uzun başlıklı ve kırık resimli Görseller ve Videolar sekmeleri, 🎤 dinlerken ve sesli arama hata mesajı) açar; yana taşma, üst üste binme ve yazı kontrastını (en az 4,5:1) kontrol eder |
-| [ ] 0.5 | Terminalde `python tests/e2e/onizleme.py` gibi bir uçtan uca testi çalıştır (Python 3 ve Google Chrome gerekir, internet gerekmez) | Son satır "26/26 checks passed". `tests/e2e/` içinde 13 dosya var (link ve tekrar dene, geldikçe gösterme ve önbellek, BM25, sekmeler ve özet satırı, 👍 / 👎, PWA, önizleme, ölçüm, karşılaştırma, CSV indirme, görseller, videolar, sesli arama); her biri sayfayı kullanıcı gibi kullanır, toplam 368 kontrol |
-| [ ] 0.6 | Terminalde `python tests/hepsini-calistir.py` çalıştır (yaklaşık 15 dakika; `--hizli` ile düzen testi atlanır, yaklaşık 3 dakika) | Birim, dokunma, düzen ve bütün uçtan uca testler sırayla çalışır; en sonda tek özet tablo ve "16/16 test dosyası geçti" |
+| [ ] 0.3 | Terminalde `python tests/dokunma-testi.py` çalıştır (Python 3 ve Google Chrome gerekir) | Son satır "395/395 checks passed". Telefon gibi dokunarak ⋯, "Perde arkası", "Filtrele", "Diğer ▾", puan, 👍 / 👎 ve "Bunu mu kastettin?" satırını (bir anlam, ana sayfa kartı, geri / ileri, ✕, anlamlı paylaşılan link), "Önizle" düğmesini, "Tümü · Görseller · Videolar" sekmelerini, 🎤 düğmesini ve 🔊 "Oku" düğmesini dener; her birinin açıldığını, en az 44×44 piksel olduğunu (veya 44 piksellik dokunma alanı olduğunu) ve üstünü başka bir katmanın örtmediğini kontrol eder |
+| [ ] 0.4 | Terminalde `python tests/duzen-testi.py` çalıştır (Python 3 ve Google Chrome gerekir, internet gerekmez; yaklaşık 8 dakika) | Son satır "1134/1134 screens passed". Sayfayı 320–1920 piksel arası 21 genişlikte, Türkçe + koyu ve İngilizce + açık temada, 27 durumda (ana sayfa, sonuçlar, puan açıklaması, BM25, çekmece sekmeleri, işaretli Değerlendirme sekmesi, sabit paneller, menüler, ayarlar, hata veren kaynak, bildirimler, "Bunu mu kastettin?" satırı, ana sayfa kartıyla seçili anlam, Kaynaklar'daki ek istek, önizleme paneli / sonucun içindeki önizleme, bütün satırları açık ölçüm tablosu, uzun adlı iki aramanın açık karşılaştırması, uzun başlıklı ve kırık resimli Görseller ve Videolar sekmeleri, 🎤 dinlerken, sesli arama hata mesajı ve 🔊 okurken) açar; yana taşma, üst üste binme ve yazı kontrastını (en az 4,5:1) kontrol eder |
+| [ ] 0.5 | Terminalde `python tests/e2e/onizleme.py` gibi bir uçtan uca testi çalıştır (Python 3 ve Google Chrome gerekir, internet gerekmez) | Son satır "26/26 checks passed". `tests/e2e/` içinde 14 dosya var (link ve tekrar dene, geldikçe gösterme ve önbellek, BM25, sekmeler ve özet satırı, 👍 / 👎, PWA, önizleme, ölçüm, karşılaştırma, CSV indirme, görseller, videolar, sesli arama, sesli okuma); her biri sayfayı kullanıcı gibi kullanır, toplam 386 kontrol |
+| [ ] 0.6 | Terminalde `python tests/hepsini-calistir.py` çalıştır (yaklaşık 15 dakika; `--hizli` ile düzen testi atlanır, yaklaşık 3 dakika) | Birim, dokunma, düzen ve bütün uçtan uca testler sırayla çalışır; en sonda tek özet tablo ve "17/17 test dosyası geçti" |
 
 Kırmızı satır varsa: o satırın adı hangi davranışın değiştiğini söyler. Bilerek yapılmış bir değişiklik mi, yoksa yanlışlıkla bozulan bir şey mi, karar ver.
 
@@ -458,6 +458,22 @@ Gerçek bir mikrofon gerekir; otomatik testler sahte bir ses tanıma kullanır. 
 | [ ] 29.10 | Dili İngilizce yap, 🎤'a bas, "quantum computer" de | "Listening…"; İngilizce tanınır ve aranır; hatalar İngilizce ("Microphone permission was not given" …) |
 | [ ] 29.11 | **iPhone**'da Safari ile aç (iOS 14.5 ve sonrası) | 🎤 görünür. İlk basışta Safari mikrofon ve **konuşma tanıma** izni ister; izin verince 29.3'teki gibi çalışır. Telefonda düğme parmakla rahat basılır, kutu yana taşmaz |
 | [ ] 29.12 | Firefox'ta aç (ses tanıma desteği yok) | 🎤 düğmesi **hiç görünmez**; arama kutusu eskisi gibi |
+
+## 30. Sesli okuma, Aşama 7b
+
+Hoparlör veya kulaklık açık. Okumayı tarayıcının kendi sesi yapar; internet ve izin gerekmez. Otomatik testler sahte bir ses kullanır.
+
+| # | Adım | Beklenen |
+|---|---|---|
+| [ ] 30.1 | **Masaüstü Chrome**'da `Turing machine` ara | Her sonucun altında küçük 🔊 **Oku** (geniş ekranda "Önizle" görünmese de) |
+| [ ] 30.2 | Wikipedia (TR) sonucunda **Oku**'ya bas | Başlık ve açıklama **Türkçe sesle** okunur; düğme ■ **Durdur** olur. HTML parçaları ve "…" okunmaz; uzun açıklamada en çok ~600 karakter |
+| [ ] 30.3 | Wikipedia (EN) veya GitHub sonucunda **Oku**'ya bas | Önceki okuma hemen durur; bu sonuç **İngilizce sesle** okunur. Aynı anda yalnız bir okuma, yalnız bir "Durdur" |
+| [ ] 30.4 | **Durdur**'a bas | Okuma hemen durur, düğme yine "Oku" |
+| [ ] 30.5 | Okurken yeni bir arama yap; sonra okurken **Görseller** sekmesine geç; sonra okurken logoya (ana sayfa) bas | Üçünde de okuma durur |
+| [ ] 30.6 | Okuma kendiliğinden bitsin | Düğme "Oku"ya döner. Perde arkası → Sistem Günlüğü: "Sesli okuma başladı (tr-TR): “…”", "Sesli okuma bitti" |
+| [ ] 30.7 | Dili İngilizce yap | Düğme "Read" / "Stop". Wikipedia (TR) sonucu yine Türkçe sesle okunur (dil metne göre seçilir) |
+| [ ] 30.8 | **iPhone**'da Safari ile aç, bir sonuçta **Oku**'ya dokun | Tek dokunuşta okumaya başlar (sessiz modda ses çıkmayabilir: yan düğmeyi kontrol et). Düğmenin dokunma alanı rahat; kart yana taşmaz |
+| [ ] 30.9 | Türkçe sesi olmayan bir cihazda Türkçe sonuç oku | Hata yok; cihazın varsayılan sesiyle okunur |
 
 ## Sonraki aşamalarda eklenecek maddeler
 

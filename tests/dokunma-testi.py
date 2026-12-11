@@ -253,6 +253,9 @@ FAKE_SPEECH = r"""
     abort() { setTimeout(() => { this.onerror && this.onerror({ error: 'aborted' }); this.onend && this.onend(); }, 10); }
   }
   window.SpeechRecognition = FakeRec; window.webkitSpeechRecognition = FakeRec;
+  // Phase 7b: speech synthesis that stays silent
+  window.SpeechSynthesisUtterance = class { constructor(text) { this.text = text; } };
+  Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: { speak() {}, cancel() {}, getVoices() { return []; } } });
 })();
 """
 
@@ -368,6 +371,12 @@ def run_case(c, w, lang, theme):
           c.js("document.querySelector('#results .result:nth-child(1) .pv-inline .pv-text').textContent.startsWith('A Turing machine is a mathematical model') && document.getElementById('preview').hidden"), 'missing')
     check('Preview: no sideways scroll', c.js("document.documentElement.scrollWidth <= document.documentElement.clientWidth"), 'scrolls')
     check('Preview: the scores did not change', c.js(scores) == before, 'scores changed')
+    # Phase 7b: 🔊 "Read" next to "Preview": a tap reads (button says Stop), a second tap stops
+    say = '#results .result:nth-child(2) .say-btn'
+    c.js(f"document.querySelector({json.dumps(say)}).scrollIntoView({{ block: 'center' }})")
+    time.sleep(0.3)
+    probe_and_tap(c, '🔊 "Read" of the second result', say, f"document.querySelector({json.dumps(say)}).getAttribute('aria-pressed') === 'true'", min_size=0, area44=True)
+    probe_and_tap(c, '🔊 "Stop" (second tap)', say, f"document.querySelector({json.dumps(say)}).getAttribute('aria-pressed') === 'false'", min_size=0, area44=True)
     p = c.js(PROBE + f'({json.dumps(pv)})')
     c.tap(p['x'], p['y'])
     check('Preview: a second tap closes it', c.js("document.querySelector('#results .result:nth-child(1) .pv-inline').hidden"), 'still open')

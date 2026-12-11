@@ -83,6 +83,7 @@
   <script src="../js/images.js"></script>
   <script src="../js/videos.js"></script>
   <script src="../js/voice.js"></script>
+  <script src="../js/speak.js"></script>
 
   <script>
   (function () {
@@ -2512,6 +2513,64 @@
       eq(V.transcriptOf([R('yapay zeka', true)]), { text: 'yapay zeka', final: true });
       eq(V.transcriptOf(null), { text: '', final: false });
       eq(V.SILENCE_MS, 8000, '8 sn sessizlikte durur');
+    });
+
+    // ---------------- 34. Sesli okuma (speak.js, 7b) ----------------
+    group('34. Sesli okuma (speak.js, 7b)',
+      'Sonucun başlığı ve açıklaması tarayıcının sesiyle okunur. HTML ve "…" kalıntıları temizlenir, en çok ~600 karakter okunur. Ses dili metne göre seçilir (Wikipedia (TR) veya Türkçe harf → tr-TR, yoksa en-US); o dilde ses yoksa varsayılan ses.');
+    const S = window.Speak;
+    test('Metin temizliği: HTML, varlıklar, "…" ve "..." kalıntıları, fazla boşluk', () => {
+      eq(S.cleanText('<b>Turing</b>  machine'), 'Turing machine');
+      eq(S.cleanText('A &amp; B &lt;C&gt; &quot;D&quot; &#39;E&#39; &#x41;'), 'A & B <C> "D" \'E\' A');
+      eq(S.cleanText('… bir model … ve daha...'), 'bir model ve daha');
+      eq(S.cleanText('<span class="searchmatch">Alan</span> Turing\n\t(1912)'), 'Alan Turing (1912)');
+      eq(S.cleanText(null), ''); eq(S.cleanText(undefined), '');
+      eq(S.cleanText('3.14 ve v1.6'), '3.14 ve v1.6', 'tek nokta kalır');
+    });
+    test('Başlık + açıklama birleşir; aynıysa bir kez okunur', () => {
+      eq(S.readText('Turing machine', 'A model of computation…'), 'Turing machine. A model of computation');
+      eq(S.readText('Ne?', 'Bir soru'), 'Ne? Bir soru', 'başlık noktalama ile bitiyorsa nokta eklenmez');
+      eq(S.readText('Aynı', 'Aynı'), 'Aynı');
+      eq(S.readText('', 'Yalnız açıklama'), 'Yalnız açıklama');
+      eq(S.readText('Yalnız başlık', ''), 'Yalnız başlık');
+    });
+    test('Uzunluk sınırı: en çok 600 karakter, cümle sonunda veya boşlukta kesilir', () => {
+      eq(S.MAX, 600);
+      const long = S.readText('Başlık', 'kelime '.repeat(300));
+      ok(long.length <= 600 && long.length > 500, 'uzunluk ' + long.length);
+      ok(/kelime$/.test(long), 'kelimenin ortasında kesilmez');
+      const sent = S.readText('T', 'Bir cümle. '.repeat(70));
+      ok(sent.length <= 600 && /cümle\.$/.test(sent), 'cümle sonunda kesilir');
+      eq(S.limit('kısa', 600), 'kısa');
+    });
+    test('Dil seçimi metne göre: Wikipedia (TR) veya Türkçe harf → tr-TR, yoksa en-US', () => {
+      eq(S.langOf('Turing machine', 'wiki-tr'), 'tr-TR', 'Wikipedia (TR) her zaman tr-TR');
+      eq(S.langOf('Yapay zekâ ve öğrenme', 'github'), 'tr-TR');
+      eq(S.langOf('İstanbul', 'wikidata'), 'tr-TR');
+      eq(S.langOf('Turing machine', 'wiki-en'), 'en-US');
+      eq(S.langOf('yapay zeka', 'hn'), 'en-US', 'Türkçe harf yoksa en-US');
+      eq(S.langOf('', ''), 'en-US');
+    });
+    test('Ses seçimi: tam eşleşme, sonra aynı dil, yoksa null (varsayılan ses, hata yok)', () => {
+      const vs = [{ name: 'a', lang: 'en-GB' }, { name: 'b', lang: 'en_US' }, { name: 'c', lang: 'tr-TR' }];
+      eq(S.pickVoice(vs, 'en-US').name, 'b'); eq(S.pickVoice(vs, 'tr-TR').name, 'c');
+      eq(S.pickVoice([{ name: 'a', lang: 'en-GB' }], 'en-US').name, 'a');
+      eq(S.pickVoice([{ name: 'a', lang: 'en-GB' }], 'tr-TR'), null);
+      eq(S.pickVoice([], 'tr-TR'), null); eq(S.pickVoice(undefined, 'tr-TR'), null);
+    });
+    test('Uzun metin parçalara bölünür (her biri ≤ 200), hiçbir şey kaybolmaz', () => {
+      const txt = S.readText('Başlık', 'Bu bir cümle. '.repeat(40));
+      const p = S.chunks(txt);
+      ok(p.length >= 3 && p.every((x) => x.length <= 200), p.map((x) => x.length).join(','));
+      eq(p.join(' '), txt);
+      eq(S.chunks('kısa'), ['kısa']); eq(S.chunks(''), []);
+    });
+    test('Destek yoksa false; okuma başlamaz', () => {
+      eq(S.isSupported({}), false); eq(S.isSupported(null), false);
+      eq(S.isSupported({ speechSynthesis: {} , SpeechSynthesisUtterance: function () {} }), false);
+      eq(S.isSupported({ speechSynthesis: { speak() {} }, SpeechSynthesisUtterance: function () {} }), true);
+      eq(S.say({ win: {}, text: 'x' }), null);
+      ['say.read', 'say.stop', 'say.readLabel', 'say.stopLabel', 'log.sayStart', 'log.sayEnd'].forEach((k) => ok(TR[k] && EN[k] && TR[k] !== EN[k], k + ' iki dilde'));
     });
 
     // ---------------- Çalıştır ve göster ----------------

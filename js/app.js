@@ -387,6 +387,7 @@
     const searchId = ++state.searchId;
     stopMeasure();               // Phase 4a: a new search ends a measurement of the old one
     voiceStop(); voiceHide();     // Phase 7a: a new search ends listening and clears its message
+    sayStop();                    // Phase 7b: and stops reading aloud
     closePanel();                 // Phase 3c: previews belong to the previous search
     state.inlineOpen = new Set();
     state.pvLog = [];
@@ -1644,7 +1645,7 @@
   // Inside the result (narrow screens): the "Preview" button opens / closes it
   function inlineHtml(x, id) {
     const open = state.inlineOpen.has(keyOf(x));
-    return `<button type="button" class="pv-btn" aria-expanded="${open}" aria-controls="${id}-pv">${esc(t(open ? 'preview.hide' : 'preview.open'))}</button>
+    return `<div class="r-actions"><button type="button" class="pv-btn" aria-expanded="${open}" aria-controls="${id}-pv">${esc(t(open ? 'preview.hide' : 'preview.open'))}</button>${sayHtml(x)}</div>
         <div class="pv-inline" id="${id}-pv"${open ? '' : ' hidden'}>${open ? previewBody(x, false) : ''}</div>`;
   }
   $('#results').addEventListener('click', (e) => {
@@ -1663,6 +1664,66 @@
     b.textContent = t(open ? 'preview.hide' : 'preview.open');
     if (open) loadSummary(x);
   });
+
+  // ---------- Phase 7b: reading a result aloud ----------
+  // js/speak.js cleans the text, picks the language and talks to speechSynthesis.
+  // One reading at a time; another card, a new search, the home page and a tab change stop it.
+  const SAY = { key: '', session: null, on: !!(window.Speak && window.Speak.isSupported(window)) };
+  const SAY_ICON = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>';
+  const STOP_ICON = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5"/></svg>';
+  function sayInner(on) { return `${on ? STOP_ICON : SAY_ICON}<span>${esc(t(on ? 'say.stop' : 'say.read'))}</span>`; }
+  function sayHtml(x) {
+    if (!SAY.on) return '';
+    const on = SAY.key === keyOf(x);
+    return `<button type="button" class="say-btn" aria-pressed="${on}" title="${esc(t(on ? 'say.stopLabel' : 'say.readLabel'))}">${sayInner(on)}</button>`;
+  }
+  function sayMark(key, on) {
+    const li = key && [...$('#results').children].find((n) => n.dataset.key === key);
+    const b = li && li.querySelector('.say-btn');
+    if (!b) return;
+    b.setAttribute('aria-pressed', String(on));
+    b.title = t(on ? 'say.stopLabel' : 'say.readLabel');
+    b.innerHTML = sayInner(on);
+  }
+  function sayStop(quiet) {
+    if (!SAY.key) return;
+    const key = SAY.key;
+    SAY.key = '';
+    if (SAY.session) SAY.session.stop();
+    SAY.session = null;
+    sayMark(key, false);
+    if (!quiet) log(t('log.sayStop'), 'dim');
+  }
+  function sayStart(x, key) {
+    sayStop(true);
+    const text = window.Speak.readText(titleText(x), snippetText(x));
+    const lang = window.Speak.langOf(text, x.sourceId);
+    SAY.key = key;
+    sayMark(key, true);
+    log(t('log.sayStart', { lang, title: titleText(x) }), 'req');
+    SAY.session = window.Speak.say({
+      win: window, text, lang,
+      onEnd(reason) {
+        if (SAY.key !== key) return;
+        SAY.key = ''; SAY.session = null;
+        sayMark(key, false);
+        log(t(reason === 'error' ? 'log.sayError' : 'log.sayEnd'), reason === 'error' ? 'err' : 'ok');
+      },
+    });
+  }
+  $('#results').addEventListener('click', (e) => {
+    const b = e.target.closest('.say-btn');
+    if (!b) return;
+    const li = b.closest('li.result');
+    const x = li && itemByKey(li.dataset.key);
+    if (!x) return;
+    if (SAY.key === li.dataset.key) sayStop(); else sayStart(x, li.dataset.key);
+  });
+  // On a phone, focus inside a card opens its info line, which pushes the button down
+  // between the finger going down and the click: the tap would be lost. The button
+  // therefore does not take the focus from a finger or a mouse (the keyboard still reaches it).
+  $('#results').addEventListener('mousedown', (e) => { if (e.target.closest('.say-btn')) e.preventDefault(); });
+  window.addEventListener('pagehide', () => sayStop(true));
 
   // Behind the scenes: the preview requests, apart from the 8 sources (not scored, not counted)
   function pvRowHtml() {
@@ -1924,6 +1985,7 @@
     kind = MEDIA[kind] ? kind : 'all';
     const changed = media.kind !== kind;
     media.kind = kind;
+    if (changed) sayStop();   // Phase 7b: another tab = another page
     Object.keys(MEDIA).forEach((k) => { document.body.classList.toggle('kind-' + k, kind === k); byId(MEDIA[k].ids.view).hidden = kind !== k; });
     document.querySelectorAll('#kindTabs .kind-tab').forEach((b) => {
       const on = b.dataset.kind === kind;
@@ -2124,6 +2186,7 @@
     setKind('all', { fromUrl: true });   // Phase 5a
     clearMedia();
     voiceStop(); voiceHide();   // Phase 7a
+    sayStop();                  // Phase 7b
     drawer.close();
     window.Menu.closeAll();
     setMode('home');

@@ -1361,3 +1361,16 @@ body.kind-videos #results, body.kind-videos #preview { display: none !important;
 @media (prefers-reduced-motion: reduce) {
   .mic-btn[aria-pressed="true"] .icon, .voice-status.is-listening .voice-dot { animation: none; }
 }
+
+/* ---------- Phase 7b: reading a result aloud ---------- */
+.r-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0 18px; }
+.say-btn {
+  position: relative; display: inline-flex; align-items: center; gap: 4px; min-height: 28px; margin-top: 2px; padding: 0 2px;
+  background: none; border: 0; font-size: 0.78rem; color: var(--text-2); cursor: pointer;
+}
+.say-btn::before { content: ""; position: absolute; inset: -9px -4px; }   /* 28 px line, 46 px to tap */
+.say-btn .icon { width: 15px; height: 15px; }
+.say-btn span { text-decoration: underline; text-decoration-color: var(--border-strong); text-underline-offset: 3px; }
+.say-btn:hover { color: var(--text); }
+.say-btn[aria-pressed="true"] { color: var(--plum); font-weight: 600; }
+.say-btn[aria-pressed="true"] .icon { fill: currentColor; }

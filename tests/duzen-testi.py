@@ -63,6 +63,7 @@ STATES = {
     'videos':   'mode=results&videos=1',
     'listen':   'mode=results&voice=listen',      # Phase 7a: 🎤 listening (with the one-time note and a long text in the box)
     'voiceerr': 'mode=home&voice=network',        # Phase 7a: a voice search error message on the home page
+    'say':      'mode=results&say=1',             # Phase 7b: 🔊 "Oku" on every result, the first one reading ("Durdur")
 }
 
 # Runs in every frame before the page's own scripts: sample answers + the measurement
@@ -71,6 +72,10 @@ SCRIPT = r"""
   if (window.top === window) return;                     // the frame holder itself
   const P = new URLSearchParams(location.hash.slice(1));
   const q = 'Turing machine';
+  if (P.get('say')) {            // Phase 7b: speech synthesis that stays silent
+    window.SpeechSynthesisUtterance = class { constructor(text) { this.text = text; } };
+    Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: { speak() {}, cancel() {}, getVoices() { return []; } } });
+  }
   if (P.get('voice')) {          // Phase 7a: speech recognition without a microphone
     window.__recs = [];
     window.SpeechRecognition = window.webkitSpeechRecognition = class { constructor() { __recs.push(this); } start() {} stop() {} abort() {} };
@@ -139,7 +144,9 @@ SCRIPT = r"""
   try {
     localStorage.setItem('al.lang', P.get('lang')); localStorage.setItem('al.theme', P.get('theme'));
     localStorage.setItem('al.scoring', JSON.stringify(P.get('bm25') ? 'bm25' : 'classic'));
-    localStorage.setItem('al.history', JSON.stringify(P.get('hist') ? [{ time: '10:01:02', q, total: 812, unique: 79, precision: 0.68, ok: '8/8' }, { time: '09:55:10', q: 'yapay zekâ', total: 640, unique: 65, precision: 0.65, ok: '8/8' }] : []));
+    // (the comparison frames write their own history below in one go: emptying it first could be read
+    //  in between by another frame, which then had no history rows to tick: a rare red "compare" screen)
+    if (!P.get('cmp')) localStorage.setItem('al.history', JSON.stringify(P.get('hist') ? [{ time: '10:01:02', q, total: 812, unique: 79, precision: 0.68, ok: '8/8' }, { time: '09:55:10', q: 'yapay zekâ', total: 640, unique: 65, precision: 0.65, ok: '8/8' }] : []));
     localStorage.setItem('al.judgments', '{}');
     sessionStorage.clear();
     if (P.get('cmp')) {       // Phase 4b: two saved searches with long names, their history rows (same time) and a meaning
@@ -255,6 +262,11 @@ SCRIPT = r"""
       voice: (() => { const b = $('#micBtn'), s = $('#voiceStatus'); if (!b) return null; const br = b.getBoundingClientRect(), sr = s.getBoundingClientRect(), q = $('#q').getBoundingClientRect();
         return { btn: !b.hidden && br.width > 0, w: Math.round(br.width), h: Math.round(br.height), inBox: br.right <= $('#searchForm').getBoundingClientRect().right + 1, pressed: b.getAttribute('aria-pressed'), shown: !s.hidden, msg: $('#voiceMsg').textContent,
           note: !$('#voiceNote').hidden, fits: sr.left >= -1 && sr.right <= W + 1 && s.scrollWidth <= s.clientWidth + 1, qW: Math.round(q.width) }; })(),
+      // Phase 7b: the 🔊 buttons: one per result, inside its card, the first one reading
+      say: (() => { const bs = [...document.querySelectorAll('#results > li.result .say-btn')]; if (!bs.length) return null;
+        return { n: bs.length, cards: document.querySelectorAll('#results > li.result').length, on: bs.filter((b) => b.getAttribute('aria-pressed') === 'true').map((b) => b.textContent.trim()),
+          shown: bs.every((b) => b.getBoundingClientRect().width > 0), fits: bs.every((b) => { const r = b.getBoundingClientRect(), c = b.closest('li.result').getBoundingClientRect(); return r.left >= c.left - 1 && r.right <= c.right + 1; }),
+          h: Math.round(Math.min(...bs.map((b) => b.getBoundingClientRect().height))) }; })(),
       // Phase 4c: the "CSV indir" buttons: shown, inside the drawer, 44 px tall on phones
       csv: ['#measureCsv', '#cmpCsv'].map((id) => { const e = $(id), b = $('#drawerBody'); if (!e || !e.offsetParent || !b) return null;
         const r = e.getBoundingClientRect(), br = b.getBoundingClientRect();
@@ -266,6 +278,7 @@ SCRIPT = r"""
     const after = () => {
       // 👍 / 👎 on the first three results (the "Evaluation" tab then has numbers and tables)
       if (P.get('marks')) document.querySelectorAll('#results .result').forEach((li, i) => { if (i < 3) li.querySelector(i === 1 ? '.jbtn.down' : '.jbtn.up').click(); });
+      if (P.get('say')) $('#results .say-btn').click();
       if (P.get('why')) { const b = $('.score'); if (b) b.click(); }
       if (P.get('set')) $('#settings').open = true;
       if (P.get('drawer')) $('#openDrawer').click();
@@ -372,6 +385,11 @@ def problems(r):
     if r['k'] in ('drawer', 'overview', 'timeline', 'judge', 'measure', 'compare') and not (dr.get('open') and dr.get('fits')): out.append(f'drawer does not fit: {dr}')
     if r['k'] == 'pin' and r['w'] > 1080 and not (dr.get('pinned') and dr['left'] >= 0 and dr['right'] <= r['w']): out.append(f'pinned panel off screen: {dr}')
     if r['k'] == 'notices' and r['notices'] != [True, True]: out.append(f"notices not shown: {r['notices']}")
+    if r['k'] == 'say':
+        s = r.get('say') or {}
+        want = {'tr': 'Durdur', 'en': 'Stop'}[r['lang']]
+        if not (s.get('n') == s.get('cards') and s.get('n', 0) > 0 and s.get('on') == [want] and s.get('shown') and s.get('fits') and s.get('h', 0) >= 28):
+            out.append(f'read aloud: {s} (want a button on every card, the first "{want}", inside the card, 28 px line + 46 px tap area)')
     if r['k'] in ('listen', 'voiceerr'):
         v = r.get('voice') or {}
         want = {'listen': {'tr': 'Dinleniyor…', 'en': 'Listening…'}, 'voiceerr': {'tr': 'Ses tanıma için internet gerekli', 'en': 'Speech recognition needs an internet connection'}}[r['k']][r['lang']]

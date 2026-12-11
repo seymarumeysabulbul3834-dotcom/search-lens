@@ -171,13 +171,15 @@ search-lens/
 ├── js/compare.js     ~160 satır  İki aramayı karşılaştırma: arama kayıtları, ortak sonuçlar (Jaccard), karşılaştırma görünümü
 ├── js/images.js      ~195 satır  Görseller sekmesi: Commons, NASA ve Openverse istek adresleri ve cevapları tek biçimde (başlık, sayfa, küçük resim, yazar, lisans)
 ├── js/videos.js      ~110 satır  Videolar sekmesi: Commons ve NASA video istekleri ve cevapları (aynı biçim + süre), "3:25" süre biçimi
+├── js/voice.js       ~135 satır  Sesli arama: arayüz dili → tr-TR / en-US, hata kodu → sade mesaj, tek dinleme oturumu (tarayıcının ses tanıması)
+├── js/speak.js       ~145 satır  Sesli okuma: metin temizliği, metnin dili, ses seçimi, aynı anda tek okuma (tarayıcının sesi)
 ├── js/csv.js         ~125 satır  CSV indirme (ölçüm, sonuçlar, karşılaştırma): Excel için güvenli hücreler, TR'de ; ve ondalık virgül, EN'de , ve nokta
 ├── js/pwa.js         ~65 satır   Telefona yüklenebilir uygulama: service worker kaydı, "Yeni sürüm hazır" bildirimi
 ├── js/app.js         ~1900 satır Akışı yöneten ana dosya + ekrana çizim
-├── tests/index.html              Tarayıcıda çalışan otomatik testler (289 test)
-├── tests/dokunma-testi.py        Telefon dokunma testi: düğmelere parmakla dokunur gibi dener (330 kontrol)
-├── tests/duzen-testi.py          Düzen testi: 21 genişlik × 2 görünüm × 24 durum; taşma, üst üste binme, kontrast (1008 ekran)
-├── tests/e2e/                    Uçtan uca testler: sayfayı kullanıcı gibi kullanır, internetsiz (12 dosya, 333 kontrol; ortak.py = ortak yardımcılar)
+├── tests/index.html              Tarayıcıda çalışan otomatik testler (301 test)
+├── tests/dokunma-testi.py        Telefon dokunma testi: düğmelere parmakla dokunur gibi dener (395 kontrol)
+├── tests/duzen-testi.py          Düzen testi: 21 genişlik × 2 görünüm × 27 durum; taşma, üst üste binme, kontrast (1134 ekran)
+├── tests/e2e/                    Uçtan uca testler: sayfayı kullanıcı gibi kullanır, internetsiz (14 dosya, 386 kontrol; ortak.py = ortak yardımcılar)
 ├── tests/hepsini-calistir.py     Bütün testleri sırayla çalıştırıp tek özet verir
 ├── manifest.json                 Uygulama bilgisi: ad, renkler, ikonlar (telefona yüklemek için)
 ├── sw.js                         Service worker: site dosyalarını internetsiz açılabilsin diye saklar
@@ -591,6 +593,14 @@ Sonuca gitmeden önce ne olduğunu görmek için.
 **Önizleme istekleri dürüstçe görünür ama karışmaz:** Perde arkası → Kaynaklar'da 8 kaynağın altında ayrı "Wikipedia · önizlemeler" satırı (istek, önbellekten, hata, boyut); Zaman Çizelgesi'nde eksenin altında ayrı liste (aramadan sonra yapıldıkları için eksene girmez); Sistem Günlüğü'nde kendi satırları. Puanlanmaz, "8/8"e ve sonuç sayısına girmez. Kendi önbelleği vardır (10 dakika, en çok 40 kayıt), aynı sayfa ikinci kez istenmez. İstek başarısız olursa hata gösterilmez, elimizdeki bilgi (sonucun açıklaması) gösterilir.
 
 **Gerçek internette (Türkçe arayüz, 1440 px ve 390 px):** Turing machine, Yapay zekâ, Mercury (planet), Linux kernel sayfalarında ilk paragraf ve küçük resim geldi; Stack Overflow, Wikidata, Hacker News ve Crossref sonuçlarında istek yapılmadan kendi bilgileri göründü. Türkçe "Merkür" anlam ayrımı sayfası boş özet döndürdü → sessizce sonucun açıklaması gösterildi. Telefonda sonucun içinde açıldı, yana taşma yok.
+
+### Sesli arama ve sesli okuma (Aşama 7)
+
+İkisi de tarayıcının kendi ses özelliklerini kullanır: kütüphane, anahtar veya bizim bir sunucumuz yok. Tarayıcı desteklemiyorsa düğmeler hiç görünmez.
+
+- **Sesli arama (🎤, `js/voice.js`):** `SpeechRecognition` (Chrome'da `webkitSpeechRecognition`). Dil arayüzü izler: Türkçe arayüzde `tr-TR`, İngilizcede `en-US`. `interimResults` açık: konuşurken kelimeler kutuya yazılır; sonuç kesinleşince arama kendiliğinden başlar. Tekrar basınca, Esc ile veya 8 saniye ses gelmezse durur. Hata kodları (`not-allowed`, `no-speech`, `network`, `audio-capture` …) iki dilde sade mesaja çevrilir. **Gizlilik:** ses tanımayı tarayıcı yapar; Chrome sesi tanıma için Google'a gönderir. Sayfa bunu ilk kullanımda bir kez söyler, düğmenin ipucunda her zaman yazar.
+- **Sesli okuma (🔊, `js/speak.js`):** `speechSynthesis`. Sonucun başlığı ve açıklaması okunur; HTML ve "…" kalıntıları temizlenir, en çok ~600 karakter. Ses dili **metne** göre seçilir (Wikipedia (TR) veya Türkçe harf → `tr-TR`, yoksa `en-US`); cihazda o dilde ses yoksa varsayılan ses kullanılır. Aynı anda tek okuma; yeni arama, sekme değişimi ve ana sayfa okumayı durdurur. Okuma cihazın içinde olur, hiçbir yere gönderilmez.
+- Saf kısımlar (dil eşleşmesi, hata mesajı, metin temizliği, dil seçimi, uzunluk sınırı) birim testlerinde; düğmelerin davranışı sahte ses tanıma / sahte ses ile `tests/e2e/sesli-arama.py` ve `sesli-okuma.py` testlerinde denenir. Gerçek mikrofon ve hoparlör otomatik denenemez: elle kontrol listesinde 29. ve 30. bölümler.
 
 ### Telefona yüklenebilir uygulama, PWA (Aşama 2f)
 **PWA (Progressive Web App)**, bir web sitesinin telefona uygulama gibi yüklenebilmesidir: ana ekranda simgesi olur, tarayıcı çubuğu olmadan tam ekran açılır. Üç parçası var:

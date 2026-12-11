@@ -247,7 +247,7 @@ Her aşama ancak bunlar yapıldıktan sonra kapanır:
 - ⬜ Sunucu tarafı (ör. Cloudflare Worker) ve yapay zekâ özellikleri
 - Kural: API anahtarı koda yazılmayacak; kullanım sınırı konacak
 
-## Aşama 7: Ses ⏳
+## Aşama 7: Ses ✅
 
 ### 7a: Sesli arama ✅
 - ✅ Arama kutusunda 🎤 düğmesi (44 piksel, iki dilde ad, dinlerken `aria-pressed`). Ses tanımayı tarayıcı yapar (`SpeechRecognition` / `webkitSpeechRecognition`); destek yoksa (ör. Firefox) düğme hiç çıkmaz
@@ -259,7 +259,14 @@ Her aşama ancak bunlar yapıldıktan sonra kapanır:
 - ✅ Çok dar telefonlarda (< 360 piksel) sonuç sayfasındaki yuvarlak arama simgesi gizlenir (klavyenin Ara tuşu arar), yazı alanı daralmasın diye
 - ✅ Saf kısımlar `js/voice.js`; 5 yeni birim testi (294), `tests/e2e/sesli-arama.py` (35 kontrol, sahte ses tanıma), dokunma testi 365/365, düzen testi 26 durum 1092/1092
 
-- ⬜ 7b: Sonuçları sesli okuma
+### 7b: Sesli okuma ✅
+- ✅ Her sonucun altında, "Önizle"nin yanında küçük 🔊 **Oku** düğmesi (telefonda 46 piksellik dokunma alanı; geniş ekranda da görünür). Başlığı ve açıklamayı tarayıcının sesiyle okur (`speechSynthesis`); okurken ■ **Durdur**. Destek yoksa düğme hiç çıkmaz
+- ✅ Aynı anda tek okuma: başka bir kartın "Oku"su öncekini durdurur; yeni arama, Görseller / Videolar sekmesi, ana sayfa ve sayfadan çıkış da durdurur
+- ✅ Ses dili metne göre: Wikipedia (TR) veya Türkçe harf (çğıöşü) → tr-TR, yoksa en-US. O dilde ses yoksa varsayılan ses (hata yok)
+- ✅ HTML ve "…" kalıntıları temizlenir, en çok ~600 karakter (cümle sonunda veya boşlukta kesilir); uzun metin 200 karakterlik parçalarla okunur (bazı tarayıcılar uzun tek parçada susuyor)
+- ✅ Telefonda ilk dokunuşun kaybolmaması için düğme dokunuşta odak almaz (odak kartın bilgi satırını açıp düğmeyi kaydırıyordu); klavyeyle yine ulaşılır
+- ✅ Sistem Günlüğü: "Sesli okuma başladı (tr-TR): “…” / bitti / durduruldu"
+- ✅ Saf kısımlar `js/speak.js`; 7 yeni birim testi (301), `tests/e2e/sesli-okuma.py` (18 kontrol, sahte ses), dokunma testi 395/395, düzen testi 27 durum 1134/1134
 
 ---
 
