@@ -2,7 +2,7 @@
 
 Hedef: Google kadar sade ama arka planda olanları açıkça gösteren, modern ve kullanıcı dostu bir arama motoru.
 
-Durum işaretleri: ✅ tamamlandı · ⏳ sıradaki · ⬜ planlandı
+Durum işaretleri: ✅ tamamlandı · ⏳ sıradaki · ⬜ planlandı · ⏭ atlandı
 
 > Çalışmalar bir geliştirme dalında yapılır; canlı site (GitHub Pages) yalnızca `main` dalından yayınlanır. Bir aşama elle kontrol edilip onaylanmadan `main`'e birleştirilmez. Aşama 1, `v1.0` sürümü olarak `main`'e birleştirildi.
 
@@ -243,13 +243,23 @@ Her aşama ancak bunlar yapıldıktan sonra kapanır:
 
 **5a, 5b ve 5c, v1.6 olarak yayınlandı; Aşama 5 kapandı:** `main` dalına fast-forward ile birleştirildi, `v1.6` sürüm etiketi verildi ("SearchLens v1.6: görseller ve videolar"). `main` üzerinde `tests/hepsini-calistir.py`: 15/15 test dosyası geçti (289 birim testi, dokunma testi 330 kontrol, düzen testi 1008 ekran, uçtan uca 333 kontrol). Service worker sürümü: `2026-12-11-v1.6` (v1.5'teki telefonlarda "Yeni sürüm hazır" çıkar). Elle kontrol açık madde olarak kaldı.
 
-## Aşama 6: Sunucu ve yapay zekâ ⬜
+## Aşama 6: Sunucu ve yapay zekâ ⏭ Atlandı (ücretli servis ve hesap gerektirdiği için; isteğe bağlı, ileride yapılabilir)
 - ⬜ Sunucu tarafı (ör. Cloudflare Worker) ve yapay zekâ özellikleri
 - Kural: API anahtarı koda yazılmayacak; kullanım sınırı konacak
 
-## Aşama 7: Ses ⬜
-- ⬜ Sonuçları sesli okuma
-- ⬜ Mikrofonla sesli arama
+## Aşama 7: Ses ⏳
+
+### 7a: Sesli arama ✅
+- ✅ Arama kutusunda 🎤 düğmesi (44 piksel, iki dilde ad, dinlerken `aria-pressed`). Ses tanımayı tarayıcı yapar (`SpeechRecognition` / `webkitSpeechRecognition`); destek yoksa (ör. Firefox) düğme hiç çıkmaz
+- ✅ Dil arayüzü izler: TR → tr-TR, EN → en-US. Konuşurken kelimeler kutuya yazılır; cümle kesinleşince arama kendiliğinden başlar
+- ✅ Dinlerken kutunun altında "Dinleniyor…" (canlı bölge, yalnız renk değil). Tekrar basınca, Esc ile veya 8 saniye ses gelmezse durur; yeni arama ve ana sayfa da durdurur
+- ✅ Sade hata mesajları iki dilde: "Mikrofon izni verilmedi", "Ses duyulmadı", "Ses tanıma için internet gerekli", "Mikrofon bulunamadı" ve genel bir mesaj; sayfa donmaz
+- ✅ İlk kullanımda bir kez: "Ses tanımayı tarayıcın yapar; Chrome'da ses Google'a gönderilir." (düğmenin ipucunda her zaman)
+- ✅ Sistem Günlüğü: "Sesli arama başladı / bitti: “…” / hatası: …"
+- ✅ Çok dar telefonlarda (< 360 piksel) sonuç sayfasındaki yuvarlak arama simgesi gizlenir (klavyenin Ara tuşu arar), yazı alanı daralmasın diye
+- ✅ Saf kısımlar `js/voice.js`; 5 yeni birim testi (294), `tests/e2e/sesli-arama.py` (35 kontrol, sahte ses tanıma), dokunma testi 365/365, düzen testi 26 durum 1092/1092
+
+- ⬜ 7b: Sonuçları sesli okuma
 
 ---
 

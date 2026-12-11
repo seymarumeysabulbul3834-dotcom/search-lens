@@ -61,6 +61,8 @@ STATES = {
     'compare':  'mode=results&cmp=1&drawer=1&tab=history',
     'images':   'mode=results&images=1',
     'videos':   'mode=results&videos=1',
+    'listen':   'mode=results&voice=listen',      # Phase 7a: 🎤 listening (with the one-time note and a long text in the box)
+    'voiceerr': 'mode=home&voice=network',        # Phase 7a: a voice search error message on the home page
 }
 
 # Runs in every frame before the page's own scripts: sample answers + the measurement
@@ -69,6 +71,10 @@ SCRIPT = r"""
   if (window.top === window) return;                     // the frame holder itself
   const P = new URLSearchParams(location.hash.slice(1));
   const q = 'Turing machine';
+  if (P.get('voice')) {          // Phase 7a: speech recognition without a microphone
+    window.__recs = [];
+    window.SpeechRecognition = window.webkitSpeechRecognition = class { constructor() { __recs.push(this); } start() {} stop() {} abort() {} };
+  }
   const PIC = (i) => "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='" + (180 + i * 20) + "'%3E%3Crect width='320' height='" + (180 + i * 20) + "' fill='%23a9a29a'/%3E%3C/svg%3E";   // Phase 5a: pictures that load offline
   const LONG = 'https://example.com/really/long/path/that/does/not/break/easily/one-very-long-identifier-without-any-spaces-1234567890';
   const T = [q, q + ' (disambiguation)', 'History of ' + q, 'Universal ' + q,
@@ -245,6 +251,10 @@ SCRIPT = r"""
         return { authMax: Math.max(0, ...auth.map((a) => a.lines)), authCut: auth.some((a) => a.cut), authTitle: auth.every((a) => a.full), cards: cards.length, durs: g.querySelectorAll('.vid-dur').length, videoTags: document.querySelectorAll('video').length, cols: getComputedStyle(g).gridTemplateColumns.split(' ').length, broken: g.querySelectorAll('.img-broken').length,
           fits: gr.left >= mr.left - 1 && gr.right <= mr.right + 1 && cards.every((c) => { const r = c.getBoundingClientRect(); return r.left >= gr.left - 1 && r.right <= gr.right + 1 && c.scrollWidth <= c.clientWidth + 1; }),
           tabH: Math.min(...[...document.querySelectorAll('#kindTabs .kind-tab')].map((b) => b.getBoundingClientRect().height)) }; })(),
+      // Phase 7a: the 🎤 button and the message under the search box
+      voice: (() => { const b = $('#micBtn'), s = $('#voiceStatus'); if (!b) return null; const br = b.getBoundingClientRect(), sr = s.getBoundingClientRect(), q = $('#q').getBoundingClientRect();
+        return { btn: !b.hidden && br.width > 0, w: Math.round(br.width), h: Math.round(br.height), inBox: br.right <= $('#searchForm').getBoundingClientRect().right + 1, pressed: b.getAttribute('aria-pressed'), shown: !s.hidden, msg: $('#voiceMsg').textContent,
+          note: !$('#voiceNote').hidden, fits: sr.left >= -1 && sr.right <= W + 1 && s.scrollWidth <= s.clientWidth + 1, qW: Math.round(q.width) }; })(),
       // Phase 4c: the "CSV indir" buttons: shown, inside the drawer, 44 px tall on phones
       csv: ['#measureCsv', '#cmpCsv'].map((id) => { const e = $(id), b = $('#drawerBody'); if (!e || !e.offsetParent || !b) return null;
         const r = e.getBoundingClientRect(), br = b.getBoundingClientRect();
@@ -280,6 +290,15 @@ SCRIPT = r"""
           if (lazy) lazy.loading = 'eager';          // below the fold of a small frame a lazy picture is never asked for
           if ((document.querySelectorAll(gridId + ' .img-card').length && $(gridId + ' .img-broken')) || ++n > 80) { clearInterval(iv); setTimeout(report, 300); }
         }, 100);
+        return;
+      }
+      if (P.get('voice')) {          // Phase 7a: 🎤 on, then a long interim text or an error
+        localStorage.removeItem('searchlens.voiceNote');
+        $('#micBtn').click();
+        const r = __recs[__recs.length - 1];
+        if (P.get('voice') === 'listen') r.onresult({ results: [Object.assign([{ transcript: 'Supercalifragilisticexpialidocious Turing machine halting problem' }], { isFinal: false })] });
+        else { r.onerror({ error: P.get('voice') }); r.onend(); }
+        setTimeout(report, 400);
         return;
       }
       if (P.get('pick')) {           // choose the first meaning, wait for the narrowed search
@@ -353,6 +372,12 @@ def problems(r):
     if r['k'] in ('drawer', 'overview', 'timeline', 'judge', 'measure', 'compare') and not (dr.get('open') and dr.get('fits')): out.append(f'drawer does not fit: {dr}')
     if r['k'] == 'pin' and r['w'] > 1080 and not (dr.get('pinned') and dr['left'] >= 0 and dr['right'] <= r['w']): out.append(f'pinned panel off screen: {dr}')
     if r['k'] == 'notices' and r['notices'] != [True, True]: out.append(f"notices not shown: {r['notices']}")
+    if r['k'] in ('listen', 'voiceerr'):
+        v = r.get('voice') or {}
+        want = {'listen': {'tr': 'Dinleniyor…', 'en': 'Listening…'}, 'voiceerr': {'tr': 'Ses tanıma için internet gerekli', 'en': 'Speech recognition needs an internet connection'}}[r['k']][r['lang']]
+        ok = v.get('btn') and v.get('inBox') and v.get('w', 0) >= 44 and v.get('h', 0) >= 44 and v.get('shown') and v.get('fits') and v.get('msg') == want and v.get('qW', 0) >= 60
+        ok = ok and (v.get('pressed') == 'true' and v.get('note') if r['k'] == 'listen' else v.get('pressed') == 'false')
+        if not ok: out.append(f'voice: {v} (want 🎤 44 px inside the box, "{want}", the message on screen, the box ≥ 60 px)')
     out += ['low contrast ' + b for b in r['contrast']['bad']]
     return out
 

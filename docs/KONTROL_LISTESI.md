@@ -15,12 +15,12 @@ Nasıl kullanılır:
 
 | # | Adım | Beklenen |
 |---|---|---|
-| [ ] 0.1 | `tests/index.html` dosyasına çift tıkla | Üstte yeşil bir kutu: "Tüm testler geçti (289/289)" |
+| [ ] 0.1 | `tests/index.html` dosyasına çift tıkla | Üstte yeşil bir kutu: "Tüm testler geçti (294/294)" |
 | [ ] 0.2 | Kırmızı test var mı bak | Hiç kırmızı (✗) satır yok |
-| [ ] 0.3 | Terminalde `python tests/dokunma-testi.py` çalıştır (Python 3 ve Google Chrome gerekir) | Son satır "330/330 checks passed". Telefon gibi dokunarak ⋯, "Perde arkası", "Filtrele", "Diğer ▾", puan, 👍 / 👎 ve "Bunu mu kastettin?" satırını (bir anlam, ana sayfa kartı, geri / ileri, ✕, anlamlı paylaşılan link), "Önizle" düğmesini ve "Tümü · Görseller · Videolar" sekmelerini dener; her birinin açıldığını, en az 44×44 piksel olduğunu (veya 44 piksellik dokunma alanı olduğunu) ve üstünü başka bir katmanın örtmediğini kontrol eder |
-| [ ] 0.4 | Terminalde `python tests/duzen-testi.py` çalıştır (Python 3 ve Google Chrome gerekir, internet gerekmez; yaklaşık 8 dakika) | Son satır "1008/1008 screens passed". Sayfayı 320–1920 piksel arası 21 genişlikte, Türkçe + koyu ve İngilizce + açık temada, 24 durumda (ana sayfa, sonuçlar, puan açıklaması, BM25, çekmece sekmeleri, işaretli Değerlendirme sekmesi, sabit paneller, menüler, ayarlar, hata veren kaynak, bildirimler, "Bunu mu kastettin?" satırı, ana sayfa kartıyla seçili anlam, Kaynaklar'daki ek istek, önizleme paneli / sonucun içindeki önizleme, bütün satırları açık ölçüm tablosu, uzun adlı iki aramanın açık karşılaştırması, uzun başlıklı ve kırık resimli Görseller ve Videolar sekmeleri) açar; yana taşma, üst üste binme ve yazı kontrastını (en az 4,5:1) kontrol eder |
-| [ ] 0.5 | Terminalde `python tests/e2e/onizleme.py` gibi bir uçtan uca testi çalıştır (Python 3 ve Google Chrome gerekir, internet gerekmez) | Son satır "26/26 checks passed". `tests/e2e/` içinde 12 dosya var (link ve tekrar dene, geldikçe gösterme ve önbellek, BM25, sekmeler ve özet satırı, 👍 / 👎, PWA, önizleme, ölçüm, karşılaştırma, CSV indirme, görseller, videolar); her biri sayfayı kullanıcı gibi kullanır, toplam 333 kontrol |
-| [ ] 0.6 | Terminalde `python tests/hepsini-calistir.py` çalıştır (yaklaşık 15 dakika; `--hizli` ile düzen testi atlanır, yaklaşık 3 dakika) | Birim, dokunma, düzen ve bütün uçtan uca testler sırayla çalışır; en sonda tek özet tablo ve "15/15 test dosyası geçti" |
+| [ ] 0.3 | Terminalde `python tests/dokunma-testi.py` çalıştır (Python 3 ve Google Chrome gerekir) | Son satır "365/365 checks passed". Telefon gibi dokunarak ⋯, "Perde arkası", "Filtrele", "Diğer ▾", puan, 👍 / 👎 ve "Bunu mu kastettin?" satırını (bir anlam, ana sayfa kartı, geri / ileri, ✕, anlamlı paylaşılan link), "Önizle" düğmesini, "Tümü · Görseller · Videolar" sekmelerini ve 🎤 düğmesini dener; her birinin açıldığını, en az 44×44 piksel olduğunu (veya 44 piksellik dokunma alanı olduğunu) ve üstünü başka bir katmanın örtmediğini kontrol eder |
+| [ ] 0.4 | Terminalde `python tests/duzen-testi.py` çalıştır (Python 3 ve Google Chrome gerekir, internet gerekmez; yaklaşık 8 dakika) | Son satır "1092/1092 screens passed". Sayfayı 320–1920 piksel arası 21 genişlikte, Türkçe + koyu ve İngilizce + açık temada, 26 durumda (ana sayfa, sonuçlar, puan açıklaması, BM25, çekmece sekmeleri, işaretli Değerlendirme sekmesi, sabit paneller, menüler, ayarlar, hata veren kaynak, bildirimler, "Bunu mu kastettin?" satırı, ana sayfa kartıyla seçili anlam, Kaynaklar'daki ek istek, önizleme paneli / sonucun içindeki önizleme, bütün satırları açık ölçüm tablosu, uzun adlı iki aramanın açık karşılaştırması, uzun başlıklı ve kırık resimli Görseller ve Videolar sekmeleri, 🎤 dinlerken ve sesli arama hata mesajı) açar; yana taşma, üst üste binme ve yazı kontrastını (en az 4,5:1) kontrol eder |
+| [ ] 0.5 | Terminalde `python tests/e2e/onizleme.py` gibi bir uçtan uca testi çalıştır (Python 3 ve Google Chrome gerekir, internet gerekmez) | Son satır "26/26 checks passed". `tests/e2e/` içinde 13 dosya var (link ve tekrar dene, geldikçe gösterme ve önbellek, BM25, sekmeler ve özet satırı, 👍 / 👎, PWA, önizleme, ölçüm, karşılaştırma, CSV indirme, görseller, videolar, sesli arama); her biri sayfayı kullanıcı gibi kullanır, toplam 368 kontrol |
+| [ ] 0.6 | Terminalde `python tests/hepsini-calistir.py` çalıştır (yaklaşık 15 dakika; `--hizli` ile düzen testi atlanır, yaklaşık 3 dakika) | Birim, dokunma, düzen ve bütün uçtan uca testler sırayla çalışır; en sonda tek özet tablo ve "16/16 test dosyası geçti" |
 
 Kırmızı satır varsa: o satırın adı hangi davranışın değiştiğini söyler. Bilerek yapılmış bir değişiklik mi, yoksa yanlışlıkla bozulan bir şey mi, karar ver.
 
@@ -439,6 +439,25 @@ Telefonda (gerçek telefon veya 320–430 piksel), internet açık. Videolar sek
 | [ ] 28.10 | Dili İngilizce yap | "All · Images · Videos", "… videos · …", "No videos found for this search." |
 | [ ] 28.11 | Telefonu yan çevir, tablette ve bilgisayarda aç | Yana kaydırma yok; tablette 3, bilgisayarda 4 sütun; süre rozeti ve ▶ resmin üstünde okunaklı |
 | [ ] 28.12 | `Turing machine` → Videolar; "Golly Langton's Ant" kartının yazarına bak | "… PantheraLeo1359531 😺" (emoji kalır), sonda "( talk )" yok; yazar en fazla 2 satır |
+
+## 29. Sesli arama, Aşama 7a
+
+Gerçek bir mikrofon gerekir; otomatik testler sahte bir ses tanıma kullanır. Ses tanımayı tarayıcı yapar: Chrome'da ses Google'a gönderilir, bu yüzden internet gerekir. Site `https://` (GitHub Pages) üzerinden açılmalıdır; dosya olarak (`file://`) açınca tarayıcı mikrofon izni vermeyebilir.
+
+| # | Adım | Beklenen |
+|---|---|---|
+| [ ] 29.1 | **Masaüstü Chrome**'da siteyi aç | Arama kutusunda ✕ ile büyüteç arasında 🎤 düğmesi. Üzerine gelince "Ses tanımayı tarayıcın yapar; Chrome'da ses Google'a gönderilir." |
+| [ ] 29.2 | 🎤'a bas | Tarayıcı **mikrofon izni** sorar. İzin ver. Düğme vurgulanır, kutunun altında "Dinleniyor…" ve ilk seferde gizlilik notu |
+| [ ] 29.3 | "yapay zeka" de | Konuşurken kelimeler kutuya yazılır; cümle bitince arama kendiliğinden başlar, adres `?q=yapay+zeka` olur |
+| [ ] 29.4 | Perde arkası → Sistem Günlüğü | "Sesli arama başladı (tr-TR)" ve "Sesli arama bitti: “yapay zeka”" satırları |
+| [ ] 29.5 | 🎤'a bas, bir şey deme, 8 saniye bekle | Dinleme kendiliğinden durur, "Ses duyulmadı" yazar; birkaç saniye sonra mesaj kaybolur (✕ ile de kapanır) |
+| [ ] 29.6 | 🎤'a bas, sonra tekrar bas; bir daha başlat ve **Esc**'e bas | İkisinde de dinleme durur, arama başlamaz, kutudaki yazı silinmez. İkinci seferde gizlilik notu çıkmaz |
+| [ ] 29.7 | Adres çubuğundaki kilit → Mikrofon: **Engelle**; sayfayı yenile, 🎤'a bas | "Mikrofon izni verilmedi" (sayfa donmaz, normal arama çalışır). Sonra izni geri aç |
+| [ ] 29.8 | Mikrofonu çıkar (veya Windows ayarlarından kapat), 🎤'a bas | "Mikrofon bulunamadı" |
+| [ ] 29.9 | İnterneti kes, 🎤'a bas | "Ses tanıma için internet gerekli" (veya çevrimdışı bildirimi) |
+| [ ] 29.10 | Dili İngilizce yap, 🎤'a bas, "quantum computer" de | "Listening…"; İngilizce tanınır ve aranır; hatalar İngilizce ("Microphone permission was not given" …) |
+| [ ] 29.11 | **iPhone**'da Safari ile aç (iOS 14.5 ve sonrası) | 🎤 görünür. İlk basışta Safari mikrofon ve **konuşma tanıma** izni ister; izin verince 29.3'teki gibi çalışır. Telefonda düğme parmakla rahat basılır, kutu yana taşmaz |
+| [ ] 29.12 | Firefox'ta aç (ses tanıma desteği yok) | 🎤 düğmesi **hiç görünmez**; arama kutusu eskisi gibi |
 
 ## Sonraki aşamalarda eklenecek maddeler
 

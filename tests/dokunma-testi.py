@@ -244,6 +244,19 @@ def check(name, cond, detail=''):
     print(('  OK   ' if cond else '  FAIL ') + name + ('' if cond else '  → ' + detail))
 
 
+# Phase 7a: speech recognition without a microphone (Chrome's own one would ask for one)
+FAKE_SPEECH = r"""
+(() => {
+  class FakeRec {
+    start() {}
+    stop() { setTimeout(() => this.onend && this.onend(), 10); }
+    abort() { setTimeout(() => { this.onerror && this.onerror({ error: 'aborted' }); this.onend && this.onend(); }, 10); }
+  }
+  window.SpeechRecognition = FakeRec; window.webkitSpeechRecognition = FakeRec;
+})();
+"""
+
+
 def probe_and_tap(c, label, sel, opened_js, min_size=44, area44=False):
     p = c.js(PROBE + f'({json.dumps(sel)})')
     if not p:
@@ -293,6 +306,13 @@ def run_case(c, w, lang, theme):
             break
         time.sleep(0.2)
     check('Search finished, results on screen', c.js("document.querySelectorAll('#results .score').length > 0"), 'no results')
+
+    # Phase 7a: 🎤 in the search box (a fake SpeechRecognition, no microphone): a tap starts listening, a second tap stops
+    probe_and_tap(c, '🎤 voice search', '#micBtn', "document.getElementById('micBtn').getAttribute('aria-pressed') === 'true' && !document.getElementById('voiceStatus').hidden")
+    check('🎤: the box has room to type (input ≥ 60 px), no sideways scroll', c.js("document.getElementById('q').getBoundingClientRect().width >= 60 && document.documentElement.scrollWidth <= document.documentElement.clientWidth"),
+          str(c.js("document.getElementById('q').getBoundingClientRect().width")))
+    probe_and_tap(c, '🎤 second tap', '#micBtn', "document.getElementById('micBtn').getAttribute('aria-pressed') === 'false'")
+    time.sleep(0.1)
 
     # Phase 5a: "All · Images" with a finger: Images shows the grid, All brings the results back
     probe_and_tap(c, 'Images tab', '#k-images', "document.getElementById('k-images').getAttribute('aria-selected') === 'true' && !document.getElementById('imagesView').hidden")
@@ -391,6 +411,7 @@ def main():
     try:
         c.call('Page.enable')
         c.call('Page.addScriptToEvaluateOnNewDocument', source=MOCK)
+        c.call('Page.addScriptToEvaluateOnNewDocument', source=FAKE_SPEECH)
         for w, lang, theme in [(320, 'tr', 'light'), (360, 'tr', 'light'), (360, 'en', 'dark'), (390, 'en', 'dark'), (390, 'tr', 'dark')]:
             run_case(c, w, lang, theme)
     finally:

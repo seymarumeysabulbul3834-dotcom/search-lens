@@ -1319,3 +1319,45 @@ body.kind-videos #results, body.kind-videos #preview { display: none !important;
   position: absolute; right: 6px; bottom: 6px; padding: 1px 6px; border-radius: 4px;
   background: rgba(20, 18, 16, 0.78); color: #FFFFFF; font-family: var(--mono); font-size: 0.72rem; line-height: 1.5;
 }
+
+/* ---------- Phase 7a: voice search ---------- */
+.search-box { position: relative; }
+.mic-btn[aria-pressed="true"] { color: var(--plum); background: var(--surface-2); box-shadow: 0 0 0 2px var(--plum) inset; }
+.mic-btn[aria-pressed="true"] .icon { animation: mic-pulse 1.4s ease-in-out infinite; }
+@keyframes mic-pulse { 50% { transform: scale(0.86); } }
+.voice-status {
+  position: absolute; left: 12px; top: calc(100% + 6px); z-index: 40;
+  max-width: min(520px, calc(100% - 24px)); display: flex; align-items: center; gap: 8px;
+  padding: 4px 4px 4px 12px; background: var(--surface); color: var(--text);
+  border: 1px solid var(--border); border-radius: 14px; box-shadow: var(--shadow-2);
+  font-size: 0.88rem; line-height: 1.35; text-align: left;
+}
+.voice-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--plum); flex: none; }
+.voice-status.is-error { border-color: var(--bad); }
+.voice-status.is-error .voice-dot { background: var(--bad); border-radius: 2px; transform: rotate(45deg); }
+.voice-status.is-listening .voice-dot { animation: mic-pulse 1.4s ease-in-out infinite; }
+.voice-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.voice-msg { font-weight: 600; }
+.voice-status.is-error .voice-msg { color: var(--bad); }
+.voice-note { color: var(--text-2); font-size: 0.82rem; }
+.voice-close { flex: none; display: inline-grid; place-items: center; width: 36px; height: 36px; border: 0; border-radius: 50%; background: transparent; color: var(--text-2); }
+.voice-close:hover { background: var(--surface-2); color: var(--plum); }
+.voice-close .icon { width: 16px; height: 16px; }
+@media (max-width: 720px) {
+  .voice-close { width: 44px; height: 44px; }
+  /* Narrow results page: room for the 🎤 button (the magnifier and the divider are only decoration) */
+  .is-results .search-box.has-mic .search-glyph,
+  .is-results .search-box.has-mic .divider { display: none; }
+  .is-results .search-box.has-mic { padding-left: 10px; gap: 0; }
+  /* The message hangs from the whole (sticky) header, so it is as wide as the screen allows */
+  .is-results .search-box { position: static; }
+  .is-results .voice-status { left: 12px; top: calc(100% - 4px); max-width: calc(100% - 24px); }
+}
+@media (max-width: 359px) {
+  /* Very narrow phones: the keyboard's own Search / Enter key searches, so the
+     results page drops the round search icon to keep the box wide enough to type in */
+  .is-results .search-box.has-mic .submit-icon { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mic-btn[aria-pressed="true"] .icon, .voice-status.is-listening .voice-dot { animation: none; }
+}

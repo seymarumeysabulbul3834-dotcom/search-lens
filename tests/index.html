@@ -82,6 +82,7 @@
   <script src="../js/csv.js"></script>
   <script src="../js/images.js"></script>
   <script src="../js/videos.js"></script>
+  <script src="../js/voice.js"></script>
 
   <script>
   (function () {
@@ -2469,6 +2470,48 @@
       const svs = "NASA's Scientific Visualization Studio - USRA/Ernie Wright, ADNET Systems, Inc./Laurence Schuler, ADNET Systems, Inc./Ian Jones";
       eq(window.Images.authorText(svs), svs);
       eq(window.Images.authorText('x'.repeat(400)).length, 300, 'en fazla 300 karakter');
+    });
+
+    // ---------------- 33. Sesli arama (voice.js, 7a) ----------------
+    group('33. Sesli arama (voice.js, 7a)',
+      'Tarayıcının ses tanıması kullanılır. Dil arayüzü izler (TR → tr-TR, EN → en-US); hata kodları iki dilde sade mesajlara çevrilir; destek yoksa 🎤 düğmesi hiç çıkmaz.');
+    const V = window.Voice;
+    test('Dil eşleşmesi: tr → tr-TR, en → en-US, bilinmeyen → en-US', () => {
+      eq(V.langFor('tr'), 'tr-TR'); eq(V.langFor('en'), 'en-US');
+      eq(V.langFor('TR'), 'tr-TR'); eq(V.langFor('tr-TR'), 'tr-TR');
+      eq(V.langFor(''), 'en-US'); eq(V.langFor(undefined), 'en-US'); eq(V.langFor('de'), 'en-US');
+    });
+    test('Hata kodu → metin anahtarı', () => {
+      eq(V.errorKey('not-allowed'), 'voice.err.denied');
+      eq(V.errorKey('service-not-allowed'), 'voice.err.denied');
+      eq(V.errorKey('no-speech'), 'voice.err.noSpeech');
+      eq(V.errorKey('network'), 'voice.err.network');
+      eq(V.errorKey('audio-capture'), 'voice.err.noMic');
+      eq(V.errorKey('language-not-supported'), 'voice.err.other');
+      eq(V.errorKey(''), 'voice.err.other'); eq(V.errorKey(undefined), 'voice.err.other');
+    });
+    test('Hata metinleri iki dilde', () => {
+      eq(I.translate('tr', 'voice.err.denied'), 'Mikrofon izni verilmedi');
+      eq(I.translate('tr', 'voice.err.noSpeech'), 'Ses duyulmadı');
+      eq(I.translate('tr', 'voice.err.network'), 'Ses tanıma için internet gerekli');
+      eq(I.translate('tr', 'voice.err.noMic'), 'Mikrofon bulunamadı');
+      ['voice.start', 'voice.listening', 'voice.note', 'voice.err.denied', 'voice.err.noSpeech', 'voice.err.network', 'voice.err.noMic', 'voice.err.other', 'log.voiceStart', 'log.voiceEnd', 'log.voiceError']
+        .forEach((k) => { ok(TR[k] && EN[k] && TR[k] !== EN[k], k + ' iki dilde ve farklı'); });
+    });
+    test('Destek yoksa false; SpeechRecognition veya webkitSpeechRecognition varsa true', () => {
+      eq(V.isSupported({}), false); eq(V.isSupported(null), false); eq(V.isSupported(undefined), false);
+      eq(V.isSupported({ SpeechRecognition: 'x' }), false, 'fonksiyon değilse yok sayılır');
+      eq(V.isSupported({ SpeechRecognition: function () {} }), true);
+      eq(V.isSupported({ webkitSpeechRecognition: function () {} }), true);
+      eq(V.listen({ win: {} }), null, 'destek yoksa dinleme başlamaz');
+    });
+    test('Ara ve kesin sonuçlar birleştirilir', () => {
+      const R = (txt, fin) => Object.assign([{ transcript: txt }], { isFinal: fin });
+      eq(V.transcriptOf([R('yapay ', false)]), { text: 'yapay', final: false });
+      eq(V.transcriptOf([R('yapay ', true), R(' zeka', false)]), { text: 'yapay zeka', final: false });
+      eq(V.transcriptOf([R('yapay zeka', true)]), { text: 'yapay zeka', final: true });
+      eq(V.transcriptOf(null), { text: '', final: false });
+      eq(V.SILENCE_MS, 8000, '8 sn sessizlikte durur');
     });
 
     // ---------------- Çalıştır ve göster ----------------

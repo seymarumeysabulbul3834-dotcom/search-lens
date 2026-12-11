@@ -386,6 +386,7 @@
     state.senses = [];
     const searchId = ++state.searchId;
     stopMeasure();               // Phase 4a: a new search ends a measurement of the old one
+    voiceStop(); voiceHide();     // Phase 7a: a new search ends listening and clears its message
     closePanel();                 // Phase 3c: previews belong to the previous search
     state.inlineOpen = new Set();
     state.pvLog = [];
@@ -2122,6 +2123,7 @@
     if (!(opts && opts.fromUrl)) window.Share.push('');   // Phase 2c: address without ?q= (and without tab)
     setKind('all', { fromUrl: true });   // Phase 5a
     clearMedia();
+    voiceStop(); voiceHide();   // Phase 7a
     drawer.close();
     window.Menu.closeAll();
     setMode('home');
@@ -2135,6 +2137,78 @@
   $('#searchForm').addEventListener('submit', (e) => { e.preventDefault(); search($('#q').value); });
   $('#q').addEventListener('input', syncClear);
   $('#clearQ').addEventListener('click', () => { $('#q').value = ''; syncClear(); $('#q').focus(); });
+
+  // ---------- Phase 7a: voice search ----------
+  // js/voice.js talks to the browser's speech recognition; here only the button,
+  // the small status bubble under the search box and the log lines.
+  const VOICE = { session: null, hideTimer: 0, msgTimer: 0, key: '', code: '' };
+  const NOTE_KEY = 'searchlens.voiceNote';
+  const micBtn = $('#micBtn');
+  function voiceShow(key, opts) {
+    const o = opts || {};
+    const box = $('#voiceStatus');
+    clearTimeout(VOICE.hideTimer); clearTimeout(VOICE.msgTimer);
+    VOICE.key = key;
+    box.classList.toggle('is-error', !!o.error);
+    box.classList.toggle('is-listening', !o.error);
+    $('#voiceNote').hidden = !o.note;
+    const wasHidden = box.hidden;
+    box.hidden = false;
+    // A live region that has just appeared may not be read out: write the text a moment later
+    const write = () => { $('#voiceMsg').textContent = t(key); };
+    if (wasHidden) { $('#voiceMsg').textContent = ''; VOICE.msgTimer = setTimeout(write, 60); } else write();
+    if (o.error) VOICE.hideTimer = setTimeout(voiceHide, 8000);
+  }
+  function voiceHide() {
+    clearTimeout(VOICE.hideTimer); clearTimeout(VOICE.msgTimer);
+    VOICE.key = '';
+    $('#voiceStatus').hidden = true;
+    $('#voiceMsg').textContent = '';
+  }
+  function voiceStop() { if (VOICE.session) VOICE.session.stop(); }
+  function voiceStart() {
+    voiceHide();
+    const lang = window.Voice.langFor(T.getLang());
+    let firstNote = false;
+    try { firstNote = !localStorage.getItem(NOTE_KEY); localStorage.setItem(NOTE_KEY, '1'); } catch (e) { firstNote = false; }
+    VOICE.session = window.Voice.listen({
+      win: window,
+      lang,
+      onState(on) {
+        micBtn.setAttribute('aria-pressed', String(on));
+        micBtn.classList.toggle('is-listening', on);
+        if (on) { voiceShow('voice.listening', { note: firstNote }); log(t('log.voiceStart', { lang }), 'req'); }
+      },
+      onInterim(text) { $('#q').value = text; syncClear(); },
+      onFinal(text) {
+        $('#q').value = text; syncClear();
+        voiceHide();
+        search(text);
+      },
+      onError(code) {
+        log(t('log.voiceError', { msg: t(window.Voice.errorKey(code)), code }), 'err');
+        voiceShow(window.Voice.errorKey(code), { error: true });
+      },
+      onEnd(text, searched) {
+        VOICE.session = null;
+        if (text) log(t('log.voiceEnd', { q: text }), 'ok'); else log(t('log.voiceEmpty'), 'dim');
+        if (!searched && VOICE.key === 'voice.listening') voiceHide();
+      },
+    });
+  }
+  if (window.Voice && window.Voice.isSupported(window)) {
+    micBtn.hidden = false;
+    $('#searchForm').classList.add('has-mic');
+    micBtn.addEventListener('click', () => { if (VOICE.session && VOICE.session.active()) voiceStop(); else voiceStart(); });
+    $('#voiceClose').addEventListener('click', () => { voiceStop(); voiceHide(); $('#q').focus(); });
+    // Esc stops listening wherever the focus is (before the other Esc handlers)
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape') return;
+      if (VOICE.session && VOICE.session.active()) { e.preventDefault(); e.stopPropagation(); voiceStop(); }
+      else if (!$('#voiceStatus').hidden) voiceHide();
+    }, true);
+    $('#q').addEventListener('input', () => { if (VOICE.key && VOICE.key !== 'voice.listening') voiceHide(); });
+  }
   $('#surpriseBtn').addEventListener('click', () => {
     const list = examples();
     const q = list[Math.floor(Math.random() * list.length)];
@@ -2319,6 +2393,7 @@
   // Redraws every text that JavaScript wrote, from the data already in memory.
   // The search is not repeated and the results themselves are not touched.
   T.onChange((lang) => {
+    if (VOICE.key && !$('#voiceStatus').hidden) $('#voiceMsg').textContent = t(VOICE.key);   // Phase 7a
     renderSourceChips();          // also refreshes the settings summary
     renderExamples();
     renderHistory();

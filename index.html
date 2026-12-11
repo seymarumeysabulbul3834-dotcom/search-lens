@@ -101,10 +101,19 @@
         <button type="button" class="icon-btn" id="clearQ" aria-label="Clear search" data-i18n-aria-label="search.clear" hidden>
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
         </button>
+        <!-- Phase 7a: voice search; shown only when the browser can recognise speech -->
+        <button type="button" class="icon-btn mic-btn" id="micBtn" aria-label="Search by voice" data-i18n-aria-label="voice.start" title="Your browser does the speech recognition; in Chrome the audio is sent to Google." data-i18n-title="voice.note" aria-pressed="false" hidden>
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+        </button>
         <span class="divider" aria-hidden="true"></span>
         <button type="submit" class="icon-btn submit-icon" id="searchIconBtn" aria-label="Search" data-i18n-aria-label="search.submit">
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
         </button>
+        <div class="voice-status" id="voiceStatus" hidden>
+          <span class="voice-dot" aria-hidden="true"></span>
+          <span class="voice-body"><span class="voice-msg" id="voiceMsg" role="status" aria-live="polite"></span><span class="voice-note" id="voiceNote" data-i18n="voice.note" hidden>Your browser does the speech recognition; in Chrome the audio is sent to Google.</span></span>
+          <button type="button" class="voice-close" id="voiceClose" aria-label="Close" data-i18n-aria-label="voice.close"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+        </div>
       </form>
 
       <div class="home-buttons">
@@ -432,6 +441,7 @@
   <script src="js/csv.js"></script>
   <script src="js/images.js"></script>
   <script src="js/videos.js"></script>
+  <script src="js/voice.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>
