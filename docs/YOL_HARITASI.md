@@ -238,6 +238,11 @@ Her aşama ancak bunlar yapıldıktan sonra kapanır:
 - ✅ Kartta yazar en fazla 2 satır (CSS line-clamp), tam metin `title`'da ve sayfada (ekran okuyucu tamamını okur). Yazar sınırı 120'den 300 karaktere çıktı: NASA SVS yazarı (127 karakter) artık "…/Ia" diye yarıda kesilmiyor. Görseller ve Videolar ikisinde de
 - ✅ 3 yeni test, toplam 289 test; düzen testinde "images" / "videos" durumlarında uzun yazar 2 satırı geçmiyor
 
+### Aşama 5'in kapanışı
+- ⬜ Elle kontrol (KONTROL_LISTESI 27–28, özellikle gerçek telefonda Görseller / Videolar sekmeleri, lisans bağlantıları, kartın kaynaktaki sayfayı yeni sekmede açması ve geri tuşu)
+
+**5a, 5b ve 5c, v1.6 olarak yayınlandı; Aşama 5 kapandı:** `main` dalına fast-forward ile birleştirildi, `v1.6` sürüm etiketi verildi ("SearchLens v1.6: görseller ve videolar"). `main` üzerinde `tests/hepsini-calistir.py`: 15/15 test dosyası geçti (289 birim testi, dokunma testi 330 kontrol, düzen testi 1008 ekran, uçtan uca 333 kontrol). Service worker sürümü: `2026-12-11-v1.6` (v1.5'teki telefonlarda "Yeni sürüm hazır" çıkar). Elle kontrol açık madde olarak kaldı.
+
 ## Aşama 6: Sunucu ve yapay zekâ ⬜
 - ⬜ Sunucu tarafı (ör. Cloudflare Worker) ve yapay zekâ özellikleri
 - Kural: API anahtarı koda yazılmayacak; kullanım sınırı konacak
