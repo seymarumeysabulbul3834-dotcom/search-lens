@@ -208,7 +208,10 @@ Her aşama ancak bunlar yapıldıktan sonra kapanır:
 - ✅ 4b düzeltmesi: "Öncekiyle karşılaştır" bağlantısı ancak 👍 / 👎 sonrası çıkıyordu (Ayrıntılar, yeni aramanın kaydı yazılmadan çiziliyordu). Kayıttan sonra Ayrıntılar yeniden çiziliyor; `karsilastirma.py`'ye 👍'suz kontrol eklendi
 - ✅ 9 yeni test, toplam 270 test; yeni uçtan uca test `tests/e2e/csv.py` (29 kontrol); düzen testinde ölçüm ve karşılaştırma durumlarına CSV düğmeleri eklendi (22 durum, 924 ekran)
 
-**Aşama 4 bitti (4a, 4b, 4c).** Yayın v1.5 olarak yapılacak (main'e birleştirme, etiket ve service worker sürümü o zaman).
+### Aşama 4'ün kapanışı
+- ⬜ Elle kontrol (KONTROL_LISTESI 24–26, özellikle gerçek telefonda ölçüm, karşılaştırma ve iPhone uygulamasında CSV indirme; bilgisayarda CSV'yi Excel'de açma)
+
+**4a, 4b ve 4c, v1.5 olarak yayınlandı; Aşama 4 kapandı:** `main` dalına fast-forward ile birleştirildi, `v1.5` sürüm etiketi verildi ("SearchLens v1.5: ölçüm laboratuvarı, karşılaştırma, CSV"). `main` üzerinde `tests/hepsini-calistir.py`: 13/13 test dosyası geçti (270 birim testi, dokunma testi 275 kontrol, düzen testi 924 ekran, uçtan uca 264 kontrol). Service worker sürümü: `2026-12-11-v1.5` (v1.4'teki telefonlarda "Yeni sürüm hazır" çıkar). Elle kontrol açık madde olarak kaldı.
 
 ## Aşama 5: Görsel ve video sekmeleri ⬜
 
