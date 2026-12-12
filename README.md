@@ -2,39 +2,57 @@
 
 ### 🌐 [**Try it live →**](https://seymarumeysabulbul3834-dotcom.github.io/search-lens/)
 
-No installation needed: open the link, type a query and press Enter.
+**EN** · SearchLens is a transparent meta-search engine. One query goes to 8 free, open sources at once; you get one ranked list, and you can see everything that happened behind it: which source answered how fast, how each result was scored, and how good the results really are.
 
-SearchLens is a transparent **meta-search engine**. When you type a query and press Enter, it searches 8 public sources in parallel. Besides the results, it shows what happened behind the scenes:
+**TR** · SearchLens, şeffaf bir üst arama motorudur. Tek bir arama aynı anda 8 ücretsiz, açık kaynağa gider; tek bir sıralı liste gelir ve arkasında olan her şey görünür: hangi kaynak ne kadar hızlı cevap verdi, her sonuç nasıl puanlandı, sonuçlar gerçekte ne kadar iyi.
 
-- **Which sites** were queried (Wikipedia, Wikidata, GitHub, Stack Overflow, ...)
-- **How many milliseconds** each one took, split into waiting, download and processing time
-- **How many results** each source returned, and how many total matches it has
-- A **relevance score (0–100)** for every result, with a breakdown of how it was calculated
-- An **estimated precision** (the share of relevant results), and a **real precision** from your own 👍 / 👎 marks
-- The duration of every **pipeline stage**
-- A live **system log** in a terminal-style panel
-- **Search history**, so you can compare searches
-- **Search Insights**: a plain-language summary above the results (how good the results look, the score distribution, which sources brought the relevant results, suggestions)
-- A **Turkish / English interface** (TR | EN switch at the top right; the choice is remembered)
-- A **light and dark theme** (moon / sun button; follows the system setting until you choose)
-- A layout that works on **phones, tablets and desktops** without sideways scrolling
-- A **shareable link**: after a search the address becomes `?q=...`; opening such a link runs the search, and the browser's back / forward buttons move between searches. **Copy link** is in the **⋯** menu
-- **Results as they arrive**: every source's results appear as soon as it answers ("23 results · waiting for 3 sources"); the list does not jump while you read (scrolled down or a result in focus), and the full sort is done when it will not move what you look at. *Time to first result* is in the Overview
-- A short **cache** (10 minutes, at most 30 answers, kept per source): repeating a search or going back is instant. Answers from the cache are marked "cache" in Behind the scenes and are not counted as network time. **Search again (no cache)** is in the **⋯** menu
-- **Retry** for sources that failed: only the sources that gave an error or ran out of time are asked again, and their results are merged into the list (after GitHub's rate limit it waits 60 seconds and shows the seconds left)
-- **👍 / 👎 on every result**: mark a result relevant or not. The marks are remembered per search, never change the scores or the order, and give the *real precision* and how often each scoring method (Classic and BM25) guessed the same as you. **Details** shows it for the current search; **Behind the scenes → Evaluation** shows the totals, a 2 × 2 table for each method, the marked searches and **Clear marks**
-- **Installable on phones** (PWA): "Add to Home screen" gives SearchLens its own icon and a full-screen window. The site's own files are kept for offline opening (network first, so nobody is stuck on an old version); a search without internet shows a plain "No internet connection" notice, and a new release shows "New version ready · Reload"
-- **Images tab** (**All · Images** above the results): pictures from Wikimedia Commons, NASA and Openverse in a grid (2 columns on phones, 3 on tablets, 4 on computers). Every card shows its source, author and licence (licence linked when there is a link); a picture without a known licence is not shown. The image search starts only when the tab is opened, is cached separately, has its own rows in Behind the scenes, and never changes the 8 sources' figures. `?tab=images` makes the tab part of the shared link
-- **Videos tab** (**All · Images · Videos**): videos from Wikimedia Commons and NASA in the same grid, with ▶ and the length in the corner (e.g. 3:25; Commons only, NASA gives no length). Nothing plays on the page (no player, no autoplay): a card opens the video's page at the source in a new tab. Same rules as the Images tab: searched only when opened, its own cache (`al.videoCache`), its own rows in Behind the scenes, `?tab=videos`
-- **Voice search** (🎤 in the search box): the browser's own speech recognition, in the interface language (tr-TR / en-US). Words appear in the box while you speak and the search starts when the sentence is final; tap again, Esc or 8 s of silence stops it. Plain error messages (no microphone permission, nothing heard, no internet, no microphone). The button is shown only where the browser supports it; in Chrome the audio is sent to Google for recognition, and the page says so once
-- **Read aloud** (🔊 "Read" under every result): the browser's own voice reads the title and the description, in the language of the text (Turkish Wikipedia or Turkish letters → Turkish, otherwise English; the default voice when there is none for that language). One reading at a time; another result, a new search, another tab or the home page stops it
-- Two **scoring methods** under **Filter → Scoring**: *Classic* (the default) and *BM25*, a standard information-retrieval formula. Switching re-scores the same results without a new search, and the score breakdown explains BM25 term by term. A comparison on real searches is in `docs/PUANLAMA_KARSILASTIRMA.md` (Turkish)
+No installation: open the link, type a query, press Enter. Turkish and English interface, light and dark theme, phones to wide screens, installable as an app.
 
-The home page is a clean, centered search page. After a search, the results page is a single, calm column: the source tabs, a one-line summary (Strong / Mixed / Weak results, result count, time, estimated precision) and the results. Everything else (overview, processing pipeline, timeline, source report, system log, evaluation, history) lives in a **Behind the scenes** drawer that slides in from the right (from the bottom on phones). **Pin panels to the sides** brings back the detailed three-column layout.
+**Why no server and no API key?** Everything runs in your browser: SearchLens asks only public APIs that allow browser requests (CORS) without a key, so there is no server of ours, no account, no secret in the code and nothing to pay; your searches, marks and history stay in your own browser.
 
-The design is calm on purpose: an off-white page, grey text and one soft accent colour (light and dark themes, every text at least 4.5:1 contrast). A result shows its source and address, title and a two-line snippet; the score is a small number that opens the score breakdown. Sort and "Relevant only" are behind **Filter**, less common sources behind **More**, and language, theme and help behind the **⋯** menu.
+| Results (desktop) | Results (phone, dark theme) |
+|---|---|
+| ![Results on a desktop](docs/img/desktop-results.png) | ![Results on a phone, dark theme](docs/img/phone-results.png) |
+| **Behind the scenes → Timeline** | **Measurement (5 rounds, per source)** |
+| ![Timeline of one search](docs/img/timeline.png) | ![Measurement table](docs/img/measurement.png) |
+| **Two searches compared** | **Images tab** |
+| ![Comparison of two searches](docs/img/compare.png) | ![Images tab](docs/img/images.png) |
 
-![screenshot](screenshot.png)
+<sub>Screenshots are taken with fixed sample answers (no internet), so titles and pictures are placeholders.</sub>
+
+## Features
+
+**Phase 1 · Interface**
+- Turkish / English interface (TR | EN, remembered); every text written by the page is translated, the results themselves are not
+- **Search Insights**: a plain-language summary above the results (strong / mixed / weak, score spread, which sources brought the relevant results, tips)
+- Calm home page, light and dark theme (follows the system until you choose), every text at least 4.5:1 contrast
+- Works from 320 px phones to 1920 px screens without sideways scrolling
+
+**Phase 2 · Speed and ease of use**
+- One calm results column; the details live in a **Behind the scenes** drawer: Overview, Pipeline, Timeline, Sources, System log, Evaluation, History (or pinned to the sides)
+- **Shareable link** (`?q=…`), back / forward between searches, **Copy link**
+- **Results as they arrive**, without the list jumping while you read; a 10-minute **cache**; **Retry** only the sources that failed
+- Turkish Wikidata search, a second scoring method (**BM25**) next to *Classic*
+- **Installable app** (PWA): own icon, opens offline, "New version ready · Reload"
+
+**Phase 3 · Smarter search**
+- **👍 / 👎** on every result: the *real precision* and how often each scoring method agreed with you
+- **Did you mean?** for words with several meanings (planet / element / god…), with the meaning's main page
+- **Preview**: the Wikipedia first paragraph and picture (side panel on wide screens, inside the result on phones)
+
+**Phase 4 · Measurement lab**
+- **Measure 5×**: the same search 5 times without the cache; mean, std dev, median, fastest and slowest per source
+- **Compare two searches**: figures side by side, results per source, shared results and similarity (Jaccard)
+- **Download CSV** (measurement, results, comparison), Excel-safe, `;` and decimal comma in Turkish
+
+**Phase 5 · Images and videos**
+- **All · Images · Videos** tabs: pictures from Wikimedia Commons, NASA and Openverse, videos from Commons and NASA; every card shows its source, author and licence; nothing plays on the page
+
+**Phase 6 · Server and AI** · skipped on purpose (it would need a paid service and an account)
+
+**Phase 7 · Voice**
+- **Voice search** 🎤: the browser's speech recognition in the interface language; words appear while you speak, the search starts when you stop; plain error messages (in Chrome the audio goes to Google for recognition, and the page says so)
+- **Read aloud** 🔊 under every result, in the language of the text, with the best voice on the device (Enhanced / Premium / Neural first)
 
 ## Running it
 
@@ -153,7 +171,14 @@ Image sources (Images tab only; also free, no key):
 | NASA | NASA Image and Video Library (pictures; "generally public domain") | images-api.nasa.gov |
 | Openverse | Openly licensed pictures (mature content off; results from Wikimedia are left out) | api.openverse.org |
 
-Video sources (Videos tab only): Wikimedia Commons (`<query> filetype:video`; video files and Ogg videos, length included) and NASA (`media_type=video`; no length). Internet Archive is not used (no content filter).
+Video sources (Videos tab only; also free, no key):
+
+| Source | What it searches | Host |
+|---|---|---|
+| Wikimedia Commons | `<query> filetype:video`: video files and Ogg videos, with their length | commons.wikimedia.org |
+| NASA | NASA Image and Video Library, `media_type=video` (no length given) | images-api.nasa.gov |
+
+Internet Archive is not used (no content filter).
 
 > Openverse without a key: 100 requests a minute and 1000 a day per user.
 
@@ -202,13 +227,22 @@ The API must support **CORS**, otherwise the browser will block the request.
 
 Optional, for the Turkish / English interface: `noteKey` on the source and `snippetKey` / `metaParts` on each result let labels written by SearchLens (e.g. "Author: …") be shown in the selected language. See the existing sources in `js/sources.js` for examples. Without them, the plain `note`, `snippet` and `meta` texts are shown.
 
-## Status and roadmap
+## Version history
 
-- **Phase 1 (interface) is complete:** 1a bilingual interface, 1b Search Insights, 1c simpler home page and dark theme, 1d phones and tablets.
-- It is on the `asama-1` branch and not yet merged into `main`, so the live site does not have it yet.
-- Next: Phase 2 (speed and accuracy).
+| Version | What came |
+|---|---|
+| v1.0 | Phase 1: Turkish / English interface, Search Insights, dark theme, phones and tablets |
+| v1.1 | Calm single-column layout and the Behind the scenes drawer; calm design |
+| v1.1.1 | Phone fix: taps on "⋯" and "Behind the scenes" |
+| v1.2 | Shareable link, Retry, results as they arrive, cache |
+| v1.3 | Turkish Wikidata, BM25, installable app (PWA) |
+| v1.4 | 👍 / 👎 real precision, "Did you mean?", preview |
+| v1.5 | Measurement lab, comparing two searches, CSV download |
+| v1.6 | Images and Videos tabs |
+| v1.7 | Voice search and read aloud |
+| v2.0 | Final release: better voice choice, this README and new screenshots |
 
-The full roadmap (in Turkish) is in [docs/YOL_HARITASI.md](docs/YOL_HARITASI.md).
+The full roadmap (in Turkish) is in [docs/YOL_HARITASI.md](docs/YOL_HARITASI.md); the manual checklist in [docs/KONTROL_LISTESI.md](docs/KONTROL_LISTESI.md).
 
 ## Design
 

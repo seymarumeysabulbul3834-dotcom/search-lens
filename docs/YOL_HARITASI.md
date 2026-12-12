@@ -273,6 +273,13 @@ Her aşama ancak bunlar yapıldıktan sonra kapanır:
 
 **7a ve 7b, v1.7 olarak yayınlandı; Aşama 7 kapandı:** `main` dalına fast-forward ile birleştirildi, `v1.7` sürüm etiketi verildi ("SearchLens v1.7: sesli arama ve sesli okuma"). `main` üzerinde `tests/hepsini-calistir.py`: 17/17 test dosyası geçti (301 birim testi, dokunma testi 395 kontrol, düzen testi 1134 ekran, uçtan uca 386 kontrol). Service worker sürümü: `2026-12-12-v1.7` (v1.6'daki telefonlarda "Yeni sürüm hazır" çıkar). Aşama 6 (sunucu ve yapay zekâ) ücretli servis ve hesap gerektirdiği için atlandı; isteğe bağlı olarak ileride yapılabilir. Elle kontrol açık madde olarak kaldı.
 
+## Kapanış ✅
+- ✅ Daha kaliteli ses seçimi: o dilin sesleri arasında önce adında Enhanced / Premium / Gelişmiş / Neural / Natural geçen, sonra cihazdaki (localService), sonra ilk ses; ses listesi ilk anda boşsa `voiceschanged` en çok 1 sn beklenir. 2 yeni birim testi (303). Kontrol listesine iPhone'da "Gelişmiş" ses indirme ipucu (30.10)
+- ✅ Lighthouse "önce" ölçümü denendi: PageSpeed Insights API anahtarsız kullanımda günlük kota dolu döndü (HTTP 429, 1'er dakika arayla 3 deneme), bu yüzden Lighthouse düzeltmeleri yapılmadı (yayından sonra yeniden denenecek)
+- ✅ README son hâli: kısa tanıtım (TR + EN), canlı site, Aşama 1–7 özellikleri, "neden sunucu / API anahtarı yok", kaynak tabloları (8 metin + görsel + video), testler, sürüm geçmişi v1.0 → v2.0
+- ✅ Yeni ekran görüntüleri `docs/img/` (sabit örnek cevaplarla, internetsiz): masaüstü sonuçlar, telefon sonuçlar (koyu tema), zaman çizelgesi, ölçüm tablosu, karşılaştırma, Görseller; eski `screenshot.png` kaldırıldı
+- ✅ v2.0: final sürüm
+
 ---
 
 ## Doğrulananlar

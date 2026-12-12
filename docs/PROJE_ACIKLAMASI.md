@@ -186,9 +186,8 @@ search-lens/
 ├── assets/icons/                 Uygulama ikonları (192, 512, maskable 512, iPhone için 180 px)
 ├── README.md                     GitHub'daki tanıtım sayfası
 ├── LICENSE                       MIT lisansı: başkaları kodu kullanabilir, adını korumak şartıyla
-├── screenshot.png                README'de görünen ekran görüntüsü
 ├── .gitignore                    Git'in görmezden geleceği dosyalar (Mac/Windows çöpleri)
-└── docs/                         Türkçe belgeler (bu dosya, GitHub rehberi, kontrol listesi, yol haritası)
+└── docs/                         Türkçe belgeler (bu dosya, GitHub rehberi, kontrol listesi, yol haritası); docs/img/ README'deki ekran görüntüleri
 ```
 
 ### Neden üç ayrı JS dosyası?
