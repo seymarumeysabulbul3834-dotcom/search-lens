@@ -63,12 +63,21 @@
     return TURKISH.test(String(text || '')) ? 'tr-TR' : 'en-US';
   }
 
-  /** A voice for the language: same language and country, then same language; else null (default voice). */
+  // Names of the better voices (iPhone "Enhanced" / "Premium", Turkish "Gelişmiş", Edge "Neural" / "Natural")
+  const BETTER = /enhanced|premium|geli[şs]mi[şs]|neural|natural/i;
+
+  /**
+   * A voice for the language, or null (the default voice).
+   * Among the voices of the language (same language and country; if none, same language):
+   * first a better one (by name), then one on the device (localService), then the first one.
+   */
   function pickVoice(voices, lang) {
     const norm = (s) => String(s || '').replace('_', '-').toLowerCase();
     const want = norm(lang), base = want.split('-')[0];
-    const list = Array.from(voices || []);
-    return list.find((v) => norm(v.lang) === want) || list.find((v) => norm(v.lang).split('-')[0] === base) || null;
+    const list = Array.from(voices || []).filter(Boolean);
+    let same = list.filter((v) => norm(v.lang) === want);
+    if (!same.length) same = list.filter((v) => norm(v.lang).split('-')[0] === base);
+    return same.find((v) => BETTER.test(v.name || '')) || same.find((v) => v.localService === true) || same[0] || null;
   }
 
   /** The text in pieces of at most size characters, cut at sentence ends (or spaces). */
@@ -95,10 +104,13 @@
   function isSupported(win) { return !!synthOf(win); }
 
   let token = 0;
+  const VOICE_WAIT_MS = 1000;
   /**
    * Reads text aloud. Starting a new reading stops the one before.
    * opts: win, text, lang, onEnd(reason)   reason: 'done' | 'error'
    * Returns { stop() } or null without support.
+   * The voice list can be empty at first (Chrome, iPhone): then the reading waits for the
+   * "voiceschanged" event, at most 1 s, and goes on with the default voice if it does not come.
    */
   function say(opts) {
     const o = opts || {};
@@ -111,21 +123,37 @@
       over = true;
       try { if (typeof o.onEnd === 'function') o.onEnd(reason); } catch (e) { /* the page must not freeze */ }
     };
-    try {
-      sy.s.cancel();
-      const voice = pickVoice(sy.s.getVoices ? sy.s.getVoices() : [], o.lang);
-      const parts = chunks(o.text);
-      if (!parts.length) { end('done'); return { stop() {} }; }
-      parts.forEach((p, i) => {
-        const u = new sy.U(p);
-        u.lang = o.lang || 'en-US';
-        if (voice) u.voice = voice;
-        if (i === parts.length - 1) u.onend = () => end('done');
-        u.onerror = (e) => { const c = e && e.error; if (c !== 'interrupted' && c !== 'canceled') end('error'); };
-        sy.s.speak(u);
-      });
-    } catch (e) {
-      end('error');
+    const voicesNow = () => { try { return sy.s.getVoices ? sy.s.getVoices() || [] : []; } catch (e) { return []; } };
+    const go = () => {
+      if (over || my !== token) return;
+      try {
+        const voice = pickVoice(voicesNow(), o.lang);
+        const parts = chunks(o.text);
+        if (!parts.length) { end('done'); return; }
+        parts.forEach((p, i) => {
+          const u = new sy.U(p);
+          u.lang = o.lang || 'en-US';
+          if (voice) u.voice = voice;
+          if (i === parts.length - 1) u.onend = () => end('done');
+          u.onerror = (e) => { const c = e && e.error; if (c !== 'interrupted' && c !== 'canceled') end('error'); };
+          sy.s.speak(u);
+        });
+      } catch (e) {
+        end('error');
+      }
+    };
+    try { sy.s.cancel(); } catch (e) { /* ignore */ }
+    if (voicesNow().length || typeof sy.s.addEventListener !== 'function') go();
+    else {
+      let waited = false;
+      const once = () => {
+        if (waited) return;
+        waited = true;
+        try { sy.s.removeEventListener('voiceschanged', once); } catch (e) { /* ignore */ }
+        go();
+      };
+      sy.s.addEventListener('voiceschanged', once);
+      setTimeout(once, VOICE_WAIT_MS);
     }
     return {
       stop() {

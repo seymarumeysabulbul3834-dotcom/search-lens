@@ -2558,6 +2558,44 @@
       eq(S.pickVoice([{ name: 'a', lang: 'en-GB' }], 'tr-TR'), null);
       eq(S.pickVoice([], 'tr-TR'), null); eq(S.pickVoice(undefined, 'tr-TR'), null);
     });
+    test('Kaliteli ses önce: adında Enhanced / Premium / Gelişmiş / Neural / Natural, sonra cihazdaki, sonra ilki', () => {
+      const vs = [
+        { name: 'Google US English', lang: 'en-US', localService: false },
+        { name: 'Samantha', lang: 'en-US', localService: true },
+        { name: 'Ava (Enhanced)', lang: 'en-US', localService: true },
+        { name: 'Yelda', lang: 'tr-TR', localService: true },
+        { name: 'Yelda (Gelişmiş)', lang: 'tr-TR', localService: true },
+        { name: 'Daniel (Premium)', lang: 'en-GB', localService: true },
+      ];
+      eq(S.pickVoice(vs, 'en-US').name, 'Ava (Enhanced)', 'Enhanced önce');
+      eq(S.pickVoice(vs, 'tr-TR').name, 'Yelda (Gelişmiş)', 'Gelişmiş önce');
+      eq(S.pickVoice(vs.slice(0, 2), 'en-US').name, 'Samantha', 'kaliteli yoksa cihazdaki (localService)');
+      eq(S.pickVoice(vs.slice(0, 1), 'en-US').name, 'Google US English', 'yoksa ilk uygun');
+      eq(S.pickVoice([{ name: 'Microsoft Emel Online (Natural) - Turkish', lang: 'tr-TR' }, { name: 'Microsoft Tolga', lang: 'tr-TR', localService: true }], 'tr-TR').name, 'Microsoft Emel Online (Natural) - Turkish', 'Natural da kaliteli sayılır');
+      eq(S.pickVoice([{ name: 'X (Neural)', lang: 'en-GB' }, { name: 'Y', lang: 'en-US' }], 'en-US').name, 'Y', 'dil ve ülke tutan ses, başka ülkenin kaliteli sesinden önce');
+      eq(S.pickVoice(vs, 'de-DE'), null, 'o dilde ses yoksa varsayılan ses');
+    });
+    test('Ses listesi boşsa voiceschanged beklenir, sonra okunur', () => {
+      let voices = [], handler = null; const said = [];
+      const win = {
+        SpeechSynthesisUtterance: function (t) { this.text = t; },
+        speechSynthesis: { speak(u) { said.push(u); }, cancel() {}, getVoices: () => voices,
+          addEventListener(n, f) { if (n === 'voiceschanged') handler = f; }, removeEventListener(n, f) { if (handler === f) handler = null; } },
+      };
+      const s = S.say({ win, text: 'Merhaba dünya', lang: 'tr-TR' });
+      eq(said.length, 0, 'liste boşken hemen okunmaz');
+      ok(typeof handler === 'function', 'voiceschanged dinleniyor');
+      voices = [{ name: 'Yelda', lang: 'tr-TR' }, { name: 'Yelda (Enhanced)', lang: 'tr-TR' }];
+      handler();
+      eq(said.length, 1); eq(said[0].voice.name, 'Yelda (Enhanced)'); eq(said[0].lang, 'tr-TR');
+      eq(handler, null, 'dinleyici kaldırıldı');
+      s.stop();
+      // Durdurulan bekleyen okuma, ses listesi sonradan gelse de başlamaz
+      voices = []; said.length = 0;
+      const s2 = S.say({ win, text: 'Bir', lang: 'tr-TR' }); s2.stop();
+      voices = [{ name: 'Yelda', lang: 'tr-TR' }]; if (handler) handler();
+      eq(said.length, 0, 'durdurulan okuma başlamaz');
+    });
     test('Uzun metin parçalara bölünür (her biri ≤ 200), hiçbir şey kaybolmaz', () => {
       const txt = S.readText('Başlık', 'Bu bir cümle. '.repeat(40));
       const p = S.chunks(txt);

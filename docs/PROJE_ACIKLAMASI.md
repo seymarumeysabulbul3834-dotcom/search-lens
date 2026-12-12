@@ -176,7 +176,7 @@ search-lens/
 ├── js/csv.js         ~125 satır  CSV indirme (ölçüm, sonuçlar, karşılaştırma): Excel için güvenli hücreler, TR'de ; ve ondalık virgül, EN'de , ve nokta
 ├── js/pwa.js         ~65 satır   Telefona yüklenebilir uygulama: service worker kaydı, "Yeni sürüm hazır" bildirimi
 ├── js/app.js         ~1900 satır Akışı yöneten ana dosya + ekrana çizim
-├── tests/index.html              Tarayıcıda çalışan otomatik testler (301 test)
+├── tests/index.html              Tarayıcıda çalışan otomatik testler (303 test)
 ├── tests/dokunma-testi.py        Telefon dokunma testi: düğmelere parmakla dokunur gibi dener (395 kontrol)
 ├── tests/duzen-testi.py          Düzen testi: 21 genişlik × 2 görünüm × 27 durum; taşma, üst üste binme, kontrast (1134 ekran)
 ├── tests/e2e/                    Uçtan uca testler: sayfayı kullanıcı gibi kullanır, internetsiz (14 dosya, 386 kontrol; ortak.py = ortak yardımcılar)
@@ -599,7 +599,7 @@ Sonuca gitmeden önce ne olduğunu görmek için.
 İkisi de tarayıcının kendi ses özelliklerini kullanır: kütüphane, anahtar veya bizim bir sunucumuz yok. Tarayıcı desteklemiyorsa düğmeler hiç görünmez.
 
 - **Sesli arama (🎤, `js/voice.js`):** `SpeechRecognition` (Chrome'da `webkitSpeechRecognition`). Dil arayüzü izler: Türkçe arayüzde `tr-TR`, İngilizcede `en-US`. `interimResults` açık: konuşurken kelimeler kutuya yazılır; sonuç kesinleşince arama kendiliğinden başlar. Tekrar basınca, Esc ile veya 8 saniye ses gelmezse durur. Hata kodları (`not-allowed`, `no-speech`, `network`, `audio-capture` …) iki dilde sade mesaja çevrilir. **Gizlilik:** ses tanımayı tarayıcı yapar; Chrome sesi tanıma için Google'a gönderir. Sayfa bunu ilk kullanımda bir kez söyler, düğmenin ipucunda her zaman yazar.
-- **Sesli okuma (🔊, `js/speak.js`):** `speechSynthesis`. Sonucun başlığı ve açıklaması okunur; HTML ve "…" kalıntıları temizlenir, en çok ~600 karakter. Ses dili **metne** göre seçilir (Wikipedia (TR) veya Türkçe harf → `tr-TR`, yoksa `en-US`); cihazda o dilde ses yoksa varsayılan ses kullanılır. Aynı anda tek okuma; yeni arama, sekme değişimi ve ana sayfa okumayı durdurur. Okuma cihazın içinde olur, hiçbir yere gönderilmez.
+- **Sesli okuma (🔊, `js/speak.js`):** `speechSynthesis`. Sonucun başlığı ve açıklaması okunur; HTML ve "…" kalıntıları temizlenir, en çok ~600 karakter. Ses dili **metne** göre seçilir (Wikipedia (TR) veya Türkçe harf → `tr-TR`, yoksa `en-US`); o dilin sesleri arasında önce adında Enhanced / Premium / Gelişmiş / Neural / Natural geçen, sonra cihazdaki (localService), sonra ilk ses seçilir; o dilde ses yoksa varsayılan ses kullanılır. Ses listesi ilk anda boşsa (Chrome, iPhone) `voiceschanged` olayı en çok 1 saniye beklenir. Aynı anda tek okuma; yeni arama, sekme değişimi ve ana sayfa okumayı durdurur. Okuma cihazın içinde olur, hiçbir yere gönderilmez.
 - Saf kısımlar (dil eşleşmesi, hata mesajı, metin temizliği, dil seçimi, uzunluk sınırı) birim testlerinde; düğmelerin davranışı sahte ses tanıma / sahte ses ile `tests/e2e/sesli-arama.py` ve `sesli-okuma.py` testlerinde denenir. Gerçek mikrofon ve hoparlör otomatik denenemez: elle kontrol listesinde 29. ve 30. bölümler.
 
 ### Telefona yüklenebilir uygulama, PWA (Aşama 2f)

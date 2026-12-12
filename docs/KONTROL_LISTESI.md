@@ -15,7 +15,7 @@ Nasıl kullanılır:
 
 | # | Adım | Beklenen |
 |---|---|---|
-| [ ] 0.1 | `tests/index.html` dosyasına çift tıkla | Üstte yeşil bir kutu: "Tüm testler geçti (301/301)" |
+| [ ] 0.1 | `tests/index.html` dosyasına çift tıkla | Üstte yeşil bir kutu: "Tüm testler geçti (303/303)" |
 | [ ] 0.2 | Kırmızı test var mı bak | Hiç kırmızı (✗) satır yok |
 | [ ] 0.3 | Terminalde `python tests/dokunma-testi.py` çalıştır (Python 3 ve Google Chrome gerekir) | Son satır "395/395 checks passed". Telefon gibi dokunarak ⋯, "Perde arkası", "Filtrele", "Diğer ▾", puan, 👍 / 👎 ve "Bunu mu kastettin?" satırını (bir anlam, ana sayfa kartı, geri / ileri, ✕, anlamlı paylaşılan link), "Önizle" düğmesini, "Tümü · Görseller · Videolar" sekmelerini, 🎤 düğmesini ve 🔊 "Oku" düğmesini dener; her birinin açıldığını, en az 44×44 piksel olduğunu (veya 44 piksellik dokunma alanı olduğunu) ve üstünü başka bir katmanın örtmediğini kontrol eder |
 | [ ] 0.4 | Terminalde `python tests/duzen-testi.py` çalıştır (Python 3 ve Google Chrome gerekir, internet gerekmez; yaklaşık 8 dakika) | Son satır "1134/1134 screens passed". Sayfayı 320–1920 piksel arası 21 genişlikte, Türkçe + koyu ve İngilizce + açık temada, 27 durumda (ana sayfa, sonuçlar, puan açıklaması, BM25, çekmece sekmeleri, işaretli Değerlendirme sekmesi, sabit paneller, menüler, ayarlar, hata veren kaynak, bildirimler, "Bunu mu kastettin?" satırı, ana sayfa kartıyla seçili anlam, Kaynaklar'daki ek istek, önizleme paneli / sonucun içindeki önizleme, bütün satırları açık ölçüm tablosu, uzun adlı iki aramanın açık karşılaştırması, uzun başlıklı ve kırık resimli Görseller ve Videolar sekmeleri, 🎤 dinlerken, sesli arama hata mesajı ve 🔊 okurken) açar; yana taşma, üst üste binme ve yazı kontrastını (en az 4,5:1) kontrol eder |
@@ -474,6 +474,7 @@ Hoparlör veya kulaklık açık. Okumayı tarayıcının kendi sesi yapar; inter
 | [ ] 30.7 | Dili İngilizce yap | Düğme "Read" / "Stop". Wikipedia (TR) sonucu yine Türkçe sesle okunur (dil metne göre seçilir) |
 | [ ] 30.8 | **iPhone**'da Safari ile aç, bir sonuçta **Oku**'ya dokun | Tek dokunuşta okumaya başlar (sessiz modda ses çıkmayabilir: yan düğmeyi kontrol et). Düğmenin dokunma alanı rahat; kart yana taşmaz |
 | [ ] 30.9 | Türkçe sesi olmayan bir cihazda Türkçe sonuç oku | Hata yok; cihazın varsayılan sesiyle okunur |
+| [ ] 30.10 | Daha doğal ses için (iPhone): **Ayarlar → Erişilebilirlik → Seslendirilen İçerik → Sesler → İngilizce** → bir **"Gelişmiş"** (Enhanced) ses indir (Türkçe için aynı yoldan Türkçe). Sonra SearchLens'te bir sonucu oku | İndirilen "Gelişmiş" ses kendiliğinden seçilir. SearchLens önce adında Enhanced / Premium / Gelişmiş / Neural / Natural geçen sesi, sonra cihazdaki sesi seçer |
 
 ## Sonraki aşamalarda eklenecek maddeler
 
