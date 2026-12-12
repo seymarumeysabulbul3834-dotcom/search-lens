@@ -268,6 +268,11 @@ Her aşama ancak bunlar yapıldıktan sonra kapanır:
 - ✅ Sistem Günlüğü: "Sesli okuma başladı (tr-TR): “…” / bitti / durduruldu"
 - ✅ Saf kısımlar `js/speak.js`; 7 yeni birim testi (301), `tests/e2e/sesli-okuma.py` (18 kontrol, sahte ses), dokunma testi 395/395, düzen testi 27 durum 1134/1134
 
+### Aşama 7'nin kapanışı
+- ⬜ Elle kontrol (KONTROL_LISTESI 29–30, özellikle **gerçek mikrofon ve ses**: masaüstü Chrome'da ve iPhone Safari'de mikrofon / konuşma tanıma izni, Türkçe ve İngilizce tanıma, 8 saniye sessizlik, izin reddi ve mikrofonsuz durum; sesli okumada Türkçe ve İngilizce sesler, Durdur, tek okuma). Otomatik testler sahte ses tanıma ve sahte sesle çalışır; ekransız Chrome'da mikrofon izni ve ses çıkışı yoktur
+
+**7a ve 7b, v1.7 olarak yayınlandı; Aşama 7 kapandı:** `main` dalına fast-forward ile birleştirildi, `v1.7` sürüm etiketi verildi ("SearchLens v1.7: sesli arama ve sesli okuma"). `main` üzerinde `tests/hepsini-calistir.py`: 17/17 test dosyası geçti (301 birim testi, dokunma testi 395 kontrol, düzen testi 1134 ekran, uçtan uca 386 kontrol). Service worker sürümü: `2026-12-12-v1.7` (v1.6'daki telefonlarda "Yeni sürüm hazır" çıkar). Aşama 6 (sunucu ve yapay zekâ) ücretli servis ve hesap gerektirdiği için atlandı; isteğe bağlı olarak ileride yapılabilir. Elle kontrol açık madde olarak kaldı.
+
 ---
 
 ## Doğrulananlar
