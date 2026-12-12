@@ -275,7 +275,7 @@ Her aşama ancak bunlar yapıldıktan sonra kapanır:
 
 ## Kapanış ✅
 - ✅ Daha kaliteli ses seçimi: o dilin sesleri arasında önce adında Enhanced / Premium / Gelişmiş / Neural / Natural geçen, sonra cihazdaki (localService), sonra ilk ses; ses listesi ilk anda boşsa `voiceschanged` en çok 1 sn beklenir. 2 yeni birim testi (303). Kontrol listesine iPhone'da "Gelişmiş" ses indirme ipucu (30.10)
-- ✅ Lighthouse "önce" ölçümü denendi: PageSpeed Insights API anahtarsız kullanımda günlük kota dolu döndü (HTTP 429, 1'er dakika arayla 3 deneme), bu yüzden Lighthouse düzeltmeleri yapılmadı (yayından sonra yeniden denenecek)
+- ✅ Lighthouse "önce" ölçümü denendi: PageSpeed Insights API anahtarsız kullanımda günlük kota dolu döndü (HTTP 429, 1'er dakika arayla 3 deneme), bu yüzden Lighthouse düzeltmeleri yapılmadı; ölçüm elle yapılacak: [LIGHTHOUSE.md](LIGHTHOUSE.md)
 - ✅ README son hâli: kısa tanıtım (TR + EN), canlı site, Aşama 1–7 özellikleri, "neden sunucu / API anahtarı yok", kaynak tabloları (8 metin + görsel + video), testler, sürüm geçmişi v1.0 → v2.0
 - ✅ Yeni ekran görüntüleri `docs/img/` (sabit örnek cevaplarla, internetsiz): masaüstü sonuçlar, telefon sonuçlar (koyu tema), zaman çizelgesi, ölçüm tablosu, karşılaştırma, Görseller; eski `screenshot.png` kaldırıldı
 - ✅ v2.0: final sürüm
