@@ -26,8 +26,10 @@ Dikkat: GitHub Pages'in önbellek başlıklarını (Cache-Control) değiştireme
 
 | Tarih | Sürüm | Cihaz | Performance | Accessibility | Best practices | SEO |
 |---|---|---|---|---|---|---|
-|  | v2.0 | Mobil |  |  |  |  |
-|  | v2.0 | Masaüstü |  |  |  |  |
+| 12 Aralık 2026 | v2.0 | Mobil | 99 | 98 | 100 | 100 |
+| 12 Aralık 2026 | v2.0 | Masaüstü | 100 | 100 | 100 | 100 |
+
+Ölçüm: [pagespeed.web.dev](https://pagespeed.web.dev/) (PageSpeed Insights), canlı site.
 
 ## Notlar (başarısız denetimler)
 

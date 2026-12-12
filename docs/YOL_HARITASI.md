@@ -279,6 +279,7 @@ Her aşama ancak bunlar yapıldıktan sonra kapanır:
 - ✅ README son hâli: kısa tanıtım (TR + EN), canlı site, Aşama 1–7 özellikleri, "neden sunucu / API anahtarı yok", kaynak tabloları (8 metin + görsel + video), testler, sürüm geçmişi v1.0 → v2.0
 - ✅ Yeni ekran görüntüleri `docs/img/` (sabit örnek cevaplarla, internetsiz): masaüstü sonuçlar, telefon sonuçlar (koyu tema), zaman çizelgesi, ölçüm tablosu, karşılaştırma, Görseller; eski `screenshot.png` kaldırıldı
 - ✅ v2.0: final sürüm
+- ✅ Lighthouse (v2.0, pagespeed.web.dev, 12 Aralık 2026): **mobil** Performance 99 · Accessibility 98 · Best practices 100 · SEO 100; **masaüstü** 100 · 100 · 100 · 100. Ayrıntı: [LIGHTHOUSE.md](LIGHTHOUSE.md)
 
 ---
 

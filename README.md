@@ -20,6 +20,8 @@ No installation: open the link, type a query, press Enter. Turkish and English i
 
 <sub>Screenshots are taken with fixed sample answers (no internet), so titles and pictures are placeholders.</sub>
 
+**Lighthouse** (v2.0, pagespeed.web.dev, 12 Dec 2026): mobile 99 · 98 · 100 · 100, desktop 100 · 100 · 100 · 100 (Performance · Accessibility · Best practices · SEO). Details: [docs/LIGHTHOUSE.md](docs/LIGHTHOUSE.md)
+
 ## Features
 
 **Phase 1 · Interface**
