@@ -1062,7 +1062,7 @@
         ${cell('src.size', kb(r.bytes))}
         ${cell('src.results', n)}
         ${cell('src.matches', num(r.totalHits))}
-        ${cell('src.avgScore', avg == null ? '—' : avg.toFixed(0))}
+        ${cell('src.avgScore', avg == null ? '—' : t('fmt.percent', { v: avg.toFixed(0) }))}
         ${cell('src.relevant', pct(rel))}
         ${r.serverMs != null ? cell('src.server', esc(t('unit.ms', { v: r.serverMs }))) : ''}
       </div>`;
@@ -1387,7 +1387,7 @@
         <div class="r-src"><i class="sw" style="background:${x.color}"></i><span class="r-src-name">${esc(x.sourceName)}</span><span class="r-dot" aria-hidden="true">·</span><span class="r-url">${esc(breadcrumb(x.url))}</span></div>
         <div class="r-head">
           <a class="r-title" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(titleText(x))}</a>
-          <button type="button" class="score ${scoreTone(x.score)}" aria-expanded="${open}" aria-controls="${id}" aria-label="${esc(t('results.why', { n: x.score }))}" title="${esc(t('results.scoreTitle'))}">${x.score}</button>
+          <button type="button" class="score ${scoreTone(x.score)}" aria-expanded="${open}" aria-controls="${id}" aria-label="${esc(t('results.why', { n: x.score }))}" title="${esc(t('results.scoreTitle'))}">${esc(t('results.matchBadge', { n: x.score }))}</button>
           ${judgeButtons(x)}
         </div>
         ${R.matchedNameOf(x) ? `<p class="r-match">${esc(t('results.matchedName'))} <span${x.matchedLang ? ` lang="${esc(x.matchedLang)}"` : ''}>${esc(x.matchedName)}</span></p>` : ''}

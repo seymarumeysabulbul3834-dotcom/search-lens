@@ -3,7 +3,8 @@
    -------------------------------------------------------------------------
    Style: Minimalism & Swiss (clean, spacious, grid-based)
    Fonts: IBM Plex Sans (text) + JetBrains Mono (numbers, log)
-   Palette: logo #6D2E46 · #A26769 · #D5B9B2; interface: calm greys + one soft plum (Phase 2b)
+   Palette (v2.1): Gemini-like light theme; logo gradient #4285F4 → #9B72CB → #D96570,
+   accent blue #0B57D0, purple #9B72CB / #7248B9 (the token names --plum / --rose are kept)
    Themes: light (default) and dark (Phase 1c). Every colour is a token in
    :root; [data-theme="dark"] only redefines the tokens (see the end of :root).
    Two page states (class on <body>):
@@ -11,49 +12,51 @@
      .is-results  → top search bar + 3 columns (overview | results | behind the scenes)
    ========================================================================= */
 
-/* Phase 2b: calm palette. Off-white base, grey text, one soft plum accent used only
-   for links, the focus ring and the selected item. No pure white, no pure black.
-   Every text colour was checked: at least 4.5:1 on the backgrounds it is used on. */
+/* v2.1: Gemini-like light palette. Cool off-white page, white cards, one blue accent
+   (#0B57D0) for buttons, links and the selected item; a soft purple for icons; the
+   logo uses the blue → purple → rose gradient. Every text colour was checked:
+   at least 4.5:1 on every background it is used on (icons: at least 3:1). */
 :root {
-  /* ---- Logo (identity kept: the original plum + rose) ---- */
-  --logo-plum: #6D2E46;
-  --logo-rose: #A26769;
-  --logo-blush: #D5B9B2;
-  --logo-face: #FCFBF9;
+  /* ---- Logo gradient ---- */
+  --logo-grad: linear-gradient(90deg, #4285F4, #9B72CB, #D96570);
+  --logo-face: #FFFFFF;
 
-  /* ---- Accent (soft plum) and soft data colours ---- */
-  --plum: #7A4D60;        /* the one accent: links, focus, selected (6.5:1 on bg) */
-  --rose: #B08E9B;        /* charts only (timeline, score bars) */
-  --rose-ink: #7A4D60;    /* small text links ("Clear", "Details") = accent */
-  --blush: #E3D6DB;       /* soft marks */
-  --mauve: #D6D1CB;       /* neutral marks (timeline "waiting") */
-  --cream: #EFECE7;       /* soft fills (pipeline steps) */
+  /* ---- Accent (blue), purple and soft data colours ---- */
+  --plum: #0B57D0;        /* the one accent: links, buttons, selected (6.1:1 on bg) */
+  --rose: #9B72CB;        /* charts only (timeline, score bars) */
+  --rose-ink: #7248B9;    /* small purple text ("Clear", "Details"): 6.0:1 on bg */
+  --icon: #9B72CB;        /* purple icons (3.4:1 or more: non-text) */
+  --blush: #E5DAF5;       /* soft marks */
+  --mauve: #DDE3EA;       /* neutral marks (timeline "waiting") */
+  --cream: #F0F4F9;       /* soft fills (pipeline steps) */
 
   /* ---- Semantic tokens ---- */
-  --bg: #FAF9F6;          /* off-white page */
-  --surface: #FCFBF9;     /* cards, search box: almost the page colour */
-  --surface-2: #F2F0EC;   /* hover, subtle fill */
-  --border: #ECEAE6;      /* very light border */
-  --border-strong: #D9D5CF;
-  --text: #2E2E2E;        /* dark grey (13:1) */
-  --text-2: #6B6B6B;      /* mid grey (5:1 on bg, 4.7:1 on surface-2) */
+  --bg: #F8FAFD;          /* page */
+  --surface: #FFFFFF;     /* cards */
+  --surface-2: #F0F4F9;   /* search box, hover, subtle fill */
+  --border: #E1E5EA;
+  --border-strong: #C4C7C5;
+  --text: #1F1F1F;        /* 15.8:1 on bg */
+  --text-2: #444746;      /* 9.0:1 on bg, 8.5:1 on surface-2 */
   --link: var(--plum);
-  --focus: #7A4D60;
+  --focus: #0B57D0;
 
-  --good: #2B7449;  --good-bg: #E9F2EC;
-  --warn: #875B00;  --warn-bg: #F8F0DE;
-  --bad:  #B3261E;  --bad-bg:  #FAE7E5;
+  --good: #146C2E;  --good-bg: #E6F4EA;
+  --warn: #7A5400;  --warn-bg: #FEF7E0;
+  --bad:  #B3261E;  --bad-bg:  #FCE8E6;
 
-  --on-plum: #FCFBF9;        /* text on the accent */
-  --plum-hover: #683F51;
-  --plum-tint: #F3EDEF;      /* selected chip / tab */
-  --rose-tint: #F6F1F2;
-  --visited: #6A4E6E;
-  --text-snippet: #454545;
-  --placeholder: #707070;
-  --seg-err-2: #F4C9C5;
-  --tip-bg: #2E2E2E; --tip-text: #F2F0EC; --tip-muted: #C9C5BF; --tip-err: #F4B4AE;
-  --term-bg: #2E2E2E;
+  --on-plum: #FFFFFF;        /* text on the accent */
+  --plum-hover: #0842A0;
+  --plum-tint: #D3E3FD;      /* selected chip / tab (accent on it: 4.9:1) */
+  --rose-tint: #F3EDFA;
+  --visited: #7248B9;
+  --text-snippet: #444746;
+  --placeholder: #5F6368;
+  --seg-err-2: #F6C6C2;
+  --tip-bg: #1F1F1F; --tip-text: #F0F4F9; --tip-muted: #C4C7C5; --tip-err: #F2B8B5;
+  --term-bg: #1F1F1F;
+  --backdrop: rgba(31, 31, 31, 0.45);
+  --backdrop-soft: rgba(31, 31, 31, 0.35);
   color-scheme: light;
 
   /* Timeline phases */
@@ -68,28 +71,30 @@
   --radius-sm: 8px;
   /* Shadows: none on cards; a very light one only for floating panels */
   --shadow-1: none;
-  --shadow-2: 0 6px 24px rgba(46, 46, 46, 0.08);
+  --shadow-2: 0 6px 24px rgba(31, 31, 31, 0.08);
   --ease: cubic-bezier(0.2, 0, 0, 1);
 }
 
 /* ---------- Dark theme ----------
-   Phase 2b: the same calm idea on a warm dark grey. Light grey text (not pure
-   white), the same soft plum accent, lightened. Text contrast ≥ 4.5:1. */
+   v2.1: Gemini-like dark: #131314 page, #1E1F20 surfaces, #E3E3E3 text; the accent
+   is a light blue so it stays readable. Text contrast ≥ 4.5:1. */
 :root[data-theme="dark"] {
-  --logo-plum: #E3A6BD; --logo-rose: #C98B8D; --logo-blush: #6E5A60; --logo-face: #22211F;
-  --plum: #D3A9BA;  --rose: #9E7F8A;  --rose-ink: #D3A9BA;
-  --blush: #5A4A50; --mauve: #55514C; --cream: #2F2D2A;
-  --bg: #1D1C1A; --surface: #22211F; --surface-2: #2A2926;
-  --border: #33312E; --border-strong: #46433F;
-  --text: #E4E1DC; --text-2: #A6A29C; --focus: #D3A9BA;
-  --good: #86D19F; --good-bg: #1F2E24;
-  --warn: #E0BE6A; --warn-bg: #332B17;
-  --bad:  #EE9A92; --bad-bg:  #3A2321;
-  --on-plum: #22211F; --plum-hover: #E0BDCB; --plum-tint: #352A2F; --rose-tint: #2E2A2B;
-  --visited: #C9A6C4; --text-snippet: #CFCBC5; --placeholder: #96928C;
+  --logo-face: #1E1F20;
+  --plum: #A8C7FA;  --rose: #9B72CB;  --rose-ink: #D0BCFF; --icon: #B794E6;
+  --blush: #3B2F4D; --mauve: #3C4043; --cream: #282A2C;
+  --bg: #131314; --surface: #1E1F20; --surface-2: #282A2C;
+  --border: #333537; --border-strong: #444746;
+  --text: #E3E3E3; --text-2: #C4C7C5; --focus: #A8C7FA;
+  --good: #6DD58C; --good-bg: #0F2A19;
+  --warn: #F0C35A; --warn-bg: #2E2611;
+  --bad:  #F2B8B5; --bad-bg:  #3A1E1C;
+  --on-plum: #131314; --plum-hover: #D3E3FD; --plum-tint: #0F3A73; --rose-tint: #2A2433;
+  --visited: #D0BCFF; --text-snippet: #D2D4D6; --placeholder: #9AA0A6;
   --seg-err-2: #5A2A27;
-  --tip-bg: #E4E1DC; --tip-text: #2E2E2E; --tip-muted: #6B6B6B; --tip-err: #B3261E;
-  --term-bg: #161513;
+  --tip-bg: #E3E3E3; --tip-text: #1F1F1F; --tip-muted: #444746; --tip-err: #B3261E;
+  --term-bg: #0E0E0F;
+  --backdrop: rgba(0, 0, 0, 0.6);
+  --backdrop-soft: rgba(0, 0, 0, 0.55);
   --shadow-1: none;
   --shadow-2: 0 6px 24px rgba(0, 0, 0, 0.35);
   color-scheme: dark;
@@ -133,20 +138,20 @@ code { font-family: var(--mono); font-size: 0.88em; background: var(--surface-2)
   transition: background 200ms var(--ease);
 }
 .nav-link:hover { background: var(--surface-2); }
-.nav-link .icon { width: 18px; height: 18px; color: var(--rose-ink); }
+.nav-link .icon { width: 18px; height: 18px; color: var(--icon); }
 .is-results .topnav { position: absolute; top: 0; right: 0; z-index: 25; }
 
 /* ---------- Brand / logo ---------- */
 .brand { display: inline-flex; align-items: center; gap: 10px; border: 0; background: none; padding: 0; color: inherit; }
 .brand-icon { width: 72px; height: 72px; }
 .brand-word { font-weight: 600; font-size: 64px; letter-spacing: -2px; line-height: 1; }
-.brand-word .w1 { color: var(--logo-plum); }
-.brand-word .w2 { color: var(--logo-rose); }
+.brand-word { background: var(--logo-grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.brand-word .w1, .brand-word .w2 { color: transparent; }
 
 /* ---------- Search box (shared) ---------- */
 .search-box {
   display: flex; align-items: center; gap: 4px; width: 100%;
-  background: var(--surface); border: 1px solid var(--border); border-radius: 999px;
+  background: var(--surface-2); border: 1px solid var(--surface-2); border-radius: 999px;
   padding: 0 6px 0 18px; min-height: 54px; box-shadow: var(--shadow-1);
   transition: box-shadow 200ms var(--ease), border-color 200ms var(--ease);
 }
@@ -427,13 +432,13 @@ mark { background: transparent; color: var(--text); font-weight: 700; }
 .term-head { display: flex; justify-content: space-between; align-items: center; font-family: var(--mono); font-size: 0.76rem; color: var(--text-2); margin-bottom: 8px; }
 .term-body {
   margin: 0; height: calc(100vh - 290px); min-height: 240px; overflow-y: auto; padding: 10px 12px; border-radius: 10px;
-  background: var(--term-bg); color: #EDE3E6; font-family: var(--mono); font-size: 0.72rem; line-height: 1.65; white-space: pre-wrap; word-break: break-word;
+  background: var(--term-bg); color: #E3E3E3; font-family: var(--mono); font-size: 0.72rem; line-height: 1.65; white-space: pre-wrap; word-break: break-word;
 }
-.ln-info { color: #EDE3E6; }
-.ln-req { color: #E3B9C6; }
-.ln-ok { color: #A9D8B5; }
+.ln-info { color: #E3E3E3; }
+.ln-req { color: #D0BCFF; }
+.ln-ok { color: #A8DAB5; }
 .ln-err { color: #F4A8A1; }
-.ln-dim { color: #A8969C; }
+.ln-dim { color: #9AA0A6; }
 .ln-sep { color: var(--blush); }
 
 /* ---------- Footer ---------- */
@@ -448,7 +453,7 @@ mark { background: transparent; color: var(--text); font-weight: 700; }
   width: min(680px, calc(100% - 32px)); max-height: 85vh; padding: 0; border: 1px solid var(--border);
   border-radius: 18px; background: var(--surface); color: var(--text); box-shadow: var(--shadow-2);
 }
-.how::backdrop { background: rgba(43, 27, 34, 0.45); }
+.how::backdrop { background: var(--backdrop); }
 .how-head { display: flex; justify-content: space-between; align-items: center; padding: 14px 14px 6px 24px; position: sticky; top: 0; background: var(--surface); }
 .how-head h2 { margin: 0; font-size: 1.2rem; color: var(--plum); }
 .how-body { padding: 0 24px 22px; font-size: 0.94rem; color: var(--text-snippet); }
@@ -533,7 +538,7 @@ mark { background: transparent; color: var(--text); font-weight: 700; }
   padding: 14px 18px 16px; box-shadow: var(--shadow-1);
 }
 .ins-head { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; }
-.ins-icon { width: 18px; height: 18px; color: var(--rose-ink); }
+.ins-icon { width: 18px; height: 18px; color: var(--icon); }
 .ins-title { margin: 0; font-size: 0.78rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-2); }
 .ins-verdict { display: inline-flex; align-items: center; gap: 6px; font-size: 0.78rem; font-weight: 600; padding: 2px 10px; border-radius: 999px; }
 .ins-verdict .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
@@ -579,11 +584,8 @@ body { transition: background-color 200ms var(--ease), color 200ms var(--ease); 
 :root[data-theme="dark"] .theme-btn .icon-moon { display: none; }
 
 /* Logo: the inline SVG colours follow the theme (CSS overrides the SVG attributes) */
-.brand-icon circle { fill: var(--logo-face); stroke: var(--logo-plum); }
-.brand-icon rect:nth-of-type(1) { fill: var(--logo-rose); }
-.brand-icon rect:nth-of-type(2) { fill: var(--logo-plum); }
-.brand-icon rect:nth-of-type(3) { fill: var(--logo-blush); }
-.brand-icon path { stroke: var(--logo-rose); }
+.brand-icon circle { fill: var(--logo-face); }
+/* the gradient strokes / fills are in the SVG itself (#slGrad) */
 /* dark logo colours are the --logo-* tokens of the dark theme */
 
 /* Home page: logo, one line of explanation, the search box, then quiet extras */
@@ -601,8 +603,7 @@ body { transition: background-color 200ms var(--ease), color 200ms var(--ease); 
 
 /* Dark theme details that are not plain tokens */
 :root[data-theme="dark"] .term-body { border: 1px solid var(--border); }
-:root[data-theme="dark"] .how::backdrop { background: rgba(0, 0, 0, 0.6); }
-:root[data-theme="dark"] .ln-sep { color: #C9A3A9; }
+:root[data-theme="dark"] .ln-sep { color: #B794E6; }
 
 /* ---------- Phase 1d: phones and tablets ----------
    Goals: no sideways scrolling, nothing cut off, touch targets ≥ 40 px. */
@@ -750,12 +751,11 @@ body { transition: background-color 200ms var(--ease), color 200ms var(--ease); 
   transition: transform 250ms var(--ease), visibility 0s linear 250ms;
 }
 .drawer.open { transform: none; visibility: visible; transition: transform 250ms var(--ease), visibility 0s; }
-.drawer-backdrop { position: fixed; inset: 0; z-index: 55; background: rgba(43, 27, 34, 0.35); }
-:root[data-theme="dark"] .drawer-backdrop { background: rgba(0, 0, 0, 0.55); }
+.drawer-backdrop { position: fixed; inset: 0; z-index: 55; background: var(--backdrop-soft); }
 body.drawer-open { overflow: hidden; }
 
 .drawer-head { display: flex; align-items: center; gap: 10px; padding: 12px 10px 4px 20px; }
-.drawer-icon { width: 20px; height: 20px; color: var(--rose-ink); }
+.drawer-icon { width: 20px; height: 20px; color: var(--icon); }
 .drawer-title { margin: 0; flex: 1; font-size: 1.02rem; font-weight: 600; }
 .pin-check { padding: 0 20px 8px; font-size: 0.86rem; min-height: 36px; }
 .drawer-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--border); background: var(--surface); }
@@ -828,8 +828,12 @@ body.drawer-open { overflow: hidden; }
    ========================================================================= */
 
 :focus-visible { outline-width: 2px; }
-.nav-link .icon, .search-glyph, .submit-icon { color: var(--text-2); }
-.search-box:hover, .search-box:focus-within { box-shadow: none; border-color: var(--border-strong); }
+.nav-link .icon { color: var(--icon); }
+.search-glyph, .submit-icon { color: var(--text-2); }
+/* v2.1: filled search box (#F0F4F9); white with a border while typing */
+.search-box:hover { box-shadow: none; border-color: var(--border); }
+.search-box:focus-within { box-shadow: none; background: var(--surface); border-color: var(--border-strong); }
+.search-box .icon-btn:hover { background: var(--border); }
 .btn:hover { box-shadow: none; }
 
 /* ---------- Top menu: "Behind the scenes" + ⋯ ---------- */

@@ -45,7 +45,7 @@ def submit(q):
 calls = lambda: json.loads(J("JSON.stringify(window.__calls)"))
 diff = lambda a, b: {h: b[h] - a.get(h, 0) for h in b if b[h] != a.get(h, 0)}
 order = lambda: J("[...document.querySelectorAll('#results > li.result')].map(li => li.dataset.key)")
-scores = lambda: J("[...document.querySelectorAll('#results .score')].map(b => +b.textContent)")
+scores = lambda: J("[...document.querySelectorAll('#results .score')].map(b => +b.textContent.replace(/\\D/g, ''))")
 sorted_ok = lambda: (lambda s: all(s[i-1] >= s[i] for i in range(1, len(s))))(scores())
 try:
     c.call('Page.enable'); c.call('Page.addScriptToEvaluateOnNewDocument', source=ortak.MOCK + EXTRA)

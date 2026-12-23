@@ -8,7 +8,7 @@ check = ortak.check
 EXTRA = r"""(() => { window.__calls = 0; const f = window.fetch; window.fetch = (u, o) => { __calls++; return f(u, o); }; window.__errs = []; addEventListener('error', e => __errs.push(e.message)); })();"""
 c = ortak.Chrome(); J = c.js
 done = lambda: ortak.done(c)
-sc = lambda: J("[...document.querySelectorAll('#results .score')].map(b => +b.textContent)")
+sc = lambda: J("[...document.querySelectorAll('#results .score')].map(b => +b.textContent.replace(/\\D/g, ''))")
 setm = lambda m: J(f"(() => {{ const s = document.getElementById('scoring'); s.value = '{m}'; s.dispatchEvent(new Event('change')); }})()")
 try:
     c.call('Page.enable'); c.call('Page.addScriptToEvaluateOnNewDocument', source=ortak.MOCK + EXTRA)

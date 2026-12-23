@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>SearchLens: behind the scenes of a search</title>
   <meta name="description" content="A transparent meta-search engine that shows what happens behind the scenes of every search." data-i18n-content="page.description" />
-  <meta name="theme-color" content="#FAF9F6" />
+  <meta name="theme-color" content="#F8FAFD" />
   <!-- Theme first, before anything is drawn, so a saved dark theme shows without a white flash -->
-  <script src="js/theme.js"></script>
+  <script src="js/theme.js?v=2.1"></script>
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
   <!-- Installable app (PWA): manifest, icons and the iPhone / iPad home-screen settings -->
   <link rel="manifest" href="manifest.json" />
@@ -20,7 +20,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" />
-  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/style.css?v=2.1" />
 </head>
 <body class="is-home">
   <a class="skip-link" href="#q" data-i18n="a11y.skip">Skip to search</a>
@@ -83,11 +83,12 @@
   <header class="search-header">
     <button type="button" class="brand" id="homeBtn" aria-label="SearchLens home" data-i18n-aria-label="brand.home">
       <svg class="brand-icon" viewBox="0 0 48 48" aria-hidden="true">
-        <circle cx="20" cy="20" r="14" fill="#FFFFFF" stroke="#6D2E46" stroke-width="4"/>
-        <rect x="11" y="12.5" width="11" height="4" rx="2" fill="#A26769"/>
-        <rect x="15" y="18" width="13" height="4" rx="2" fill="#6D2E46"/>
-        <rect x="12" y="23.5" width="8" height="4" rx="2" fill="#D5B9B2"/>
-        <path d="M30.5 30.5 L41.5 41.5" stroke="#A26769" stroke-width="5.5" stroke-linecap="round" fill="none"/>
+        <defs><linearGradient id="slGrad" x1="4" y1="0" x2="44" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#4285F4"/><stop offset="0.5" stop-color="#9B72CB"/><stop offset="1" stop-color="#D96570"/></linearGradient></defs>
+        <circle cx="20" cy="20" r="14" fill="#FFFFFF" stroke="url(#slGrad)" stroke-width="4"/>
+        <rect x="11" y="12.5" width="11" height="4" rx="2" fill="url(#slGrad)"/>
+        <rect x="15" y="18" width="13" height="4" rx="2" fill="url(#slGrad)"/>
+        <rect x="12" y="23.5" width="8" height="4" rx="2" fill="url(#slGrad)" opacity="0.55"/>
+        <path d="M30.5 30.5 L41.5 41.5" stroke="url(#slGrad)" stroke-width="5.5" stroke-linecap="round" fill="none"/>
       </svg>
       <span class="brand-word"><span class="w1">Search</span><span class="w2">Lens</span></span>
     </button>
@@ -170,7 +171,7 @@
     </div>
     <!-- Filter tabs (like Google's All / Images / News row) -->
     <!-- Phase 2b: "All" + the 3 sources with the most results; the others are under "More ▾".
-         Sort and "Relevant only" are behind the "Filter" button. -->
+         Sort and "Strong matches only" are behind the "Filter" button. -->
     <div class="tabs-row">
       <div class="tabs" id="filterChips" role="group" aria-label="Filter results by source" data-i18n-aria-label="results.tabsLabel"></div>
       <div class="menu-wrap more-src" id="moreSrcWrap" hidden>
@@ -189,7 +190,7 @@
         <div class="menu-panel filter-panel" id="filterPanel" hidden>
           <label for="sortBy" class="menu-label" data-i18n="results.sortLabel">Sort by</label>
           <select id="sortBy">
-            <option value="score" data-i18n="results.sortScore">Sort: relevance</option>
+            <option value="score" data-i18n="results.sortScore">Best match</option>
             <option value="source" data-i18n="results.sortSource">Sort: source</option>
           </select>
           <!-- Phase 2e: scoring method; the results get the new scores without searching again -->
@@ -198,7 +199,7 @@
             <option value="classic" data-i18n="scoring.classic">Classic</option>
             <option value="bm25" data-i18n="scoring.bm25">BM25</option>
           </select>
-          <label class="check"><input type="checkbox" id="onlyRelevant" /> <span data-i18n="results.onlyRelevant" data-i18n-params='{"n":50}'>Relevant only (≥ 50)</span></label>
+          <label class="check"><input type="checkbox" id="onlyRelevant" /> <span data-i18n="results.onlyRelevant" data-i18n-params='{"n":50}'>Strong matches only (≥ 50%)</span></label>
         </div>
       </div>
     </div>
@@ -371,7 +372,7 @@
         <li><b>Parallel requests:</b> every selected source is queried <em>at the same time</em>.</li>
         <li><b>Measurement:</b> start, first byte, download and processing times are measured with sub-millisecond precision.</li>
         <li><b>Merging:</b> results pointing to the same address are deduplicated.</li>
-        <li><b>Scoring:</b> each result gets a 0–100 relevance score, and you can see where the score came from.</li>
+        <li><b>Matching:</b> each result gets a match from 0% to 100%, and you can see where the match came from ("Why a 100% match?").</li>
       </ol>
       <h3>How are the metrics calculated?</h3>
       <p><b>Times</b> are measured with the browser's <code>performance.now()</code> clock. Each request is split into three parts:</p>
@@ -381,8 +382,8 @@
         <li><b>Processing:</b> parsing the JSON and converting results into a common format.</li>
       </ul>
       <p><b>Parallel speed-up</b> = sum of all source times ÷ actual elapsed time. It shows how much longer the search would take if requests were sent one after another.</p>
-      <p><b>Relevance score (0–100):</b> term coverage in title (45), term coverage in snippet (20), exact phrase match (15), title starts with the query (10), the source's own ranking (10). Words with suffixes (<i>cat → cats</i>) and one-letter typos get partial credit.</p>
-      <p><b>Estimated precision</b> = share of results scoring 50 or more. This is an <i>estimate</i>: measuring true accuracy requires a human to label each result as right or wrong. Here a text-matching approximation is used instead.</p>
+      <p><b>Match (0–100%):</b> term coverage in title (up to 45), term coverage in snippet (20), exact phrase match (15), title starts with the query (10), the source's own ranking (10); the parts add up to the match percentage. Words with suffixes (<i>cat → cats</i>) and one-letter typos get partial credit.</p>
+      <p><b>Estimated precision</b> = share of results with a match of 50% or more (strong matches). This is an <i>estimate</i>: measuring true accuracy requires a human to label each result as right or wrong. Here a text-matching approximation is used instead.</p>
       <p><b>Network detail (DNS / TCP / TLS):</b> read from the browser's Resource Timing API. If the server does not send a <code>Timing-Allow-Origin</code> header, the browser hides these details for security reasons and the tooltip says "hidden".</p>
       </div>
 
@@ -392,7 +393,7 @@
         <li><b>Paralel istekler:</b> seçili her kaynağa <em>aynı anda</em> sorulur.</li>
         <li><b>Ölçüm:</b> başlangıç, ilk bayt, indirme ve işleme süreleri milisaniyenin altında bir hassasiyetle ölçülür.</li>
         <li><b>Birleştirme:</b> aynı adrese giden sonuçlar tek sonuçta birleştirilir.</li>
-        <li><b>Puanlama:</b> her sonuç 0–100 arası bir İlgililik Puanı alır ve puanın nereden geldiğini görebilirsin.</li>
+        <li><b>Eşleştirme:</b> her sonuç %0 ile %100 arasında bir eşleşme değeri alır ve bu değerin nereden geldiğini görebilirsin ("Neden %100 eşleşme?").</li>
       </ol>
       <h3>Ölçümler nasıl hesaplanıyor?</h3>
       <p><b>Süreler</b> tarayıcının <code>performance.now()</code> saatiyle ölçülür. Her istek üç parçaya ayrılır:</p>
@@ -402,8 +403,8 @@
         <li><b>İşleme:</b> JSON'un çözülmesi ve sonuçların ortak bir biçime çevrilmesi.</li>
       </ul>
       <p><b>Paralel hızlanma</b> = bütün kaynakların sürelerinin toplamı ÷ gerçekte geçen süre. İstekler sırayla gönderilseydi aramanın kaç kat uzun süreceğini gösterir.</p>
-      <p><b>İlgililik Puanı (0–100):</b> başlıkta terim kapsaması (45), açıklamada terim kapsaması (20), tam ifade eşleşmesi (15), başlığın sorguyla başlaması (10), kaynağın kendi sıralaması (10). Ek almış kelimeler (<i>kedi → kediler</i>) ve tek harflik yazım hataları kısmi puan alır.</p>
-      <p><b>Tahmini İsabet</b> = 50 ve üzeri puan alan sonuçların oranı. Bu bir <i>tahmindir</i>: gerçek doğruluğu ölçmek için her sonucun bir insan tarafından doğru ya da yanlış diye işaretlenmesi gerekir. Burada onun yerine metin eşleşmesine dayalı bir yaklaşım kullanılır.</p>
+      <p><b>Eşleşme (%0–100):</b> başlıkta terim kapsaması (en çok 45), açıklamada terim kapsaması (20), tam ifade eşleşmesi (15), başlığın sorguyla başlaması (10), kaynağın kendi sıralaması (10); parçaların toplamı eşleşme yüzdesidir. Ek almış kelimeler (<i>kedi → kediler</i>) ve tek harflik yazım hataları kısmi katkı alır.</p>
+      <p><b>Tahmini İsabet</b> = eşleşmesi %50 ve üzeri olan sonuçların (güçlü eşleşmelerin) oranı. Bu bir <i>tahmindir</i>: gerçek doğruluğu ölçmek için her sonucun bir insan tarafından doğru ya da yanlış diye işaretlenmesi gerekir. Burada onun yerine metin eşleşmesine dayalı bir yaklaşım kullanılır.</p>
       <p><b>Ağ ayrıntısı (DNS / TCP / TLS):</b> tarayıcının Resource Timing API'sinden okunur. Sunucu <code>Timing-Allow-Origin</code> başlığını göndermezse tarayıcı güvenlik nedeniyle bu ayrıntıları gizler ve ayrıntı kutusunda "sunucu gizliyor" yazar.</p>
       </div>
     </div>
@@ -418,31 +419,31 @@
   </div>
 
   <!-- Order matters: dictionaries and the language system first, then helper files, then the app -->
-  <script src="js/lang/en.js"></script>
-  <script src="js/lang/tr.js"></script>
-  <script src="js/i18n.js"></script>
-  <script src="js/ranking.js"></script>
-  <script src="js/bm25.js"></script>
-  <script src="js/sources.js"></script>
-  <script src="js/insights.js"></script>
-  <script src="js/drawer.js"></script>
-  <script src="js/menu.js"></script>
-  <script src="js/share.js"></script>
-  <script src="js/retry.js"></script>
-  <script src="js/cache.js"></script>
-  <script src="js/stream.js"></script>
-  <script src="js/pwa.js"></script>
-  <script src="js/judge.js"></script>
-  <script src="js/senses.js"></script>
-  <script src="js/preview.js"></script>
-  <script src="js/stats.js"></script>
-  <script src="js/measure.js"></script>
-  <script src="js/compare.js"></script>
-  <script src="js/csv.js"></script>
-  <script src="js/images.js"></script>
-  <script src="js/videos.js"></script>
-  <script src="js/voice.js"></script>
-  <script src="js/speak.js"></script>
-  <script src="js/app.js"></script>
+  <script src="js/lang/en.js?v=2.1"></script>
+  <script src="js/lang/tr.js?v=2.1"></script>
+  <script src="js/i18n.js?v=2.1"></script>
+  <script src="js/ranking.js?v=2.1"></script>
+  <script src="js/bm25.js?v=2.1"></script>
+  <script src="js/sources.js?v=2.1"></script>
+  <script src="js/insights.js?v=2.1"></script>
+  <script src="js/drawer.js?v=2.1"></script>
+  <script src="js/menu.js?v=2.1"></script>
+  <script src="js/share.js?v=2.1"></script>
+  <script src="js/retry.js?v=2.1"></script>
+  <script src="js/cache.js?v=2.1"></script>
+  <script src="js/stream.js?v=2.1"></script>
+  <script src="js/pwa.js?v=2.1"></script>
+  <script src="js/judge.js?v=2.1"></script>
+  <script src="js/senses.js?v=2.1"></script>
+  <script src="js/preview.js?v=2.1"></script>
+  <script src="js/stats.js?v=2.1"></script>
+  <script src="js/measure.js?v=2.1"></script>
+  <script src="js/compare.js?v=2.1"></script>
+  <script src="js/csv.js?v=2.1"></script>
+  <script src="js/images.js?v=2.1"></script>
+  <script src="js/videos.js?v=2.1"></script>
+  <script src="js/voice.js?v=2.1"></script>
+  <script src="js/speak.js?v=2.1"></script>
+  <script src="js/app.js?v=2.1"></script>
 </body>
 </html>

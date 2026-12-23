@@ -107,7 +107,7 @@ try:
     check('retry link gone (no errors left)', J("document.getElementById('retryBtn').hidden"))
     n1 = J("document.querySelectorAll('#results .result').length")
     check('new results merged into the list', n1 > n0, (n0, n1))
-    check('results still sorted by score', J("(() => { const s = [...document.querySelectorAll('#results .score')].map(b => +b.textContent); return s.every((v, i) => !i || s[i - 1] >= v); })()"))
+    check('results still sorted by score', J("(() => { const s = [...document.querySelectorAll('#results .score')].map(b => +b.textContent.replace(/\\D/g, '')); return s.every((v, i) => !i || s[i - 1] >= v); })()"))
     check('summary line updated', J("document.getElementById('resultStats').textContent").startswith(str(n1)), J("document.getElementById('resultStats').textContent"))
     check('Behind the scenes: 8/8 sources ok, no retry buttons', J("document.querySelectorAll('#srcBody .badge.ok').length === 8 && !document.querySelector('#srcBody [data-retry]')"))
     check('Pipeline has a "Tekrar deneme" step', J("[...document.querySelectorAll('#pipeline .stage-name')].some(e => e.textContent === 'Tekrar deneme')"))

@@ -281,6 +281,15 @@ Her aşama ancak bunlar yapıldıktan sonra kapanır:
 - ✅ v2.0: final sürüm
 - ✅ Lighthouse (v2.0, pagespeed.web.dev, 12 Aralık 2026): **mobil** Performance 99 · Accessibility 98 · Best practices 100 · SEO 100; **masaüstü** 100 · 100 · 100 · 100. Ayrıntı: [LIGHTHOUSE.md](LIGHTHOUSE.md)
 
+## Aşama 8: Gemini renkleri ve "match" etiketi (v2.1, `asama-8-gemini` dalı)
+- ✅ Yalnızca görünüm ve görünen metinler değişti; arama mantığı, puan hesabı, eşik (50), sesli arama, Görseller / Videolar, ölçüm laboratuvarı, önbellek, PWA ve paylaşılabilir link aynı
+- ✅ Gemini'nin açık temasına benzer palet (yalnız CSS tokenları): arka plan `#F8FAFD`, kartlar `#FFFFFF`, arama kutusu / hover `#F0F4F9`, ana renk `#0B57D0` (hover `#0842A0`), mor ikon `#9B72CB`, mor yazı `#7248B9`, metin `#1F1F1F` / `#444746`, kenarlık `#E1E5EA` / `#C4C7C5`; koyu tema `#131314` / `#1E1F20` / `#E3E3E3`. Bütün metin / arka plan çiftleri ≥ 4.5:1 (ikonlar ≥ 3:1); logo degradesi açık zeminde ~3.4:1 (logo, WCAG kontrast kuralı dışında)
+- ✅ Logo (büyüteç + "SearchLens") `#4285F4 → #9B72CB → #D96570` degradesiyle yeniden renklendirildi; favicon, PWA ikonları (180 / 192 / 512 / maskable 512) ve theme-color yeni palette
+- ✅ "score" yerine "match", değer yüzde: "100% match", "Why a 100% match?", "Best match", "Strong matches only (≥ 50%)", "Avg match" (TR: "%100 eşleşme", "Neden %100 eşleşme?", "En iyi eşleşme", "Yalnız güçlü eşleşmeler (≥ %50)", "Ort. eşleşme"); README ve "How it works" güncellendi
+- ✅ Service worker sürümü `2026-12-23-v2.1`; CSS / JS bağlantılarına `?v=2.1`
+- ✅ Testler: 303 birim testi, dokunma testi 395/395, düzen testi 1134/1134, uçtan uca 386/386 (yalnızca metni değişen beklentiler güncellendi)
+- ✅ Lighthouse (yerel, Lighthouse 13.9.1, Python sunucusu, sıkıştırmasız): v2.0 ve v2.1 aynı: mobil 77 · 98 · 100 · 100, masaüstü 99 · 98 · 100 · 100; renk kontrastı denetimi geçti. Ayrıntı: [LIGHTHOUSE.md](LIGHTHOUSE.md)
+
 ---
 
 ## Doğrulananlar

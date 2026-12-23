@@ -44,3 +44,17 @@ https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https://seymarume
 ```
 
 Masaüstü için `strategy=mobile` yerine `strategy=desktop`. Ya da https://pagespeed.web.dev/ sayfasına site adresini yapıştır.
+
+## v2.1 (Gemini renkleri) — önce / sonra, yerel ölçüm (23 Aralık 2026)
+
+PageSpeed Insights API yine günlük kota dolu döndü (HTTP 429), bu yüzden Lighthouse 13.9.1 yerel olarak çalıştırıldı (Chrome, `python -m http.server`, sıkıştırma yok). İki sürüm aynı koşulda ölçüldü; mobil Performance, sıkıştırmasız yerel sunucu yüzünden GitHub Pages'taki ölçümden düşüktür.
+
+| Sürüm | Cihaz | Performance | Accessibility | Best practices | SEO |
+|---|---|---|---|---|---|
+| v2.0 | Mobil | 77 | 98 | 100 | 100 |
+| v2.1 | Mobil | 77 | 98 | 100 | 100 |
+| v2.0 | Masaüstü | 99 | 98 | 100 | 100 |
+| v2.1 | Masaüstü | 99 | 98 | 100 | 100 |
+
+Renk kontrastı denetimi (color-contrast) iki sürümde de geçti. Accessibility'de eksik kalan tek denetim v2.0'dan beri aynı: `landmark-one-main` (sayfada `<main>` bölgesi yok).
+

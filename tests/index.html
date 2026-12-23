@@ -431,7 +431,7 @@
 
     test('Onaylanan Türkçe terimler', () => {
       eq(I.translate('tr', 'insights.title'), 'Arama İçgörüleri', 'Search Insights');
-      eq(I.translate('tr', 'results.scoreTitle'), 'İlgililik Puanı (0–100)', 'Relevance score');
+      eq(I.translate('tr', 'results.scoreTitle'), 'Eşleşme (%0–100)', 'Match');
       eq(I.translate('tr', 'kpi.precision'), 'Tahmini İsabet', 'Estimated precision');
       eq(I.translate('tr', 'tab.timeline'), 'Zaman Çizelgesi', 'Timeline');
       eq(I.translate('tr', 'tab.log'), 'Sistem Günlüğü', 'System log');
@@ -520,7 +520,7 @@
       eq(div.children[1].getAttribute('placeholder'), 'Wikipedia, GitHub, makale, kitap ara…', 'yer tutucu');
       eq(div.children[2].getAttribute('aria-label'), 'Aramayı temizle', 'ekran okuyucu');
       eq(div.children[3].getAttribute('title'), 'Bu aramayı tekrarla', 'ipucu');
-      eq(div.children[4].textContent, 'Sadece ilgili olanlar (≥ 50)', 'parametreli');
+      eq(div.children[4].textContent, 'Yalnız güçlü eşleşmeler (≥ %50)', 'parametreli');
       I.apply(div, 'en');
       eq(div.children[0].textContent, 'How it works', 'geri İngilizce');
     });
@@ -813,9 +813,9 @@
         ok(TR[k] !== undefined, 'tr eksik: ' + k);
         ok(JSON.stringify(TR[k]) !== JSON.stringify(EN[k]), 'çevrilmemiş: ' + k);
       });
-      eq(I.translate('en', 'insights.summary', { rel: 1, n: 1, th: 50 }), '1 of 1 result looks relevant (score ≥ 50).');
-      eq(I.translate('en', 'insights.summary', { rel: 42, n: 65, th: 50 }), '42 of 65 results look relevant (score ≥ 50).');
-      eq(I.translate('tr', 'insights.summary', { rel: 42, n: 65, th: 50 }), '65 sonuçtan 42 tanesi ilgili görünüyor (puan ≥ 50).');
+      eq(I.translate('en', 'insights.summary', { rel: 1, n: 1, th: 50 }), '1 of 1 result looks relevant (match ≥ 50%).');
+      eq(I.translate('en', 'insights.summary', { rel: 42, n: 65, th: 50 }), '42 of 65 results look relevant (match ≥ 50%).');
+      eq(I.translate('tr', 'insights.summary', { rel: 42, n: 65, th: 50 }), '65 sonuçtan 42 tanesi ilgili görünüyor (eşleşme ≥ %50).');
     });
 
     // =====================================================================
@@ -2010,7 +2010,7 @@
        'preview.requests', 'preview.fromCache', 'preview.errors', 'preview.timelineTitle', 'log.previewRequest', 'log.previewResponse', 'log.previewCache', 'log.previewError']
         .forEach((k) => ok(EN[k] && TR[k] && EN[k] !== TR[k], k));
       eq(I.translate('tr', 'preview.open'), 'Önizle');
-      eq(I.translate('en', 'preview.score', { n: 87, method: 'BM25' }), 'Score 87 (BM25)');
+      eq(I.translate('en', 'preview.score', { n: 87, method: 'BM25' }), '87% match (BM25)');
     });
 
     // =====================================================================
@@ -2175,7 +2175,7 @@
       const A = full(1, 'Turing machine', 'en'), B = full(2, 'Turing makinesi', 'tr', { total: 980, unique: 47, estPrecision: 0.68, ms: 12, fromCache: true, top: tops(['3', '9']) });
       const h = CM.tableHtml(A, B, cFmt('tr'));
       ok(h.includes('“Turing machine” ile “Turing makinesi”'), 'başlık');
-      ['Sonuç sayısı', 'Tekil sonuç', 'İlgili (≥50)', 'Tahmini isabet', 'Gerçek isabet', 'Süre', 'Puanlama', 'Dil'].forEach((r) => ok(h.includes(r), r));
+      ['Sonuç sayısı', 'Tekil sonuç', 'Güçlü eşleşme (≥ %50)', 'Tahmini isabet', 'Gerçek isabet', 'Süre', 'Puanlama', 'Dil'].forEach((r) => ok(h.includes(r), r));
       ok(h.includes('<b>1.234</b> <span class="cmp-up" aria-hidden="true">▲</span>'), 'çok sonuç: kalın + ▲, Türkçe binlik nokta');
       ok(h.includes('<b>%68</b>'), 'tahmini isabette B daha iyi');
       ok(h.includes('önbellekten') && h.includes('adil değil'), 'önbellek notu ve uyarı');

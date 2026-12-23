@@ -37,7 +37,7 @@ try:
     check('service worker registered with scope /search-lens/ and active', st['scope'] == BASE and st['state'] == 'activated', st)
     man = J("fetch(document.querySelector('link[rel=manifest]').href).then(r => r.json())")
     check('manifest: name, short_name, standalone, start_url and scope "./"', man['short_name'] == 'SearchLens' and man['display'] == 'standalone' and man['start_url'] == './' and man['scope'] == './', man)
-    check('manifest colours from the palette (#FAF9F6)', man['background_color'] == '#FAF9F6' and man['theme_color'] == '#FAF9F6')
+    check('manifest colours from the palette (#F8FAFD)', man['background_color'] == '#F8FAFD' and man['theme_color'] == '#F8FAFD')
     icons = J("""Promise.all([...%s.map(i => i.src), document.querySelector('link[rel=apple-touch-icon]').getAttribute('href')].map(src => new Promise(ok => {
         const im = new Image(); im.onload = () => ok([src, im.naturalWidth, im.naturalHeight]); im.onerror = () => ok([src, 0, 0]); im.src = src; })))""" % json.dumps(man['icons']))
     print('   icons:', icons)

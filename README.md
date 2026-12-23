@@ -2,9 +2,9 @@
 
 ### 🌐 [**Try it live →**](https://seymarumeysabulbul3834-dotcom.github.io/search-lens/)
 
-**EN** · SearchLens is a transparent meta-search engine. One query goes to 8 free, open sources at once; you get one ranked list, and you can see everything that happened behind it: which source answered how fast, how each result was scored, and how good the results really are.
+**EN** · SearchLens is a transparent meta-search engine. One query goes to 8 free, open sources at once; you get one ranked list, and you can see everything that happened behind it: which source answered how fast, how well each result matches the query (0–100% match), and how good the results really are.
 
-**TR** · SearchLens, şeffaf bir üst arama motorudur. Tek bir arama aynı anda 8 ücretsiz, açık kaynağa gider; tek bir sıralı liste gelir ve arkasında olan her şey görünür: hangi kaynak ne kadar hızlı cevap verdi, her sonuç nasıl puanlandı, sonuçlar gerçekte ne kadar iyi.
+**TR** · SearchLens, şeffaf bir üst arama motorudur. Tek bir arama aynı anda 8 ücretsiz, açık kaynağa gider; tek bir sıralı liste gelir ve arkasında olan her şey görünür: hangi kaynak ne kadar hızlı cevap verdi, her sonucun aramayla ne kadar eşleştiği (%0–100 eşleşme), sonuçlar gerçekte ne kadar iyi.
 
 No installation: open the link, type a query, press Enter. Turkish and English interface, light and dark theme, phones to wide screens, installable as an app.
 
@@ -26,7 +26,7 @@ No installation: open the link, type a query, press Enter. Turkish and English i
 
 **Phase 1 · Interface**
 - Turkish / English interface (TR | EN, remembered); every text written by the page is translated, the results themselves are not
-- **Search Insights**: a plain-language summary above the results (strong / mixed / weak, score spread, which sources brought the relevant results, tips)
+- **Search Insights**: a plain-language summary above the results (strong / mixed / weak, match spread, which sources brought the relevant results, tips)
 - Calm home page, light and dark theme (follows the system until you choose), every text at least 4.5:1 contrast
 - Works from 320 px phones to 1920 px screens without sideways scrolling
 
@@ -76,7 +76,7 @@ search-lens/
 ├── js/i18n.js        → Language engine: TR | EN switch, translation, number/time formats
 ├── js/theme.js       → Light / dark theme (loaded first, in <head>)
 ├── js/insights.js    → Search Insights: summary of a finished search (read-only)
-├── js/ranking.js     → Query analysis, relevance scoring, deduplication
+├── js/ranking.js     → Query analysis, match calculation (0–100%), deduplication
 ├── js/bm25.js        → Optional BM25 scoring (Filter → Scoring)
 ├── js/sources.js     → Definitions of the 8 sources
 ├── js/app.js         → Main logic: send requests, measure, render
@@ -112,22 +112,22 @@ search-lens/
 
 The interface is available in **English** (default) and **Turkish**. Use the **TR | EN** switch at the top right; the choice is saved in the browser (`localStorage`).
 
-- Every text written by SearchLens changes language: buttons, panels, the score breakdown, result labels (author, tags, word count …), tooltips and the system log. Numbers follow the language too (`1,234` / `1.234`, `68%` / `%68`).
+- Every text written by SearchLens changes language: buttons, panels, the match breakdown ("Why a 100% match?"), result labels (author, tags, word count …), tooltips and the system log. Numbers follow the language too (`1,234` / `1.234`, `68%` / `%68`).
 - Switching language redraws the current page from memory. The search is **not** repeated.
 - Search results themselves (titles, snippets, source names) are **never translated**; they stay in their original language.
-- Relevance scores do not depend on the selected language.
+- Match percentages do not depend on the selected language.
 
 Texts live in `js/lang/en.js` and `js/lang/tr.js`. To change a text, edit it there; both files must have the same keys.
 
 ## Tests
 
-Open `tests/index.html` in a browser (double-click). No installation or internet connection is needed. It checks the query analysis, the relevance score, deduplication, reading the 8 sources' responses, the language system, the shareable link, the merging of retried sources, the cache and the placing of results as they arrive.
+Open `tests/index.html` in a browser (double-click). No installation or internet connection is needed. It checks the query analysis, the match calculation, deduplication, reading the 8 sources' responses, the language system, the shareable link, the merging of retried sources, the cache and the placing of results as they arrive.
 
 Current status: **303 / 303 tests pass.**
 
-Touch test for phones: `python tests/dokunma-testi.py` (needs Python 3 and Google Chrome). It opens the page as a phone (320, 360 and 390 px, touch emulation), taps "⋯", "Behind the scenes", "Filter", "More ▾", a score, 👍 / 👎 and the "Did you mean?" line (a meaning, its main page card, back / forward, ✕, a shared link with a meaning) the "Preview" button, the "All · Images · Videos" tabs, 🎤 and 🔊 "Read" with real touch events, and checks that each one opens, is at least 44 × 44 px (or has a 44 px tap area), and is not covered by another layer. Current status: **395 / 395 checks pass.**
+Touch test for phones: `python tests/dokunma-testi.py` (needs Python 3 and Google Chrome). It opens the page as a phone (320, 360 and 390 px, touch emulation), taps "⋯", "Behind the scenes", "Filter", "More ▾", a match badge, 👍 / 👎 and the "Did you mean?" line (a meaning, its main page card, back / forward, ✕, a shared link with a meaning) the "Preview" button, the "All · Images · Videos" tabs, 🎤 and 🔊 "Read" with real touch events, and checks that each one opens, is at least 44 × 44 px (or has a 44 px tap area), and is not covered by another layer. Current status: **395 / 395 checks pass.**
 
-Layout test: `python tests/duzen-testi.py` (Python 3 and Google Chrome, no internet). It opens the page at 21 widths from 320 to 1920 px, in Turkish + dark and English + light, in 27 states (home, results, open score, BM25, the drawer's tabs, the Evaluation tab with marks, pinned panels, menus, settings, a failed source, the notices, the "Did you mean?" line, a chosen meaning with its main page card, the extra request in Sources, and the preview: the side panel on wide screens, inside the result on narrow ones, the measurement table with all its rows open, an open comparison of two searches with long names, the Images and Videos tabs with long titles and a picture that does not load, 🎤 listening, a voice search error and 🔊 reading) and checks that nothing sticks out sideways, the top buttons do not overlap the logo or the search box, the drawer fits, and every text has at least 4.5:1 contrast. Current status: **1134 / 1134 screens pass** (takes about 8 minutes).
+Layout test: `python tests/duzen-testi.py` (Python 3 and Google Chrome, no internet). It opens the page at 21 widths from 320 to 1920 px, in Turkish + dark and English + light, in 27 states (home, results, open match breakdown, BM25, the drawer's tabs, the Evaluation tab with marks, pinned panels, menus, settings, a failed source, the notices, the "Did you mean?" line, a chosen meaning with its main page card, the extra request in Sources, and the preview: the side panel on wide screens, inside the result on narrow ones, the measurement table with all its rows open, an open comparison of two searches with long names, the Images and Videos tabs with long titles and a picture that does not load, 🎤 listening, a voice search error and 🔊 reading) and checks that nothing sticks out sideways, the top buttons do not overlap the logo or the search box, the drawer fits, and every text has at least 4.5:1 contrast. Current status: **1134 / 1134 screens pass** (takes about 8 minutes).
 
 End-to-end tests in `tests/e2e/` (Python 3 and Google Chrome, no internet: sample answers and a local web server; Chrome is also kept from reaching any other host). Each one drives the real page like a user:
 
@@ -195,7 +195,7 @@ Internet Archive is not used (no content filter).
 
 **Parallel speed-up** = (sum of all source durations) ÷ (actual elapsed time)
 
-**Relevance score (0–100):**
+**Match (0–100%):** each result gets a match percentage; the parts below add up to it ("Why a 100% match?" on every result shows them). Results are sorted by **Best match**.
 
 | Component | Max |
 |---|---|
@@ -207,7 +207,7 @@ Internet Archive is not used (no content filter).
 
 Words with suffixes (*cat → cats*) get 0.75 credit and one-letter typos get 0.5. Turkish characters are folded (ç→c, ş→s, ı→i), so Turkish queries work as well.
 
-**Estimated precision** = share of results scoring ≥ 50. This is an **estimate**: true accuracy would require humans to label each result. That is what 👍 / 👎 does: **real precision** = 👍 / (👍 + 👎) among the marked results, shown next to the estimate. Each mark is also compared with the score's guess (score ≥ 50 → relevant) for both methods: true / false positives and negatives and the agreement rate.
+**Estimated precision** = share of results with a match of 50% or more (**Strong matches only (≥ 50%)** shows just these). This is an **estimate**: true accuracy would require humans to label each result. That is what 👍 / 👎 does: **real precision** = 👍 / (👍 + 👎) among the marked results, shown next to the estimate. Each mark is also compared with the match's guess (match ≥ 50% → relevant) for both methods: true / false positives and negatives and the agreement rate.
 
 ## Adding a new source
 
@@ -243,13 +243,15 @@ Optional, for the Turkish / English interface: `noteKey` on the source and `snip
 | v1.6 | Images and Videos tabs |
 | v1.7 | Voice search and read aloud |
 | v2.0 | Final release: better voice choice, this README and new screenshots |
+| v2.1 | Gemini-like colours (blue accent, purple icons, gradient logo, new app icons) and "match" instead of "score": "100% match", "Why a 100% match?", "Best match", "Strong matches only (≥ 50%)", "Avg match" (same calculation and threshold) |
 
 The full roadmap (in Turkish) is in [docs/YOL_HARITASI.md](docs/YOL_HARITASI.md); the manual checklist in [docs/KONTROL_LISTESI.md](docs/KONTROL_LISTESI.md).
 
 ## Design
 
 - Style: minimal / Swiss, light and dark theme (every colour is a CSS token; the dark theme only changes the tokens)
-- Palette: `#CEBEBE` `#ECE2D0` `#D5B9B2` `#A26769` `#6D2E46`
+- Palette (v2.1, Gemini-like light theme): page `#F8FAFD`, cards `#FFFFFF`, search box / hover `#F0F4F9`, accent `#0B57D0` (hover `#0842A0`), purple `#9B72CB` (icons) / `#7248B9` (text), text `#1F1F1F` / `#444746`, borders `#E1E5EA` / `#C4C7C5`; dark theme `#131314` / `#1E1F20` / `#E3E3E3`
+- Logo: the magnifier and the word "SearchLens" in the gradient `#4285F4 → #9B72CB → #D96570`
 - Fonts: IBM Plex Sans + JetBrains Mono
 - Accessible: 4.5:1 text contrast in both themes, visible focus rings, keyboard shortcut `/`, reduced-motion support
 - Responsive: checked from 320 px to 1920 px with no sideways scrolling

@@ -89,7 +89,7 @@ try:
     ranks = J("[...document.querySelectorAll('#compareView .cmp-common li .cmp-rank')].map(e => e.textContent)")
     check('shared list with "A rank. → B rank."', ranks == [f'{A.index(u) + 1}. → {B.index(u) + 1}.' for u in common], ranks)
     check('rows: Sonuç sayısı … Dil; real precision "—" for A, %100 for B', [J(f"document.querySelectorAll('#compareView .cmp-table tbody th')[{i}].textContent") for i in range(8)]
-          == ['Sonuç sayısı', 'Tekil sonuç', 'İlgili (≥50)', 'Tahmini isabet', 'Gerçek isabet', 'Süre', 'Puanlama', 'Dil'] and cell('Gerçek isabet', 0) == '—' and cell('Gerçek isabet', 1).startswith('%100'), cell('Gerçek isabet', 1))
+          == ['Sonuç sayısı', 'Tekil sonuç', 'Güçlü eşleşme (≥ %50)', 'Tahmini isabet', 'Gerçek isabet', 'Süre', 'Puanlama', 'Dil'] and cell('Gerçek isabet', 0) == '—' and cell('Gerçek isabet', 1).startswith('%100'), cell('Gerçek isabet', 1))
     ups = J("""[...document.querySelectorAll('#compareView .cmp-table tbody tr')].slice(0, 5).map(r => [...r.querySelectorAll('td')].map(td =>
       [td.textContent.replace(/[▲(].*$/, '').trim(), !!td.querySelector('b + .cmp-up')]))""")
     val = lambda t: None if t == '—' else float(t.replace('%', '').replace('.', '').replace(',', '.'))
