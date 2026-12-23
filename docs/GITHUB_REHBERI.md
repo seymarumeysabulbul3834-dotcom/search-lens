@@ -47,10 +47,11 @@ search-lens/
 ├── index.html
 ├── README.md
 ├── LICENSE
+├── screenshot.png
 ├── .gitignore        (Windows/Mac bunu gizleyebilir, sorun değil)
 ├── css/   → style.css
 ├── js/    → app.js, ranking.js, sources.js
-└── docs/  → GITHUB_REHBERI.md, PROJE_ACIKLAMASI.md, img/ (ekran görüntüleri)
+└── docs/  → GITHUB_REHBERI.md, PROJE_ACIKLAMASI.md
 ```
 
 ### 2.2 Bilgisayarında dene

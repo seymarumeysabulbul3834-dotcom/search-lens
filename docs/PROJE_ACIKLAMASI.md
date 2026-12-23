@@ -146,48 +146,17 @@ const recs = await Promise.all(promises);                   // hepsi bitene kada
 
 ```
 search-lens/
-├── index.html        ~255 satır  Sayfanın iskeleti
-├── css/style.css     ~990 satır  Görünüm: renk paleti, yazı tipleri, ana sayfa ve sonuç sayfası düzeni
+├── index.html        ~190 satır  Sayfanın iskeleti
+├── css/style.css     ~440 satır  Görünüm: renk paleti, yazı tipleri, ana sayfa ve sonuç sayfası düzeni
 ├── assets/                       Logo (logo.svg) ve sekme simgesi (favicon.svg)
-├── js/lang/en.js     ~250 satır  İngilizce arayüz metinleri (sözlük)
-├── js/lang/tr.js     ~250 satır  Türkçe arayüz metinleri (sözlük)
-├── js/i18n.js        ~260 satır  Dil motoru: TR | EN düğmesi, çeviri, sayı/saat biçimleri
-├── js/theme.js       ~110 satır  Açık / koyu tema (sayfa çizilmeden önce, <head> içinde yüklenir)
-├── js/insights.js    ~100 satır  Arama İçgörüleri: biten bir aramanın özeti (yalnızca okur)
-├── js/ranking.js     ~190 satır  Sorgu analizi, puanlama, tekilleştirme (saf mantık)
-├── js/bm25.js        ~110 satır  İkinci puanlama seçeneği: BM25 (saf mantık; varsayılan değil)
-├── js/sources.js     ~210 satır  8 kaynağın tanımları
-├── js/drawer.js      ~200 satır  "Perde arkası" çekmecesi: aç / kapat, sekmeler, klavye, panelleri sabitleme
-├── js/menu.js        ~110 satır  Açılır menüler (⋯, "More ▾", "Filter"): aç / kapat, Esc, dışarı tıklama, ↑ ↓
-├── js/share.js       ~95 satır   Paylaşılabilir link: adresteki ?q= okuma / yazma, bağlantıyı kopyalama
-├── js/retry.js       ~80 satır   "Tekrar dene": hangi kaynaklar yeniden sorulur, cevapları birleştirme (saf mantık)
-├── js/cache.js       ~105 satır  Önbellek: kaynak + sadeleştirilmiş sorgu başına cevap; 10 dakika, en çok 30 kayıt (saf mantık)
-├── js/stream.js      ~60 satır   Geldikçe gösterme: yeni sonucun ekranda nereye gireceği, liste zıplamadan (saf mantık)
-├── js/judge.js       ~160 satır  👍 / 👎: gerçek isabet ve puanlamanın kullanıcıyla uyumu (saf mantık)
-├── js/senses.js      ~240 satır  "Bunu mu kastettin?": çok anlamlı aramaların anlamları, bilinirlikleri, sayfaları (saf mantık)
-├── js/preview.js     ~100 satır  Önizleme: 400 ms bekleme kuralı, Wikipedia sayfa özetini okuma (saf mantık)
-├── js/stats.js       ~60 satır   Ölçüm istatistiği: ortalama, örneklem std sapması, medyan, en küçük, en büyük (saf mantık)
-├── js/measure.js     ~195 satır  Ölçüm laboratuvarı: aynı arama 5 kez, önbelleksiz; kaynak başına hız tablosu
-├── js/compare.js     ~160 satır  İki aramayı karşılaştırma: arama kayıtları, ortak sonuçlar (Jaccard), karşılaştırma görünümü
-├── js/images.js      ~195 satır  Görseller sekmesi: Commons, NASA ve Openverse istek adresleri ve cevapları tek biçimde (başlık, sayfa, küçük resim, yazar, lisans)
-├── js/videos.js      ~110 satır  Videolar sekmesi: Commons ve NASA video istekleri ve cevapları (aynı biçim + süre), "3:25" süre biçimi
-├── js/voice.js       ~135 satır  Sesli arama: arayüz dili → tr-TR / en-US, hata kodu → sade mesaj, tek dinleme oturumu (tarayıcının ses tanıması)
-├── js/speak.js       ~145 satır  Sesli okuma: metin temizliği, metnin dili, ses seçimi, aynı anda tek okuma (tarayıcının sesi)
-├── js/csv.js         ~125 satır  CSV indirme (ölçüm, sonuçlar, karşılaştırma): Excel için güvenli hücreler, TR'de ; ve ondalık virgül, EN'de , ve nokta
-├── js/pwa.js         ~65 satır   Telefona yüklenebilir uygulama: service worker kaydı, "Yeni sürüm hazır" bildirimi
-├── js/app.js         ~1900 satır Akışı yöneten ana dosya + ekrana çizim
-├── tests/index.html              Tarayıcıda çalışan otomatik testler (303 test)
-├── tests/dokunma-testi.py        Telefon dokunma testi: düğmelere parmakla dokunur gibi dener (395 kontrol)
-├── tests/duzen-testi.py          Düzen testi: 21 genişlik × 2 görünüm × 27 durum; taşma, üst üste binme, kontrast (1134 ekran)
-├── tests/e2e/                    Uçtan uca testler: sayfayı kullanıcı gibi kullanır, internetsiz (14 dosya, 386 kontrol; ortak.py = ortak yardımcılar)
-├── tests/hepsini-calistir.py     Bütün testleri sırayla çalıştırıp tek özet verir
-├── manifest.json                 Uygulama bilgisi: ad, renkler, ikonlar (telefona yüklemek için)
-├── sw.js                         Service worker: site dosyalarını internetsiz açılabilsin diye saklar
-├── assets/icons/                 Uygulama ikonları (192, 512, maskable 512, iPhone için 180 px)
+├── js/ranking.js     ~180 satır  Sorgu analizi, puanlama, tekilleştirme (saf mantık)
+├── js/sources.js     ~160 satır  8 kaynağın tanımları
+├── js/app.js         ~660 satır  Akışı yöneten ana dosya + ekrana çizim
 ├── README.md                     GitHub'daki tanıtım sayfası
 ├── LICENSE                       MIT lisansı: başkaları kodu kullanabilir, adını korumak şartıyla
+├── screenshot.png                README'de görünen ekran görüntüsü
 ├── .gitignore                    Git'in görmezden geleceği dosyalar (Mac/Windows çöpleri)
-└── docs/                         Türkçe belgeler (bu dosya, GitHub rehberi, kontrol listesi, yol haritası); docs/img/ README'deki ekran görüntüleri
+└── docs/                         Türkçe belgeler (bu dosya + GitHub rehberi)
 ```
 
 ### Neden üç ayrı JS dosyası?
@@ -198,27 +167,11 @@ Buna **sorumlulukların ayrılması (separation of concerns)** denir. Her dosyan
 
 Yükleme sırası önemli. `index.html`'in en altında:
 ```html
-<script src="js/lang/en.js"></script>   <!-- 1. sözlükler -->
-<script src="js/lang/tr.js"></script>
-<script src="js/i18n.js"></script>      <!-- 2. dil motoru (sözlükleri kullanır) -->
-<script src="js/ranking.js"></script>   <!-- 3. yardımcılar -->
-<script src="js/sources.js"></script>
-<script src="js/insights.js"></script>
-<script src="js/app.js"></script>       <!-- 4. en son, çünkü diğerlerini kullanıyor -->
+<script src="js/ranking.js"></script>   <!-- 1. önce yardımcılar -->
+<script src="js/sources.js"></script>   <!-- 2. -->
+<script src="js/app.js"></script>       <!-- 3. en son, çünkü diğerlerini kullanıyor -->
 ```
-`js/theme.js` ise bunlardan ayrı olarak sayfanın en başında, `<head>` içinde yüklenir. Böylece koyu tema seçilmişse sayfa daha çizilmeden koyu açılır.
-`ranking.js` kendini `window.Ranking`, `sources.js` `window.Sources`, `i18n.js` ise `window.I18n` adıyla tanıtır. `app.js` bunları oradan alır.
-
-### Dil sistemi (Türkçe / İngilizce)
-- Ekrandaki her yazının bir **anahtarı** var, ör. `kpi.totalTime`. Sözlükte bu anahtarın karşılığı yazar: `en.js`'te "Total time", `tr.js`'te "Toplam süre". Kod yazıyı doğrudan yazmaz, `t('kpi.totalTime')` diye sözlükten ister.
-- Değişen kısımlar süslü parantezle yazılır: `'Son arama {t} sürdü'` → "Son arama 540 ms sürdü".
-- İngilizcede tekil/çoğul ayrılır ("1 answer" / "2 answers"); Türkçede sayıdan sonra çoğul eki gelmediği için tek biçim yeterli ("2 cevap").
-- `index.html`'deki sabit yazılar `data-i18n="…"` işaretiyle çevrilir; JavaScript'in yazdıkları `t()` ile.
-- Seçilen dil tarayıcıda `al.lang` adıyla saklanır. Varsayılan dil İngilizce.
-- Dil değişince `app.js` ekranı **bellekteki verilerden yeniden çizer**; arama tekrar yapılmaz.
-- Tema da aynı mantıkla çalışır: CSS'te her renk bir **değişken** (ör. `--bg`, `--text`). Koyu tema yalnızca bu değişkenlerin değerlerini değiştirir; `<html data-theme="dark">` olunca devreye girer. Seçim `al.theme` adıyla saklanır.
-- **Arama İçgörüleri** paneli `js/insights.js` ile hesaplanır. Bu dosya biten aramanın sonuçlarını yalnızca **okur**; puanları ve sırayı değiştirmez. Eşikler sayfanın geri kalanıyla aynıdır: 70 ve üstü yüksek, 50 ve üstü ilgili.
-- **Arama sonuçları çevrilmez.** Puan, sonucun başlığı ve açıklaması üzerinden hesaplandığı için kaynakların verdiği metinler olduğu gibi kalır; "Author: …" gibi SearchLens'in eklediği etiketlerin yalnızca **ekranda gösterilen** hâli çevrilir. Böylece aynı sonuç iki dilde de aynı puanı alır.
+`ranking.js` kendini `window.Ranking`, `sources.js` ise `window.Sources` adıyla tanıtır. `app.js` bunları oradan alır.
 
 ### Neden hiç kütüphane (React, Chart.js vb.) yok?
 - Kurulum gerekmesin, çift tıklayınca çalışsın.
@@ -440,23 +393,6 @@ Ekranda her sonucun altında **"Why 86 points?"** yazısına tıklayınca bu tab
 
 **Estimated precision (tahmini isabet)** = puanı ≥ 50 olan sonuçların oranı. Bilgi erişimi (information retrieval) alanında **precision**, "bulunan sonuçların ne kadarı gerçekten ilgili?" sorusunun cevabıdır. Gerçek precision için her sonucu bir insanın "ilgili/ilgisiz" diye etiketlemesi gerekir. Biz metin eşleşmesiyle **tahmin** ediyoruz. Sunumda bunu açıkça söylemek seni güçlü gösterir.
 
-### İkinci seçenek: BM25 (Aşama 2e)
-`js/bm25.js`. **Filtrele → Puanlama** menüsünden "Klasik" yerine "BM25" seçilebilir. Varsayılan Klasik'tir; seçim tarayıcıda hatırlanır (`al.scoring`). Seçimi değiştirmek yeni arama yapmaz, aynı sonuçları yeniden puanlar.
-
-- **Derlem:** O aramada gelen bütün sonuçlar (başlık + açıklama).
-- **Nadirlik (idf):** Bir terim az sonuçta geçiyorsa daha değerlidir: `idf = ln(1 + (N − n + 0,5) / (n + 0,5))`. N sonuç sayısı, n terimin geçtiği sonuç sayısıdır.
-- **Doyma (k1 = 1,2):** Terimin 2. ve 3. kez geçmesi puanı artırır ama giderek daha az: `tf·(k1+1) / (tf+k1)`.
-- **Uzunluk etkisi (b = 0,75):** Ortalamadan uzun bir metinde aynı terim daha az değerlidir.
-- **BM25F:** Başlıkta geçmek açıklamada geçmekten 3 kat değerlidir.
-- **Türkçe:** Kelime eşleşmesi klasik puandakiyle aynıdır (`termMatch`). Harf katlama, ek eşleşmesi ve yazım hatası payı korunur. Örneğin "kediler" kelimesi "kedi" terimi için 0,75 kez sayılır.
-- **0–100'e çevirme:** Ortalama uzunlukta bir başlıkta her terim bir kez geçerse 100 puan verilir; üstü 100 sayılır. Böylece "≥ 50 ilgili" eşiği iki yöntemde de anlamlıdır. Eşit puanlılar ham BM25 değerine göre sıralanır.
-- **"Neden N puan?"** tablosu BM25'te terim terim çalışır: başlıkta ve açıklamada kaç kez geçtiği, nadirlik ve uzunluk etkisi.
-
-### Wikidata'nın eşleşen adı (Aşama 2e)
-Wikidata cevabında sonucun **hangi adla bulunduğu** yazar (`match`). Türkçe arayüzde "Turing machine" arayınca başlık "Turing makinesi" gelir ama eşleşen ad "Turing machine"dır. Bu ad başlıktan farklıysa (yalnızca harf/şapka farkı sayılmaz) `ranking.js` → `scoreWithMatch()` sonucu bir de bu adı başlık sayarak puanlar ve **yüksek olanı** alır. `scoreResult()` değişmedi; eşleşen adı olmayan sonuçlar aynen eski puanını alır. BM25'te de başlık alanı, sorgu terimlerini daha çok içeren ad olur. Sonucun altında küçük gri bir satır "eşleşen ad: …" diye gösterilir; "Neden N puan?" tablosunda da bir not çıkar.
-
-Gerçek aramalarda iki yöntemin karşılaştırması ve hangisinin varsayılan olması gerektiğine dair öneri: [PUANLAMA_KARSILASTIRMA.md](PUANLAMA_KARSILASTIRMA.md).
-
 ---
 
 ## 8. Tekilleştirme
@@ -477,137 +413,53 @@ Sitenin iki hâli var. Hangisinde olduğumuzu `<body>` etiketindeki sınıf beli
 
 ### Ana sayfa (Google tarzı)
 ```
-                                                         ⋯
+                                      How it works   GitHub
                  🔍 SearchLens
         ┌──────────────────────────────────────┐
         │ 🔍 Search Wikipedia, GitHub, ...    🔍 │
         └──────────────────────────────────────┘
-                 [Search]  surprise me
-        Try: (en çok 4 örnek arama, küçük ve soluk)
-                         ⚙
-              Recent: (en çok 4 önceki arama)
+          [SearchLens Search]  [Surprise me]
+        Try: (Turing machine) (linux kernel) ...
+              ⚙ 8 sources · 8 s timeout ▾
+              Recent: (önceki aramalar)
 ```
 - **Surprise me:** örnek aramalardan rastgele birini çalıştırır (Google'daki "I'm Feeling Lucky" gibi).
-- **⚙ (dişli):** tıklayınca kaynak seçimi ve zaman aşımı ayarı açılır. Üzerine gelince "8 sources · 8 s timeout" özetini gösterir.
+- **8 sources · 8 s timeout ▾:** tıklayınca kaynak seçimi ve zaman aşımı ayarı açılır.
 - **Recent:** önceki aramaların. Tıklayınca tekrar arar.
-- **⋯ (sağ üst):** dil (TR | EN), açık / koyu tema, "How it works" ve GitHub bu menüde.
 
-### Sonuç sayfası (sade görünüm 2a, sakin tasarım 2b)
+### Sonuç sayfası (üç sütun)
 ```
-┌ 🔍 SearchLens  [ Turing machine        🔍 ] ⚙          [≡ Behind the scenes]  ⋯ ┐
-│                All 15 · Wikipedia (TR) 5 · Wikipedia (EN) 5 · Wikidata 3 · More ▾  [Filter] │
-├───────────────────────────────────────────────────────────────────────────────────┤
-│                ● 15 results · 0.5 s                                    Details ▾  │
-│                · Wikipedia (EN) · en.wikipedia.org › wiki › Turing_machine        │
-│                Turing machine                                             100     │
-│                A Turing machine is a model ... (en çok 2 satır)                   │
-└───────────────────────────────────────────────────────────────────────────────────┘
+┌ 🔍 SearchLens  [ Turing machine            ✕ 🔍 ]   ● Last search took 540 ms ┐
+│ All 15 · Wikipedia (TR) 5 · Wikipedia (EN) 5 · ...      Sort ▾  ☐ Relevant only │
+├──────────────┬──────────────────────────────────────┬──────────────────────────┤
+│ OVERVIEW     │ 15 results from 7 of 8 sources (0.54s) │ Timeline│Sources│Log     │
+│ Total time   │                                      │ ▬▬▬▬▬▬▬ Wikipedia (TR)    │
+│ Precision    │ ● Wikipedia (EN) · #1          [100] │ ▬▬▬▬ Wikipedia (EN)       │
+│ ...          │   Turing machine                     │ ...                      │
+│ PIPELINE     │   A Turing machine is a model ...    │                          │
+│ 1 → 2 → 3    │   › Why 100 points?                  │                          │
+│ HISTORY      │                                      │                          │
+└──────────────┴──────────────────────────────────────┴──────────────────────────┘
 ```
-Varsayılan düzen tek sütundur. Sonuçlar arama kutusunun hizasında durur. Ekranda yalnızca gerekenler var; geri kalanı bir tık uzakta:
-- **Kaynak sekmeleri:** "All" + en çok sonuç veren 3 kaynak. Kalanlar **More ▾** listesinde; oradan seçilen kaynağın adı düğmede yazar. Bir satıra sığmayan sekme (telefonda) kesik gösterilmez, "More ▾" listesine geçer; ekran genişliği değişince ve yazı tipleri yüklenince yeniden ölçülür.
-- **Filter:** sıralama (relevance / source) ve "Relevant only (≥ 50)". Varsayılandan farklı bir seçim varsa düğmede küçük bir nokta görünür.
-- **Kısa özet satırı:** renkli değerlendirme noktası (yeşil: güçlü, sarı: karışık, kırmızı: zayıf; adı noktanın üzerinde ve ekran okuyucuda) + sonuç sayısı ve süre.
-- **Sonuç:** küçük gri "kaynak · adres yolu", başlık, en çok 2 satır açıklama. Bilgi satırı (kaynaktaki sırası, kelime sayısı, tarih, oy, "also in") fareyle üzerine gelince, klavyeyle odaklanınca veya puan açılınca görünür. **Puan** küçük bir sayıdır; tıklayınca "Why N points?" tablosu açılır.
-- **Details:** Arama İçgörülerinin tamamını açar: önce eski uzun satır (kaç kaynaktan kaç sonuç, süre, tahmini isabet), sonra puan dağılımı, en ilgili kaynaklar, öneriler. Seçim hatırlanır, varsayılan kapalı.
-- **Behind the scenes (Perde arkası):** eski sol ve sağ panellerin hepsini tek bir çekmecede toplar. Masaüstünde sağdan kayar, telefonda alttan açılır. Esc, ✕ veya dışarı tıklamayla kapanır. Sekmeler arasında ← → tuşlarıyla geçilir, çekmece açıkken Tab tuşu çekmecenin içinde kalır.
-
-Çekmecedeki **Pin panels to the sides (Panelleri yanlarda sabitle)** seçeneği v1.0'daki üç sütunlu düzeni geri getirir: solda Overview, Pipeline ve History; sağda Timeline, Sources ve System log. Seçim `al.pinPanels` anahtarıyla hatırlanır. Panellerin içeriğini yine `app.js` çizer; `drawer.js` yalnızca hangi panelin nerede görüneceğine karar verir.
 
 | Bölüm | Nerede | Ne gösterir? | Nereden gelir? |
 |---|---|---|---|
 | **Logo** | Sol üst | Tıklayınca ana sayfaya döner | `goHome()` |
-| **Durum ışığı** | Ekranda görünmez, ekran okuyucular duyurur | Hazır / aranıyor / son arama süresi | `setStatus()` |
-| **Kaynak sekmeleri** | Arama çubuğunun altı | All + en çok sonuç veren 3 kaynak; kalanlar "More ▾" listesinde. Tıklayınca o kaynağın sonuçları süzülür | `renderFilterChips()`, `Menu.splitTop()` |
-| **Özet satırı** | Sonuçların üstü | Değerlendirme noktası + "15 results · 0.5 s" + Details | `renderResultStats()`, `renderInsights()` |
-| **Sonuçlar** | Orta | Kaynak, adres yolu (breadcrumb), başlık, açıklama, puan; puana tıklayınca "Why N points?" | `renderResults()` |
-| **Overview** | Çekmece (sabitlenince sol) | 6 özet sayı. "high / partial" gibi etiketler renge ek olarak simge ve yazıyla da durumu söyler | `renderKpis()` |
-| **Processing pipeline** | Çekmece (sabitlenince sol) | 6 aşama ve her birinin süresi, dikey adımlar hâlinde | `stage()` ölçümleri |
-| **Search history** | Çekmece (sabitlenince sol) | Son 15 arama. Tıklayınca tekrar arar | `localStorage` |
-| **Timeline** sekmesi | Çekmece (sabitlenince sağ) | Her kaynak için zaman çubuğu (waterfall). Üstüne gelince ayrıntı | (a)(b)(c)(d) anları |
-| **Sources** sekmesi | Çekmece (sabitlenince sağ) | Kaynak bazında ayrıntılar: HTTP, ilk bayt, boyut, sonuç... İstekler sürerken canlı güncellenir | `updateRow()` |
-| **System log** sekmesi | Çekmece (sabitlenince sağ) | Her olayın zaman damgalı kaydı | `log()` |
-| **Tekrar dene (N)** | Özet satırında, yalnızca hata varsa | Yalnızca hata veren veya zaman aşımına uğrayan kaynakları yeniden sorar; Sources sekmesinde her hatalı satırda da var | `retry()`, `Retry.plan()`, `Retry.combine()` |
-| **Copy link** | ⋯ menüsü (yalnızca sonuç sayfasında) | `?q=...` bağlantısını kopyalar, altta kısa bir "Copied" bildirimi çıkar | `Share.shareUrl()`, `Share.copyText()` |
-| **How it works** | ⋯ menüsü ve alt bilgi | Yöntem açıklaması, açılır pencere (dialog) | `index.html`'de sabit metin |
+| **Durum ışığı** | Üst çubuk | Hazır / aranıyor (canlı sayaç) / son arama süresi | `setStatus()`, her 50 ms güncellenir |
+| **Kaynak sekmeleri** | Arama çubuğunun altı | All + her kaynak ve sonuç sayısı. Tıklayınca o kaynağın sonuçları süzülür | `renderFilterChips()` |
+| **Sonuç sayısı satırı** | Orta, üstte | "15 results from 7 of 8 sources (0.54 seconds)" | `renderResultStats()` |
+| **Sonuçlar** | Orta | Kaynak, adres yolu (breadcrumb), başlık, açıklama, "match" rozeti (uyum yüzdesi), "Why a N% match?" | `renderResults()` |
+| **Overview** | Sol | 6 özet sayı. "high / partial" gibi etiketler renge ek olarak simge ve yazıyla da durumu söyler | `renderKpis()` |
+| **Processing pipeline** | Sol | 6 aşama ve her birinin süresi, dikey adımlar hâlinde | `stage()` ölçümleri |
+| **Search history** | Sol, altta | Son 15 arama. Tıklayınca tekrar arar | `localStorage` |
+| **Timeline** sekmesi | Sağ panel | Her kaynak için zaman çubuğu (waterfall). Üstüne gelince ayrıntı | (a)(b)(c)(d) anları |
+| **Sources** sekmesi | Sağ panel | Kaynak bazında ayrıntılar: HTTP, ilk bayt, boyut, sonuç... İstekler sürerken canlı güncellenir | `updateRow()` |
+| **System log** sekmesi | Sağ panel | Her olayın zaman damgalı kaydı | `log()` |
+| **How it works** | Sağ üst ve alt bilgi | Yöntem açıklaması, açılır pencere (dialog) | `index.html`'de sabit metin |
 
 Ekran daraldıkça düzen kendini ayarlıyor (responsive tasarım):
-- **1280 pikselden dar:** sağ üst menü arama kutusunun üstüne kendi satırına geçer.
-- **720 pikselden dar** (telefon): çekmece alttan açılır; "Behind the scenes" düğmesi yalnızca simge olarak görünür. Puan rozeti başlığın üstüne küçük bir etiket olarak geçer.
-- Paneller sabitlenmişse: 1080 pikselden darda sonuçlar üstte, iki panel altta yan yana; 720 pikselden darda her şey alt alta.
-
-### Paylaşılabilir link ve "Tekrar dene" (Aşama 2c)
-**Link.** Arama yapılınca adres `index.html?q=turing+machine` olur. Bunu `history.pushState` yapar: sayfa yeniden yüklenmez, yalnızca adres çubuğu ve tarayıcı geçmişi değişir. Türkçe harfler adreste kodlanır (`yazılım` → `yaz%C4%B1l%C4%B1m`). Böyle bir adresle açılan sayfa aramayı kendiliğinden başlatır. Tarayıcının geri / ileri tuşları `popstate` olayını tetikler; o zaman adresteki arama (ya da ana sayfa) gösterilir ve geçmişe yeni kayıt eklenmez. Dil ve tema adresi değiştirmez. Sayfa dosya olarak (`file://`) açıldığında tarayıcı adres yazmayı reddederse hata yakalanır ve bu adım sessizce atlanır.
-
-**Tekrar dene.** Yalnızca hata veren veya zaman aşımına uğrayan kaynaklar yeniden sorulur; cevap vermiş kaynaklara yeni istek gitmez. Yeni cevaplar eski hatalı kayıtların yerine konur (`Retry.mergeRecs`), sonra normal aramadaki adımların aynısı yapılır: birleştirme, tekilleştirme, puana göre sıralama (`Retry.combine`). Puanlar yeniden hesaplanmaz; her sonuç, kendi kaynağı cevap verdiğinde aldığı puanı korur. İşlem Hattı'na "Retry" adımı eklenir; Zaman Çizelgesi'nde yeniden denenen kaynak, gerçekten sorulduğu anda görünür. GitHub "çok fazla istek" (hız sınırı) derse düğme 60 saniye pasif kalır ve kalan süreyi yazar.
-
-### Geldikçe gösterme ve önbellek (Aşama 2d)
-**Geldikçe gösterme.** Her kaynak cevap verince, o ana kadar gelen bütün cevaplar normal aramadaki adımlarla birleştirilir (aynı tekilleştirme, aynı puanlar) ve ekrana konur; en yavaş kaynak beklenmez. Özet satırı canlıdır: "23 sonuç · 3 kaynak bekleniyor". Ekrandaki kartlar yeniden çizilmez, yerinde kalır; yeni sonuç puan sırasındaki yerine girer. Kullanıcı okuyorsa (sayfa aşağı kaydırılmışsa, bir sonuca odaklanılmışsa veya bir "Neden N puan?" açıksa) ekranda ve üstünde olan sonuçların üstüne hiçbir şey girmez (`Stream.place`). Tam sıralama arama bitince yapılır; kullanıcı okuyorsa, sayfanın en üstüne dönene kadar bekler. Bittiğinde sonuçlar normal aramayla birebir aynıdır. Genel Bakış'taki **İlk sonuç süresi**, Enter'dan ilk sonuçların gelmesine kadar geçen süredir. Bütün kaynaklar önbellekten geldiyse özet satırı süre yerine "65 results · from cache" yazar.
-
-**Önbellek.** Her kaynağın başarılı cevabı "kaynak + sadeleştirilmiş sorgu" anahtarıyla (ör. `github|turing machine`) 10 dakika saklanır; en çok 30 kayıt tutulur, en eskisi silinir. Bellekte ve `sessionStorage`'da durur (sekme yenilenince kalır, yeni sekme boş başlar; tarayıcı izin vermezse yalnızca bellek). Hata veren kaynak saklanmaz, her seferinde yeniden sorulur. Saklanan şey kaynağın kendi cevabıdır (puanlamadan önceki sonuçlar); puan aynı fonksiyonla yeniden hesaplanır, bu yüzden önbellekten gelen sonuç ağdan gelenle aynı puanı alır. Önbellekten gelen kaynak Kaynaklar sekmesinde gri "önbellek" etiketiyle, Zaman Çizelgesi'nde küçük boş bir işaretle gösterilir; ağ süresi gibi sayılmaz: paralel hızlanmaya, en hızlı / en yavaş kaynağa girmez. ⋯ menüsündeki **Yeniden ara (önbelleksiz)** bütün kaynakları ağdan yeniden sorar. "Tekrar dene" ile gelen başarılı cevaplar da önbelleğe girer.
-
-### Gerçek isabet: 👍 / 👎 (Aşama 3a)
-Tahmini isabet metin eşleşmesine dayanır. Gerçek isabeti ölçmek için kullanıcı sonuçları işaretler: puanın yanındaki 👍 "ilgili", 👎 "ilgisiz" demektir; aynı düğmeye tekrar basınca işaret kalkar. İşaretler **puanı ve sırayı değiştirmez**, yalnızca ölçülür (`js/judge.js`, saf fonksiyonlar).
-- **Saklama:** `localStorage` → `al.judgments`. Anahtar: sadeleştirilmiş sorgu (ör. `turing machine`) + sonucun sadeleştirilmiş adresi. Aynı arama yeniden yapılınca işaretler yerinde durur. Her işaretle sonucun iki puanı da (Klasik ve BM25) saklanır, aynı arama tekrar yapılınca yenilenir; böylece bütün işaretli aramaların toplamı yeni arama yapmadan hesaplanır. En çok 200 arama tutulur.
-- **Gerçek isabet** = 👍 / (👍 + 👎).
-- **Puanlamanın doğruluğu:** Puanın tahmini (puan ≥ 50 → ilgili) kullanıcının kararıyla karşılaştırılır. **Doğru pozitif**: puan ilgili dedi, kullanıcı da. **Yanlış pozitif**: puan ilgili dedi, kullanıcı ilgisiz. **Yanlış negatif**: puan ilgisiz dedi, kullanıcı ilgili. **Doğru negatif**: ikisi de ilgisiz. **Uyum oranı** = (doğru pozitif + doğru negatif) / işaretli sonuç. Bu, hangi yöntem seçili olursa olsun hem Klasik hem BM25 puanıyla hesaplanır.
-- **Nerede görünür?** "Ayrıntılar"da bu arama için tek satır; Perde arkası → **Değerlendirme** sekmesinde bu arama ve bütün işaretli aramalar için iki yöntemin 2 × 2 tablosu, işaretli aramaların listesi (tıklayınca arama yeniden yapılır) ve "İşaretleri temizle" (onay sorar).
-- **Dikkat:** Yalnızca ilk sonuçları işaretlemek iki yöntemi ayırmaz; ilk sonuçların çoğu iki yöntemde de 50'nin üstündedir, bu durumda uyum oranı gerçek isabete eşit çıkar. Yöntemleri karşılaştırmak için puanı düşük sonuçları da işaretlemek gerekir.
-
-### Çok anlamlı aramalar: "Bunu mu kastettin?" (Aşama 3b, 3b-2)
-"apple" meyve de olabilir, teknoloji şirketi de. Arama bitince özet satırının altında küçük, soluk tek satır çıkar: "Bunu mu kastettin? meyve · teknoloji şirketi". Bir anlama basınca arama daraltılır, üstte "Anlam: meyve ✕" görünür; ✕ asıl aramaya döner. Adres `?q=apple+meyve&from=apple&sense=meyve&sid=Q89` olur (`sid`: anlamın Wikidata kimliği); geri / ileri düğmeleri, "Linki kopyala" ve önbellek bununla çalışır.
-
-**Adaylar** aynı aramanın **Wikidata** cevabından gelir (istek yok). Kural (`js/senses.js`, saf fonksiyonlar):
-1. **Aday:** adı aramanın kendisi olan kayıtlar (küçük harf ve Türkçe harfler sadeleştirilerek). "Ad" = kaydın etiketi veya Wikidata'nın eşleştiği ad (ör. "elma" kaydı İngilizce "apple" adıyla bulundu). Arkasından şirket eki gelebilir: "Apple Inc.", "Apple Records", "Jaguar Cars".
-2. **İkincil kayıtlar sayılmaz:** kişi adları (ad / soyadı), anlam ayrımı ve liste sayfaları, açıklaması olmayanlar, eserler (albüm, şarkı, film, kitap, roman, kutu oyunu, grup, tiyatro…), küçük yerler (köy, kasaba, yerleşim, komün…), gemiler, lunapark trenleri, ticari markalar ve açıklaması bir yılla başlayanlar ("1978 air-to-air missile family").
-3. **Kendi adıyla bulunan kayıt, yalnızca takma adla bulunanı geçer:** adıyla eşleşen bir aday varsa takma adla bulunanlar düşer ("linux kernel" → "Linux" kaydı takma adla bulundu, düşer).
-
-En az 2 aday yoksa satır da ek istek de yoktur. Varsa **tek bir ek istek** yapılır (Aşama 3b-2): Wikidata `wbgetentities`, adayların kimlikleri (en çok 8), `props=labels|descriptions|sitelinks`, `languages=tr|en`.
-
-4. **Bilinirlik:** bir anlamın kaç Wikipedia'da sayfası olduğu (sitelink sayısı; Commons, Wikispecies, Vikisöz gibi Wikipedia olmayanlar sayılmaz). İngilizce açıklama da 2. kurala göre denetlenir.
-5. **Az bilinen elenir:** 10'dan az Wikipedia'da sayfası olan **veya** en bilinen anlamın sayısının **%20'sinden** azı olan. Eşik gerçek verilerle seçildi: jaguar'ın süper bilgisayarı (16'ya karşı 128), java'nın böcek cinsi (3) ve Java yazılım platformu (28'e karşı 149) elenir; mercury'nin gezegeni, elementi ve Roma tanrısı (251, 178, 85) kalır. Bedeli: Apple Records (38'e karşı 210) ve Mercury Records (40'a karşı 251) da elenir.
-6. **Sıra:** kalanlar bilinirliğe göre (en bilinen önce). Aynı adlı canlı grupları (tür / cins / familya …) tek anlam sayılır, en bilineni kalır (python: yılan cinsi ve yılan familyası → bir).
-7. **Kısa ad:** her dilde açıklamadan en çok 2 kelime ("Çok uluslu Amerikan teknoloji şirketi" → "teknoloji şirketi"; "species of big cat" → "big cat"). Türkçe arayüzde Türkçe açıklama varsa o; yoksa Türkçe Wikipedia sayfa adının sonundaki parantez ("Merkür (mitoloji)" → "mitoloji"); o da yoksa İngilizcesi. Ortak kelimesi olan anlamlar birleşir (daha bilinen kalır); en çok 4 anlam.
-8. **En az 2 anlam kalmazsa satır çıkmaz.** "Turing machine": kutu oyunu, müzik grubu ve tiyatro oyunu eser olduğu için sayılmaz, tek aday kalır.
-
-**Anlama dokununca:**
-- **Ana sayfa kartı:** sonuçların en üstünde sade bir kart, "Bu anlamın ana sayfası": anlamın kendi Wikipedia sayfası (Türkçe arayüzde trwiki, yoksa enwiki; İngilizce arayüzde tersi). Kart puanlanmaz, sonuç sayısına girmez.
-- **İki dilde daraltılmış arama:** Wikipedia (TR) (ve Türkçe sorulan Wikidata) "apple meyve" ile, İngilizce kaynaklar "apple edible fruit" ile aranır. Kutuda arayüz dilindeki hâli görünür. Her sonuç, **kendi kaynağına gönderilen sorguyla** puanlanır (puanlama kuralları ve dosyaları aynı; BM25 her sorgu için ayrı hesaplanır). Normal aramada tek sorgu vardır, hiçbir şey değişmez.
-- Link veya geri düğmesiyle açılınca anlamın kaydı bellekten, önbellekten ya da tek bir istekle (yalnız o kimlik) alınır.
-
-**Ek istek dürüstçe görünür ama karışmaz:** Perde arkası → Kaynaklar ve Zaman Çizelgesi'nde 8 kaynağın altında ayrı "Wikidata · anlamlar" satırı ("puanlanmaz, sayılmaz" notuyla), Sistem Günlüğü'nde kendi satırları. "8/8", kaynak süreleri, isabet ve sonuç sayısı yalnız 8 kaynaktan hesaplanır. Cevap önbelleğe (10 dakika) ve sayfanın belleğine girer. İstek başarısız olursa satır gösterilmez.
-
-Wikipedia'nın anlam ayrımı sayfaları işaret olarak **kullanılmadı**: denemelerde Türkçe Wikipedia neredeyse hiç döndürmedi, İngilizce Wikipedia "yüz" için başka bir kelimenin ("Yuz") sayfasını getirdi, Wikidata'da "Turing machine" için bile anlam ayrımı kaydı var.
-
-**Gerçek internette (Türkçe arayüz, 3b-2):** satır çıktı → apple (meyve · teknoloji şirketi), mercury (gezegen · kimyasal element · mitoloji), python (programlama dili · reptiles · mitoloji), java (Endonezya adası · programlama dili), jaguar (kedi türü · car company); çıkmadı → Turing machine, yapay zeka, yüz, kristal, linux kernel. Ana sayfa kartı her anlamda doğru sayfayı buldu (Elma, Apple, Merkür, Cıva, Merkür (mitoloji), Python, Piton, Pithon (mitoloji), Cava, Java, Jaguar, Jaguar Cars). İlk 5 sonuç: "mercury planet", "python programming language", "java programming language" ve "jaguar car company"de doğru kayıt 1. sırada. Hâlâ zayıf: Türkçe açıklaması ve sayfa adında parantezi olmayan anlamlar Türkçe arayüzde İngilizce görünür (reptiles, car company; "Roman god" ve "dragon" artık "mitoloji"); python → "dragon" 47 Wikipedia'da sayfası olan gerçek bir anlam olduğu için kalıyor, ama sonuçları "Dragon Curve in Python" gibi; "python reptiles"de GitHub'daki "reptile" (örümcek program) projeleri öne çıkıyor; "yüz"ün sayı anlamı Wikidata'nın ilk 10 kaydında yok.
-
-### Önizleme (Aşama 3c)
-
-Sonuca gitmeden önce ne olduğunu görmek için.
-
-- **Geniş ekranda** (en az 1360 piksel, fareli cihaz, paneller sabitlenmemiş): fare bir sonucun üstünde **400 ms** durunca veya klavyeyle (Tab) sonuca gelince sağdaki boş alanda yapışkan, sade bir panel açılır. Fare başka sonuca geçince güncellenir; hızlıca üstünden geçmek paneli açmaz, panel sonuçlar arasında gidip gelirken kapanıp açılmaz (titremez). **Esc** kapatır, odak sonucun başlığına döner.
-- **Dar ekranda ve telefonda**: her sonucun altında silik bir **"Önizle"** düğmesi (44 piksellik dokunma alanı); önizleme sonucun içinde açılır, tekrar dokununca kapanır.
-- **Wikipedia sonuçlarında** sayfanın ilk paragrafı ve küçük resmi, Wikipedia'nın REST API'sinden (`/api/rest_v1/page/summary/…`) alınır. **Diğer kaynaklarda** yeni istek yapılmaz: tam açıklama, bilgi satırı, puanın kısa dökümü ve "Şurada da" gösterilir.
-- Kural `js/preview.js` dosyasında, saf fonksiyonlar: hangi sonuç Wikipedia sayfası (`wikiOf`), istek adresi, cevaptan ilk paragrafı ve resmi okuma (yalnız https resim, metin en çok 700 karakter), 400 ms ve titrememe kuralı (`createHover`, sahte saatle test edilir).
-
-**Önizleme istekleri dürüstçe görünür ama karışmaz:** Perde arkası → Kaynaklar'da 8 kaynağın altında ayrı "Wikipedia · önizlemeler" satırı (istek, önbellekten, hata, boyut); Zaman Çizelgesi'nde eksenin altında ayrı liste (aramadan sonra yapıldıkları için eksene girmez); Sistem Günlüğü'nde kendi satırları. Puanlanmaz, "8/8"e ve sonuç sayısına girmez. Kendi önbelleği vardır (10 dakika, en çok 40 kayıt), aynı sayfa ikinci kez istenmez. İstek başarısız olursa hata gösterilmez, elimizdeki bilgi (sonucun açıklaması) gösterilir.
-
-**Gerçek internette (Türkçe arayüz, 1440 px ve 390 px):** Turing machine, Yapay zekâ, Mercury (planet), Linux kernel sayfalarında ilk paragraf ve küçük resim geldi; Stack Overflow, Wikidata, Hacker News ve Crossref sonuçlarında istek yapılmadan kendi bilgileri göründü. Türkçe "Merkür" anlam ayrımı sayfası boş özet döndürdü → sessizce sonucun açıklaması gösterildi. Telefonda sonucun içinde açıldı, yana taşma yok.
-
-### Sesli arama ve sesli okuma (Aşama 7)
-
-İkisi de tarayıcının kendi ses özelliklerini kullanır: kütüphane, anahtar veya bizim bir sunucumuz yok. Tarayıcı desteklemiyorsa düğmeler hiç görünmez.
-
-- **Sesli arama (🎤, `js/voice.js`):** `SpeechRecognition` (Chrome'da `webkitSpeechRecognition`). Dil arayüzü izler: Türkçe arayüzde `tr-TR`, İngilizcede `en-US`. `interimResults` açık: konuşurken kelimeler kutuya yazılır; sonuç kesinleşince arama kendiliğinden başlar. Tekrar basınca, Esc ile veya 8 saniye ses gelmezse durur. Hata kodları (`not-allowed`, `no-speech`, `network`, `audio-capture` …) iki dilde sade mesaja çevrilir. **Gizlilik:** ses tanımayı tarayıcı yapar; Chrome sesi tanıma için Google'a gönderir. Sayfa bunu ilk kullanımda bir kez söyler, düğmenin ipucunda her zaman yazar.
-- **Sesli okuma (🔊, `js/speak.js`):** `speechSynthesis`. Sonucun başlığı ve açıklaması okunur; HTML ve "…" kalıntıları temizlenir, en çok ~600 karakter. Ses dili **metne** göre seçilir (Wikipedia (TR) veya Türkçe harf → `tr-TR`, yoksa `en-US`); o dilin sesleri arasında önce adında Enhanced / Premium / Gelişmiş / Neural / Natural geçen, sonra cihazdaki (localService), sonra ilk ses seçilir; o dilde ses yoksa varsayılan ses kullanılır. Ses listesi ilk anda boşsa (Chrome, iPhone) `voiceschanged` olayı en çok 1 saniye beklenir. Aynı anda tek okuma; yeni arama, sekme değişimi ve ana sayfa okumayı durdurur. Okuma cihazın içinde olur, hiçbir yere gönderilmez.
-- Saf kısımlar (dil eşleşmesi, hata mesajı, metin temizliği, dil seçimi, uzunluk sınırı) birim testlerinde; düğmelerin davranışı sahte ses tanıma / sahte ses ile `tests/e2e/sesli-arama.py` ve `sesli-okuma.py` testlerinde denenir. Gerçek mikrofon ve hoparlör otomatik denenemez: elle kontrol listesinde 29. ve 30. bölümler.
-
-### Telefona yüklenebilir uygulama, PWA (Aşama 2f)
-**PWA (Progressive Web App)**, bir web sitesinin telefona uygulama gibi yüklenebilmesidir: ana ekranda simgesi olur, tarayıcı çubuğu olmadan tam ekran açılır. Üç parçası var:
-- **`manifest.json`**: Uygulamanın adı, renkleri, ikonları ve nasıl açılacağı (`display: standalone`). `start_url` ve `scope` "./" olduğu için site GitHub Pages'in alt klasöründe (`/search-lens/`) de doğru çalışır. **Maskable** ikon, Android'in ikonu daire veya yuvarlak kare biçiminde kesmesine göre logoyu ortada, kenarlardan uzak tutar.
-- **`sw.js` (service worker)**: Tarayıcının sayfadan ayrı çalıştırdığı küçük bir betik; sitenin kendi dosyalarına giden istekleri arada yakalar. Burada **önce ağ** kuralı var: dosya önce sunucudan istenir (böylece herkes en yeni sürümü alır), kopyası saklanır; internet yoksa saklanan kopya verilir. Kaynakların API'lerine giden istekler hiç yakalanmaz.
-- **`js/pwa.js`**: Service worker'ı kaydeder (yalnızca http / https; `file://` ile açınca hiçbir şey yapmaz). Yeni bir `sw.js` beklemedeyse "Yeni sürüm hazır · Yenile" bildirimini gösterir.
-
-İnternet yokken (`navigator.onLine === false`) arama yapılırsa ve aranan şey uygulamanın önbelleğinde yoksa arama hiç başlamaz; altta "İnternet bağlantısı yok" mesajı çıkar.
+- **1080 pikselden dar** (tablet): sonuçlar üstte tam genişlikte, iki yan panel altta yan yana.
+- **720 pikselden dar** (telefon): her şey alt alta. Puan rozeti başlığın üstüne küçük bir etiket olarak geçer.
 
 ### Sistem günlüğündeki renkler
 - **Açık renk:** genel bilgi (sorgu analizi, birleştirme, sıralama)
@@ -673,21 +525,24 @@ Başka bir şeye dokunmana gerek yok. Çip, tablo satırı ve zaman çizelgesi o
 `js/ranking.js` → `scoreResult()` içinde `45 * cT.ratio`, `20 * cS.ratio`... Toplam 100 olacak şekilde değiştir. Örneğin açıklamaya daha çok önem vermek için 35/30 yapabilirsin.
 
 ### Renkleri değiştirmek
-`css/style.css` en üstteki `:root { ... }` bloğu. Paletin beş rengi orada isimleriyle duruyor:
+`css/style.css` en üstteki `:root { ... }` bloğu. Renkler Gemini'nin tonlarından esinlenildi: maviden mora, oradan pembeye geçen bir degrade ve açık gri-mavi bir zemin.
 
 | Değişken | Renk | Nerede kullanılıyor |
 |---|---|---|
-| `--plum` | `#6D2E46` | Logo ("Search"), ana buton, başlık linkleri, seçili sekme |
-| `--rose` | `#A26769` | Logo ("Lens"), büyüteç sapı, indirme çubuğu, ikonlar |
-| `--blush` | `#D5B9B2` | Arama kutusunun üzerine gelince kenarlık, yumuşak vurgular |
-| `--mauve` | `#CEBEBE` | Kenarlıklar, zaman çizelgesindeki "bekleme" parçası |
-| `--cream` | `#ECE2D0` | Yumuşak dolgular, adım numaralarının arka planı |
+| `--gradient` | `#4285F4` → `#9B72CB` → `#D96570` | Logo yazısı ve büyüteç |
+| `--plum` | `#0B57D0` (mavi) | Ana buton, başlık linkleri, seçili sekme, "match" rozeti |
+| `--rose` | `#9B72CB` (mor) | Simgeler, zaman çizelgesinde indirme süresi |
+| `--rose-ink` | `#7248B9` (koyu mor) | "Why a 90% match?" gibi mor yazılar |
+| `--bg` | `#F8FAFD` | Sayfa arka planı |
+| `--surface-2` | `#F0F4F9` | Arama kutusunun içi, üzerine gelince açılan zemin |
+
+Değişken adları (`--plum`, `--rose`…) ilk tasarımdan kaldı. Bileşenler bozulmasın diye sadece değerleri değiştirildi.
 
 Bir rengi değiştirirsen sitenin her yerinde değişir, çünkü bileşenler rengi doğrudan değil, bu değişkenler üzerinden kullanıyor. Buna **tasarım token'ı** denir.
 
 Kaynak renkleri (`sources.js` içindeki `color` alanı) palete uyumlu ama birbirinden ayırt edilebilir seçildi. Renk körlüğü testinden de geçirildi. Yine de her renkli noktanın yanında kaynağın adı yazıyor, yani bilgi sadece renge bağlı değil.
 
-Logo `assets/logo.svg`, sekme simgesi `assets/favicon.svg` dosyasında. Büyütecin içindeki üç çubuk, sağ paneldeki zaman çizelgesini temsil ediyor. "Aramanın içini görmek" fikri buradan geliyor.
+Logo `assets/logo.svg`, sekme simgesi `assets/favicon.svg` dosyasında. İkisi de Gemini tonlarındaki degradeyi kullanıyor. Büyütecin içindeki üç çubuk, sağ paneldeki zaman çizelgesini temsil ediyor. "Aramanın içini görmek" fikri buradan geliyor.
 
 ### Örnek aramaları değiştirmek
 `js/app.js` → `renderExamples()` içindeki liste.
@@ -703,13 +558,12 @@ Logo `assets/logo.svg`, sekme simgesi `assets/favicon.svg` dosyasında. Büyüte
 
 Bunları bilmek ve sunumda kendiliğinden söylemek, projeyi anladığını gösterir.
 
-1. **İsabet bir tahmin.** Metin eşleşmesi anlamı bilmez. "Apple" araması meyveyi mi şirketi mi kastediyor, bilemez; Aşama 3b'deki "Bunu mu kastettin?" satırı kullanıcıya seçtirir, ama anlamlar yalnızca Wikidata'nın ilk 10 kaydından gelir ve Türkçe açıklaması ve Türkçe sayfa adında parantezi olmayan anlamların adı İngilizce kalır.
+1. **İsabet bir tahmin.** Metin eşleşmesi anlamı bilmez. "Apple" araması meyveyi mi şirketi mi kastediyor, bilemez.
 2. **Kaynak başına 10 sonuç.** Kaynakların 1.234 eşleşmesi olsa bile sadece ilk 10'u alınıyor ("Total matches" sütunu ile "Results" sütunu arasındaki fark).
 3. **Hız sınırları.** GitHub dakikada ~10, Stack Exchange günde ~300 isteğe izin veriyor (anahtarsız).
 4. **Ölçümler ağa bağlı.** Aynı arama yurt Wi-Fi'ında ve mobil veride çok farklı süreler verir. Ölçümler sunucunun değil, **senin bağlantının** da performansını yansıtır.
 5. **İlk istek daha yavaş.** İlk aramada DNS ve TLS bağlantısı kuruluyor. Aynı aramayı tekrar yap, genelde daha hızlıdır, çünkü bağlantı yeniden kullanılıyor. Sunumda gösterilebilecek güzel bir deney.
-6. **Wikidata'nın dili bir kurala bağlı.** Arayüz Türkçeyse veya sorguda Türkçe harf (çğıöşü) varsa Wikidata Türkçe sorulur (`language=tr&uselang=tr`), yoksa İngilizce. Türkçe arayüzde İngilizce bir arama yapılırsa Wikidata kavramları Türkçe etiketleriyle döner (ör. "Turing machine" → "Turing makinesi"); bu yüzden o sonuçların puanı düşebilir. Wikidata'nın "eşleşen ad" bilgisi bunu büyük ölçüde düzeltir (33 → 80), ama Türkçe açıklamada İngilizce terimler geçmediği için açıklama puanı gelmez.
-7. **İnternetsiz kullanım sınırlı.** Uygulama telefona yüklenip internetsiz açılabilir, ama arama için internet gerekir; yalnızca son 10 dakikada yapılmış ve uygulamanın önbelleğinde olan aramalar internetsiz gösterilebilir.
+6. **Wikidata İngilizce etiketlerle arıyor.** Türkçe sorgularda daha az sonuç dönebilir.
 
 ---
 
@@ -720,8 +574,8 @@ Kolaydan zora:
 - [ ] Sonuçları CSV olarak indirme düğmesi
 - [ ] Kaynak başına sonuç sayısını (10) ekrandan ayarlanabilir yapmak
 - [ ] Aynı sorguyu 5 kez çalıştırıp **ortalama ve standart sapma** göstermek (bilimsel ölçüm)
-- [x] Kullanıcının sonuçlara 👍/👎 vermesi ve **gerçek precision** hesabı (Aşama 3a)
-- [x] BM25 gibi bilinen bir bilgi erişimi algoritmasını puanlama seçeneği olarak eklemek (Aşama 2e; bkz. bölüm 7 sonu)
+- [ ] Kullanıcının sonuçlara 👍/👎 vermesi ve **gerçek precision** hesabı
+- [ ] Puanlamayı TF-IDF veya BM25 gibi bilinen bilgi erişimi algoritmalarıyla değiştirmek
 - [ ] Geçmiş aramaların sürelerini zaman içinde gösteren bir çizgi grafik
 
 ---

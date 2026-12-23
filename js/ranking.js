@@ -123,53 +123,22 @@
     const cT = coverage(qa.terms, titleWords);
     const cS = coverage(qa.terms, textWords);
 
-    let phraseScore = 0, phraseDetail = 'Exact phrase not found', phraseKey = 'score.phraseNone';
-    if (qa.phrase && titleFold.includes(qa.phrase)) { phraseScore = 15; phraseDetail = 'Exact phrase appears in title'; phraseKey = 'score.phraseTitle'; }
-    else if (qa.phrase && textFold.includes(qa.phrase)) { phraseScore = 7; phraseDetail = 'Exact phrase appears in snippet'; phraseKey = 'score.phraseSnippet'; }
+    let phraseScore = 0, phraseDetail = 'Exact phrase not found';
+    if (qa.phrase && titleFold.includes(qa.phrase)) { phraseScore = 15; phraseDetail = 'Exact phrase appears in title'; }
+    else if (qa.phrase && textFold.includes(qa.phrase)) { phraseScore = 7; phraseDetail = 'Exact phrase appears in snippet'; }
 
     const startsWith = qa.phrase && titleFold.startsWith(qa.phrase) ? 10 : 0;
     const rankScore = sourceCount > 0 ? 10 * (1 - positionInSource / sourceCount) : 0;
 
     const breakdown = [
-      // label/detail: English text (unchanged). key/detailKey/params: the same text as
-      // dictionary keys, so the screen can show it in the selected language.
-      // These extra fields are only for display; they do not affect the score.
-      { label: 'Term coverage in title', value: 45 * cT.ratio, max: 45, detail: `${cT.hits}/${n} terms in title`,
-        key: 'score.titleTerms', detailKey: 'score.titleTermsDetail', params: { hits: cT.hits, n } },
-      { label: 'Term coverage in snippet', value: 20 * cS.ratio, max: 20, detail: `${cS.hits}/${n} terms in snippet`,
-        key: 'score.snippetTerms', detailKey: 'score.snippetTermsDetail', params: { hits: cS.hits, n } },
-      { label: 'Exact phrase match', value: phraseScore, max: 15, detail: phraseDetail,
-        key: 'score.phrase', detailKey: phraseKey },
-      { label: 'Title starts with query', value: startsWith, max: 10, detail: startsWith ? 'Yes' : 'No',
-        key: 'score.startsWith', detailKey: startsWith ? 'common.yes' : 'common.no' },
-      { label: "Source's own ranking", value: rankScore, max: 10, detail: `Ranked #${positionInSource + 1} of ${sourceCount} by the source`,
-        key: 'score.rank', detailKey: 'score.rankDetail', params: { pos: positionInSource + 1, n: sourceCount } }
+      { label: 'Term coverage in title', value: 45 * cT.ratio, max: 45, detail: `${cT.hits}/${n} terms in title` },
+      { label: 'Term coverage in snippet', value: 20 * cS.ratio, max: 20, detail: `${cS.hits}/${n} terms in snippet` },
+      { label: 'Exact phrase match', value: phraseScore, max: 15, detail: phraseDetail },
+      { label: 'Title starts with query', value: startsWith, max: 10, detail: startsWith ? 'Yes' : 'No' },
+      { label: "Source's own ranking", value: rankScore, max: 10, detail: `Ranked #${positionInSource + 1} of ${sourceCount} by the source` }
     ];
     const score = Math.round(Math.min(100, breakdown.reduce((a, b) => a + b.value, 0)));
     return { score, breakdown };
-  }
-
-  /**
-   * Phase 2e: Wikidata tells which name matched the search ("match"). When it
-   * differs from the title (more than letters / accents), it is returned here.
-   */
-  function matchedNameOf(item) {
-    const m = item && item.matchedName;
-    if (!m) return null;
-    return tokenize(m).join(' ') === tokenize(item.title).join(' ') ? null : m;
-  }
-
-  /**
-   * scoreResult, but a result with a different matched name is scored with that
-   * name as its title too, and keeps the higher of the two scores.
-   * Results without a matched name get exactly scoreResult's score.
-   */
-  function scoreWithMatch(item, qa, positionInSource, sourceCount) {
-    const base = scoreResult(item, qa, positionInSource, sourceCount);
-    const m = matchedNameOf(item);
-    if (!m) return base;
-    const alt = scoreResult({ ...item, title: m }, qa, positionInSource, sourceCount);
-    return alt.score > base.score ? { ...alt, matchedUsed: m } : base;
   }
 
   /** Simplifies a URL so results pointing to the same page can be merged */
@@ -204,7 +173,7 @@
 
   const RELEVANT_THRESHOLD = 50;
 
-  const api = { foldText, tokenize, analyzeQuery, editDistance, termMatch, scoreResult, matchedNameOf, scoreWithMatch, normalizeUrl, dedupe, RELEVANT_THRESHOLD };
+  const api = { foldText, tokenize, analyzeQuery, editDistance, termMatch, scoreResult, normalizeUrl, dedupe, RELEVANT_THRESHOLD };
   global.Ranking = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);
